@@ -60,10 +60,10 @@ function shell(content, { nav = true, title = '' } = {}) {
       <a href="#/" class="brand"><span class="brand-small">Secret Santa</span><span class="brand-title">${esc(state.config?.event.name || 'Noël à l’envers')}</span></a>
       <span class="row">${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
-    ${DEMO ? '<div class="demo-banner">MODE DÉMO · les données restent dans ce navigateur</div>' : ''}
+    ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
     ${nav && state.me ? `<nav class="tabbar">${tabs.map(([h, i, l]) => `<a href="${h}" class="${cur === h || (h !== '#/' && cur.startsWith(h)) ? 'active' : ''}"><span>${i}</span>${l}</a>`).join('')}</nav>` : ''}
-    <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
+    <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${DEMO ? '' : ' · <a href="?demo=1#/test">Mode test</a>'}${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
 }
 function loading() { view().innerHTML = shell('<div class="spinner"></div>'); }
 
@@ -80,6 +80,7 @@ const routes = {
   enigme: (id) => pageRiddle(id),
   soiree: pageParty,
   regles: pageRules,
+  test: async () => (await import('./testmode.js')).pageTest(),
   admin: async (...args) => (await import('./admin.js')).pageAdmin(...args),
 };
 function parseHash() {

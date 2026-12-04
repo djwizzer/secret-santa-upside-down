@@ -1,7 +1,7 @@
 // Fichier généré par tools/build-story.mjs. Réponses hachées, récompenses chiffrées.
 // ⚠️ ZONE SPOILER : ne lis pas ce fichier si tu joues.
 export const STORY = {
- "salt": "v9fi9qmd6ohijbb2",
+ "salt": "sgdnddxyytxmc2ri",
  "steps": [
   {
    "id": "act1",
@@ -12,34 +12,34 @@ export const STORY = {
    "question": "Je suis un nombre, et pourtant on m’appelle par mon nom.<br>On m’a rasé la tête, je saigne du nez quand je force,<br>et je ferais n’importe quoi pour une gaufre.<br><b>Qui suis-je ?</b>",
    "hint": "Compte sur tes doigts... puis ajoute-en un.",
    "hashes": [
-    "7a4e7f4696b1a65b2d2687ca543e2706415ba9e18cd94d35fc67b493a4f1840a",
-    "7eb98a89d8b87b80212ec8ffbf88d785ad3e24454ca32fb702222b7cf3dbd1ad",
-    "6edc03feb40c8f3b7a88c83fefa89d4cb6468b36edcd0bd8b235452dabcb0fe1",
-    "f14a34f79b02da27d9beb44e7e05e8c1eec15ef522f0209bad96a80a10fd3cb7"
+    "51a8eb88f77658b662d26a227847814f041a1672606bbb104a54b810d88f79b5",
+    "bc181b4f94c0d1e74b6188df4d12cdad626bbffac665a61c464acf7d4a26d547",
+    "a00ca79e63651cda1fe283b0471c1cee679298ee46e8497a698119f191bd7b74",
+    "31377ff25e6754847cb552a7e7d58820fb42014a9ff0ff41873df6be36232498"
    ],
    "rewards": [
     {
-     "s": "WYR+4XO6qON9lrborvPKpQ==",
-     "iv": "sNinP6BEyKRo8E7M",
-     "ct": "72fHsklcefEX9ZvkKc9Zt7rvxsMLPE7audisH/Kw+BYKO0G9t4bziEPTLaRxy/IQ9Fs4XxfS7PUyMPA0G/SZxHsNl7lVg05r3B+tV1l5OI+PUXh3nyvMvk575Csf9ZRzyz5+lfl6u6bolZVAgZE58C5uZGrpCSRbMCK5e+TTRLwr6BnW965azLA9y2b15+R0ByvID4NAEIXyPLj5SBuhN+5ko4hWyHPZLScpZKNsaywjEjad1IHBil55rAo5GqS158YJTvtWRJspuaqxlGotZMhVwmu08VJ6wu7v2Nh2qStlJa2hPDOlbplCjj+1CZbMfHhPECH8q3dfeqi6y8RaLT607cSRbeuyvsgIEe8tOvOcgbBkdwQaYcyFOR6ysU6d7/fFmY4IPV1ZuZuGWIQAwSayBApaLY68HipeOhV1cC8KuG0BQEiiP31zykDVh80UR6MUDWamK2j8uk/LbrnrzlnSPpvHpGMhMFIiQzlohkQRGCZL2iHzFzH3sFa25ZADdD2cTCR0iGlL4Gok9LgVnkqQJoUaTloYx4K8QggZwvdjMWjFdUyDGynB3qkXAqMWuZ9N0SRS6HQVWlLtoXpuvX8OUQ==",
+     "s": "E7yrFr0LJeRYmj+bZVQQXQ==",
+     "iv": "A9iOe0/KWeoSC/FP",
+     "ct": "NT4FJksF4tz7nuBn0kKO4YT8cAQY0Twn3P/osm2YsVFqdnKljOUIpbTMn4Rmegvz3MUnDGA26DOlHl2u2VcieVeINMTK4EvRhaggE7bQb7PHd1NFD1F1rFvsv+7evaXcYZza74EGnu1m4euB8NNh1X5gxzXBvKcVRopjdgCvpvZALW+RPrbG8fIS3C/eJy+lpLOvhuqiWumg0o5ti228C413ZrRtBGVfvYOHbiUnsYa6Gp25/B1FTb6LDQdPFfKOL5UkhuNbcuMBP9Q4HjdgKHU22HTU1uRCUL0SaSZw/+NSHM4fM4/sUq1w8ceX4QZoGe6fEY+E0vDrrYLIbS/XbfYZFz3c0sJQonvKR88j6dR4XcxKz2jSEG3YEGGWm1UCD8ujvby9pEDvQK3kJz4zuEQUhU1A4O+tR3WbYkKs815dxxHVnKsoXzIl/XsFlHvE53pPKrQ3U0i0lz5txp8o2nQ49Rn+LjzQIjGOnlx9YiSP3oDRKWXz/SUZkQvmJ+aXY9ZPaPWrVgnA7dYH8fwiHKdCr/MEhkFsFQRM3QBkRDdnFR7s40xc3NNHhssiy8rFyFfZTtITDK/DJmbkeJrcbGY4qw==",
      "it": 60000
     },
     {
-     "s": "7AgEuy4ZKmUyvyHbFp7PGA==",
-     "iv": "6Imbmcw7QJVzLaAf",
-     "ct": "cpjO2ybqhrTpGmPLg64bCTpWIpYxskbCwP+jfWNudnEi3JLnVcp+Cg6sBLib18z7bnadY0lx5nZE45NMeq/O0fgkAB0a5ldz0NomN5tiumfLXzVMgIbWQPClQP440iULbAb3YcMvYx375Td0Cx9UCqq7X8z5h+BNba12DGufbAeeVWXXrJogmPcEvm0YarjuTwQ7/Off0MTxnEeCyo3hXZNQDxo7Y7cPrW7yCh2URFAvngK97U1+nESYweloHu2+HilfPYsPW7PNlY4y5VXn+c5IcotmaDGuBGvbOWFjUcoD0nhe7U5iMxev8MyW5Ai/KB/BVbkLoK76u4FBGJa3KyX0jWyrRUfvsp3GehIAL8jeA86l0c+VMxegwUCRwP1yRLHWMe4yWXD2BAQ7rN5p/GjvSNNC6QPF1IGQ5E8UvsfV6JnmpA2F/smwdKIsWpdsMVl0N3+TsDzPoMr31qc8Eb8mbxvmGlWE4j+IBNHglVXNPb+Rk6+WgzT/YjwILPcJKKs4I0YhPuLcTTKwRcnIWKfA3p1f26wDB1hrwZxoCxC+UJUSU+Gua6H9ZZZJvvtvJzkAj9GoH0W6Kpm9MZZnFoW6Ug==",
+     "s": "m26BJ6EQgRz/fSEXbL2zzA==",
+     "iv": "uXubzj9uWQ12YrTV",
+     "ct": "RgZAV7N0IBVYrugOQl9lzqynKRLzxZaiNCpP8r4pa7V8pTRmGNI5g+N3XxOr46YSaH65Ml5O0Jzq2o8cuuBEAGj3gBBuPS43/MlqBEvmKcMH4k9z0ZJNYKvJCDsNcv/+tBKLlEACajeA2FUDScZQ5pw6bUIs+YmQvCI3zYjViUfQVwhBpdl1XcqGsrMF0b6YinN+hYGoQ/uKkCliaow+023KMV0BfTP+KPOcTWSQvUhCS7Kt7u91Uw1/8zrlqxQidp2tHsjOsLgXhNEODEtbCRzq2+i6TD5IW+oH4ru1xpAwZrmG6kEOURbkTS7cWWmWBtXJM6yAyQ8nsx7x97TGKQxpWIRmraFEsT7jTjPEfbd0+UEjKwiYmidFfKJVNufNkrNHCSk89mO+LTzNTA/V+QXJMNHPuyBHDKxz0ys1DP5CWFKosWpNdfLVc5Fb/UoFylvmsothfHWBuKoRIFlafoY7szYqiNwl2UDw3yDSmnyZovRordjh/g+PJnOVfzI67StXPOjO6DqmqAHEvfzkXXc45rrUqeYrDGEZK33S75V9I8B1bVgiKxkjJ8OvLKwFfte7RqfseQVOUCkFSfJGnws5SA==",
      "it": 60000
     },
     {
-     "s": "xcfBEeLaktu632+0EpmapA==",
-     "iv": "cVmTaniPJx+1xJZ5",
-     "ct": "Ct54XnKY0bODX50JWaTE6nv5MbNlqO2uX9TiNe5N1f7QFHu37sgEAOMDMNB/06mPjM2L+ZyQOqHzV+QV/IqmLdziW/IgPGGfaHm3CMOfRvVxw4XdJCtarGPp0wmgAnq7HiHjPQumiA88fTj9bL1eCJSc6I+LVqsSOuoCOklHIOQfDoQKI78kc2NEDL6t9Kegv5cVujz86A2DONPooiMhScf9u6VzMsBnBjDyVHTR/64xQRux9ZT4XQhNwn07mn4rAZ+oQ4+yZknWBE9/H+b8o16OD1rjRw5wLFzadA1Pv6hfio1rnVkdEEg/76OQowpeJ15pQoQDsTabTZeV7RdZxbJiqE6prf/eSr0aZdpbCaL4dcJMbGZDh0QURWPpDCIGxR5ItJ7KDHYaFdpgjYyEXn5KbRE88wmzDycLQfU9HlHRhJJRFOyupsO60A1NY3Nj6YMAODKXd4xb5bXoL19NHGt5MO4ao6OwZ3FvkaoNqLt33WqtEx4ZNox+UOTxlDwIXBZUjxTha9wqQKPxB7vhjrRn3c2LOH5G4RarxDDgsiw/FuP51VBatWsnhMDKJlKVozyxa8vmokyyY6EyH0wpkNvTGg==",
+     "s": "DW/LtX68zgs9iPXdpzO8ew==",
+     "iv": "YuNWlUVNr21O+ok5",
+     "ct": "kCxhCuUiRWnJoMjbT01Dx/4Hfi87QYPQQo+Mo8MRnVT5xzrHHQqnxOzG8/KeJXkQdwOAirORtBwSJfcgxSn4BXZbHbEQuA2M04tbc1HoABH2okptZCJ4TfWzzKLXB0eNEBEZ/I+dO5t1giIIp8FUFDpvn5Q9eliPteYm7OeACPVb2G49HsqF9+2zp5bGz4c3F99EAWxDRd14A0J4Lnv/TrnvdY6OJsYake+0RebZt4Wv+05N2BwP//GhkfG1bjlMCTSfQpTmV8l2p5pQhLkrhxPicTZLRH7w+sItvuFuEgh3r8bkZUFUdNTtxCz5etxuWk6Ophg7UI5GA00JXyA3/Z5tuhG+Ot5TP9htE5/XLWTHyRWmdXt5LpuDp8W0gQ/T+YcAXMttZ4JOKZgfolITjJ7iMd8+eZ7uVRlMGIB1+HX1Xkbh96wCFhvth0EhTy1ew1bGifcfufIEnv1i+7hlWDRQtXRKuv2W9DVaetSrgLRFkf7imB0qyZU2EMMicQ6DEhgY83w9RsdhIKV+U2UFbfbPNA6Hlqq7MXu1Mb/7GB0KY4TmYUFd6oW4tFYvxmnh0Jk0aoS09mJHNHziLwuzDgVcGA==",
      "it": 60000
     },
     {
-     "s": "ZIkC1xILzyAzpRmlwuTVhw==",
-     "iv": "1hr50JcQ3ZKcwgiu",
-     "ct": "ujog0MelC2ocsPYAOcmbAm4D24l9jrGfKd2DjYNuH2ky4d2dSlY0o1U/XP1ybaXHSh/UhsjBWoe2Pi1tycvxnS3N9qoteqtvoZh5Ehhg/W5TDc5DpuL8mojD0jugZa1aU9EGwlw3yy7lfEoOzUeGGxHSnJH3rjYqMF3F5zaGeoToHjLmdrSgaeJ7jCGcE4DNfwW0eWSIp75FhUgshrUeepA+J85cL7wD5wbZQhMfFHc6B8ubnjU1FBaW7Vzd5O38dhGYKVTQ68DbdogRBD8ayXQ58S+67AIdbrRG+BPHgHSI79PinLYmT448jgdwlv1PaIC14aOvj8PPU+15m6jwPJegJnGN04k1FylINtpBwVh1eAQHFxBBFcHl2SBuUdNdpBY62E9ZJh3iYMrCUItkXz5+63jbOZ3mrI41dz63KOK7miuvRByOaHEAKGrQMyXXkqGIlQEW2btpC0qaqkFJOvK/ceGXut86kA9Trogn38nPIFzI2x0/y7UmQnTWw5R0QXlyt+307u6tW3MtcioH+yhkZybHJ4AhPArwH41el2eRR+bLBzYi9HKi3ry/an1/2LDAhIRNBK0dvl/9xSCklQIVDQ==",
+     "s": "7dBlCmTCxjU68OtoPoL4gg==",
+     "iv": "nNI9RGGXhai/3jrB",
+     "ct": "oc5cMf6pEP1rf3tKkPu4wOSJMmYsQZvZVidVpelW/FfKaWFyDZsE5EqXqqWB7D9idEFvuChjnc3BjFR2pjKSKvExMac6hf5neybyW2q2s/YuKlFyDh7jp40oiKStWO4KSzV/enYuvnFZLMfISGL7ReTt4uQiiFpZnpQ1qpnBB7bwWXhkz5Iivrziy17ojgzVzz1hb/7eCNdwFFTH1OEqKuwgCzASQQPBUNTTNlDRdYb8zKKu1mVADq8WaxC23wA1XlDWd1/EWiXLEaJNNLF9WqcHPA4AQVxR4Rj2EpiV8raUvqgiJR9nJclJrlfVFqUkGThGYx9nlxpqS/8qGGQ6fVYYQroYfIxaecvJgM09bzBDqmWvc7B8qtwEH3jAt9Z4o6XJzzhX88ldWfoQw/wT472Bmwa7PaWTlM5PLDcxJdxNJhfMaHMMem4vboOvoIeKJoTCa7Pz6wdvBOtUfoDpT5U0ePKgYP58ql2ozOTspqqF7L0BwlpocDBaOLbPSRYaBCUK1dC9m10J4z6mnTkdYa1X8azT0GbtFa3lziQbezRxXcJKqdVLQlAlPEP/S2Idf/cDE6u3Ags6oSOnz2h3DPqrSQ==",
      "it": 60000
     }
    ]
@@ -53,13 +53,13 @@ export const STORY = {
    "question": "Regarde la guirlande et note les lettres qui s’allument. <b>Quel est l’ordre du Dr Winter ?</b>",
    "hint": "Rejoue l’animation autant de fois que nécessaire. C’est un verbe, à l’impératif.",
    "hashes": [
-    "1615747c1691dabc6d4826054685692b850422e5f624c5dcc1b17c0997abcf5a"
+    "a54fe13413aa9e6bed11003a23014d093f726cf9751c78301822f3b729339eac"
    ],
    "rewards": [
     {
-     "s": "RxbwBixGfRUa/3mGTr1vjw==",
-     "iv": "8+PduG06wd3yeVjz",
-     "ct": "i9V/tlCPjxfOGSJi+ZzHsdzXuyQcbl6qNRu7TjSDxPIW1ipdpk/RDtx4+jb2Z7285B9nuU44oXk3amaNk0oG8aJzZBz7VII1uvW4aa1mJ4855KGKSNmt5mqpQuP1qhjrq8tvbLuOXDw2+gDSudw0T+pZJhQH2dAgSmDnikEN3yeHkOKNlQIfNYEbIvfuYDltXnPMq0fMwFlZ0nlbYRwUJKM2Vr8SLD5W0/uyaxG29DLIuY+btskRlIlin3Whsaz/22eHjDOBBIm+H2igbaHNAfk2k0WOWwJ6H3wvx//NHw8QGRJiLMZs7eTDEC2R65KkVGsYak+ikhsGB9oFbeIhq23plkCl3/758paojgZY7b4bhEUDzYUh91L4jSo5R3s9MaziNLMWn5oksOb6SH60wyzFKQfGmxP2EwgpJzGlWeYvrPdzGiFoRV5403O7tnKrKv/Pp78NhFQphj/wS0ubB+ppvG/XMOXGJtKQ6XuDWkPlbuiPdibQlpEU8Y2W8V2bOEEzITOqtmJRZbA6yCjDZaCAmhS68T3Q2TKcaVlcmutVP9bMdEjDOPz41Yco2JEj5V+yTFEXRvtEl4uep0ev+fcIGNEe+cDcZhIQ1NF2Zsgb1aGED9ALi69/ECsRn7Zw39g=",
+     "s": "lHYe8H8wARtl9Ofk79O9EQ==",
+     "iv": "necvmY1FTkbJdkfi",
+     "ct": "313mcd28uwe2JgK9MdpBWbkDfcJRLHtkxZOVXWlqG22blNRiArR3a0ZL+ihJzOJ+bKj6bTV5sUfvQPOiwtSjIuae6weT9MUohCeXv1T2AGtiUmjDfOQR0CWDh+08MJiP6GTcKi92S0lrzIqYrGMVTw4Ldwnf1QMy968KZDIFDzfyG44RG58FI+CxC9mpuX6we3ZNvJwN2DKGKJCi/rhU3OcLWsnASpH/sw4oB0FASSMJRzWsostZ+YCj/MsYnTswd2ermew9hwW+zb3DxoWRNDNXRs0zNtdJ39g75qYaiULRWLjR3Fb9BL0dmmHSdwX5QlL+iPk9jxM/AslZFkU3ZgHb/9RS6oGRbgvCH23jbW/xvG8EIdz9+INg/ouJpF6Q1WHuosfry7uW1u6KZ9Qs8a3g1YQ5iAXSqU7HXatvqsEp1DA/H5liCBgdWQkB56AMNM92eWZYt7dpYryYcsLTB4QjhRD1fNwE8p+q4Aixj5tp/XYyNDzMES8uPJoMmtEaIDvo8I3zP6WpS4k5gSErQUAN6QPVFXao7QsDxiv3L5hF7rpV9jgYbXa7KwGUSIXG8R/Nr1lnLx0FA3JBfHvDl8/trTqvE6QHN+mMzBY1rCr5le8/0HEiHCfNHYdO+loSG0A=",
      "it": 60000
     }
    ],
@@ -74,20 +74,20 @@ export const STORY = {
    "question": "Le dernier mot du carnet : <span class=\"code\">J D X I U H</span><br><b>Que cache-t-il ?</b>",
    "hint": "Si A devient D, alors D redevient A.",
    "hashes": [
-    "352bf0f854b3174db83cd67d98013fa207f04953329b2d19e174648db0d9a3ca",
-    "e9a27c113332ea45dbae03fcf5382009fd322288ec20e9c8dab84706029d9779"
+    "75584be131b72601ce5bf085d1e82d9197bdec788a4a84c658d91ad6551499e7",
+    "ac5155bfb9f15c08074255c3bd912a8f4b264c48e8c6b2afc7d0607a324ccb0e"
    ],
    "rewards": [
     {
-     "s": "RJVZbU1SoYmIvD0pgdaq2w==",
-     "iv": "narKzxi1Q/vbTquh",
-     "ct": "uhb/e5TmRzggcKlRrqkNG+r62ku0UaE2PlLEuAeua7o3I0iAVNH9mPiyfdzb5bAgwuyNI8cq8hPdExwtQ4d+KjKg0ZjYo62OEpM1OPU6bB+oSF1fXktliieT36RwWoUVGXSHQj7BxSpYduXcvPlRGMMy3NplzhwiLMX+j28wOmwBErVYt21US0B027s/WqqJ7gjHJfWs5X6IFwYWigrIZfc9cgRraulUNLMOUOf30ZBaT8zzHSTBfnwRXqgrfnjP31y6k2vIlZOZ5KEHawglVerB8pISJcE+QVtRsvL0p9iQo3X4f/u/e4uGPqRfGdRK1Ruz2l4oRDl9x33WYiG4kdqwc7obwHccrbqVmKxwa6+sflEj3M2fLSgakMTOwvauNoN7yNuWisFKnwr+zqmbU0GzJU2+KZ9sfvmtCtzfM79FYhZhnoUA1bvO0r/V+2t4SEooaAd4ohuWrAJjFC9r+soblaYuUI8Ozq5WKfH07tlyUQthgTOsH8+5eyNR6AYND+HPeVtijbwMmSHvul5zVvdQJbD5CrzNiSIsuMmDYMCiqvEeG+pDGFNfWxO4OPjkfdPOb6AkfA+a1T0eOc5NA7XOoqbd2qDF7w==",
+     "s": "ZBPtp3OZmzd/l6EOEnj0TQ==",
+     "iv": "bB/cVB7fXmmzctbH",
+     "ct": "rFmVrOVkMsFS1+pRRsw/StfiMp1UU8fIkM/tMxcyLUCeH1WkD+fSUQ4LpY69/UsbQb/BWl5XK5DDcJ6tiAh0bWz/JSvUZHWVc68GmVpAcmRvSdhBMGRJKiy63e3ZhNtW+/5yBK4cvQno1ccpHEll/nZ/TKMQ5KfavHFulaIpRKdWN7x6OqymuBxnNG0M66P7uzkrr2Vjv3MGGZv3+kqcqvicMYq7+NU2+C7CQP0KzJ6I8dUN0GHUgZelhbghdaqxHow2xv5TkuEA4xWIOIJvqnKd6W8G0lI4cnD4893iBnCnnehh784kI2T2pWN/Xus5Vk8UmbmqGFBSe6+/ikvcWvky8gHbZDvSIWaH6yCtxAIRE790TPdFt//rtotpBdYCmRXEGwhsiFvESIr3PktdZuFyQEEmp8TNwtRQO4QN6ymnzTV1Z4R8htbSHY+8+Xe9RSmTFkfZH8S9qZ3u35rqSymaIc+NJiGzRAfltbvlrQn89VCBnvxZQ4VFhTctt1KFU8vuNtqScTqKi7kVk5xtNhDEjXswL6uKNgJ4HgsfWKFxSJ9Fi3MxHhUkfZjjXgJo0Rfo7MIsA69C7zOt5BhhpHiQOkvKB/8=",
      "it": 60000
     },
     {
-     "s": "mI+CInJhgGOy+kcqwjWUJg==",
-     "iv": "m8hkE2WXmI55fqn0",
-     "ct": "g8zPbT+nvc/q5z/jgfp4PgUGB1Ci9COvWO+q6jk3iRzXnhStUyDOmyXU4QV6ds91IvRVFsHhhRfYqfxkI7ReVeCGWHfZldjkAn6sG0Px1GoSjyHghgmsEvGxq8wbza+/DgFSF5r8z/iK0Ea2Un9lRgQArGH6jggb2EgZgBlYqpDEPolvyyeliEQ6tah0lry7IQZaxQCS4VCvJ3cowPooqjY/Qm5z0lPhvT4OeAOJFCej7JO0p8KXaJ4XFvzLjmehNZEOLi17Y/4FhejKM0e6uPcRKnHJzAnjK/aol7YThz7MGxmZv+Slt7aOUoeeqW25EeXv1SdpKxbg5Bamcf9zN4nQM9d9euTU6sqhkzxVIBrpBRvnk6+cffLz0VDM+wsFBfDuHJ+oY5wQShgug9DFxUvnwZcj4JrUXswgTyCW3Tbk7TB5cHJJSvJtuyiop0I3p3lCugD/0TDG6mADsLK18s9iikKC3tsnl0OXRBGaza6q9ijfJ5FO4K9/hIDD57VVoeBYXe4zGkzd/1aD2zKIBAbZZuiSp0tvnqrWgIrUtqfqAe9OCoNg1k5i19l9q5kYQ4sPQmo4SGDxS43lHsv1c0Ka9Seq1GQoAQ==",
+     "s": "k8Bs/HWSO9r9s9uVDYwguw==",
+     "iv": "KTixXcEIRCf0Hdad",
+     "ct": "mnIsCSRbSCSONG2vHQfIXOT9e7SLvUClWbhsMgoxMpEFLJ0ycbhEmJLxobfIBsq5BXmDxj2FAvB3IN1siJ2kYotdv2K34y5LWkEDheh3agaFIHhj0t+wevysV1zmFYmxvlYSLwh74kwWOHNy+qDEggq1ODnnINS08+KYy86/8tLrVHt/0xPOgEOoIv8AC+AX1NMfWMHZzFr35sgaRMDiS8fsoIflYdp4ChxKR9nA60ZvtnXH3d9ZzYeyun/s956vrmgBXC1C0K7JEd+17gFdRGf7xCCAkhlBQXK7K0vda1tY8yI2hzxtCg4OTFk7mjK4g7RaM4/RczpR4gDMIedGglxOOEE2u3sgEX/UJLnDU7h6CiE19Vnh0fwhRgcRo1IdcJeDiLzerF2G/efvpmN5+3AeexpWbLLVpX9Aj3tgqrFS8otMoGtlxxKnqDb1UTxFPl7P2PahLCMIDQ41ghYO/0Lhdg8pz5+6qM0o99lY1B30V69w+qxiHNnvI6/CneKKwQvA8AR93GQaQciSUVOEedVEB8xBoauYNcYFkGj8dCH+HR5XihrFFN5BtqZQZOf8H5g1opgmEa5OO7dDFrkNvV/pn4KtCWI=",
      "it": 60000
     }
    ]
@@ -101,13 +101,13 @@ export const STORY = {
    "question": "<span class=\"code\">-.. . -- --- --. --- .-. --. --- -.</span><br><b>Quel nom la radio répète-t-elle ?</b>",
    "hint": "Un certain Samuel aurait adoré ce message. Cherche son alphabet.",
    "hashes": [
-    "00f8fe0dd24ed210a8c799ede11de553c2de27385ac62ded8563399890d877ad"
+    "ba28213ad4545c5d04279c79d8d763e863528a3a72b915954c0843b747c15687"
    ],
    "rewards": [
     {
-     "s": "eRf/40Y2MOKrk5kX5LTP0A==",
-     "iv": "Y/4vTPEMMTX5e1bm",
-     "ct": "jLwzLSwQYQkTXGqzrbybdcmP1qPGNgjdUCydOc9Jom4b1zmwRFukBMdwaHlvJ+/V7UHr0NT9stb0I169PepgZoODLesRPEpZYDoRMQKe79gPuidoiPnq632llN9K7YFbS3TRhLcdO2al21FMJHqLuLYGOWAeLFp1aC2aFczRvyYAF75GDc6ETC9d3U5b2qA7y3MQHBU9DLk/tTSDy8oJYXMBpxz1Dg3wCmjsDukaTKDLElmu0CA3obcXBDq8rc5sD5STaL3MxTZI3jT53Ivo3vBNuofmm+a6uNmOn4YJyHMm3pNhjCddWv16b2hm075URggettJYGN+uqqOC3pCCDagTeEzgBW6DwVoSC0A91JfIaSEOpWLqFQRFQz4b9OAS+rbfVIbIQXfRI2LFRnRkgReR+obQuZk8OI9n4P0WJP67hl7SiwSdSrZFDJSpj83h0QLt6GJ3L4aDMIl+lqgl73WqhE7Hp0iQ/uLusuZ3GnLBAZEU7UF6puX1+4AezWXAFD6vc3QnbxqIDC9lYcbChwtOIbczR7jKCBa0LK+9HRLI",
+     "s": "c/eQ2wRl8MiNy0+kj1uqCg==",
+     "iv": "d7vrg2AiJW5Yr2BV",
+     "ct": "Ea0ecE9WSf6/AC4fsPwFhS+Ex9fmqNrOOVT2a1Zw8uREZVdiWeov6rh+WT9W692nrFRuTzqLP4xxGMLuuG/L/Bxis9jTNsIdpKZKJJxmijLtxhLazybLn3ChqOA8Hl/Z27ovWAAHKBpgW3zNbjbVixJ6HslA+HjJ/6j2JdBlfYHRvspMKtjmrB0PnyYB5vjosZvlT2oTE1h1E33vZBJFVobUw27SGj38DPoEKlKKoOquty8Uh98JOPkM0tqADN6B+qJOR3bXY5HzdBPspP4yNDKJKBCXU0IjV/ljh1nRBXxq6h0SEmFezde/CKnpupzYXrVHBX4xDahXb/CTrO1whqQNIeIqj2chdKcpZ/NFOlrYUzIpA4BuYlVfPD3FfA60GXg0PeBMXQygoQgnkuRoYCC3td3ulRCM0tcGgDjluRyWjyjIZl3s/m436aBnaHoQcX3k8s8pfJVHa2jS077Afrs8yFXhBVmQmouvgBCpzV+tSn00awPMtdXN26Vz+s5PgHlcfF9cb5nddlFBlM09MyGj14cI0jJxgiYGkm7+jw==",
      "it": 60000
     }
    ]
@@ -121,20 +121,20 @@ export const STORY = {
    "question": "<i>Kidnappeur de rires, il rôde à minuit,<br>Rampant sous la neige, il suit chaque bruit,<br>Accroché aux guirlandes, il guette tes pas,<br>Ma lampe vacille quand il est là.<br>Pas un chant de Noël ne lui échappe,<br>Un pas de plus, et la porte se rattrape...<br>Sauf si, tous ensemble, on rallume la flamme.</i><br><br><b>Qui hante la maison ?</b>",
    "hint": "Le poème commence toujours par la réponse... ligne après ligne.",
    "hashes": [
-    "ddf8a982b5eaa9530eb443e1a7371abdd6692a510db659cbbb4f01ad3a095719",
-    "af2ad02ff226f2b36b42cd0a55c58fca434ccdf84427e724129370e9833c0b9b"
+    "b75a15c18cfa04dfc8d710d5218488157036a33b22619d69b8b27a1fdb52cbc4",
+    "6792db4d23d403e3cc07b8dcca52227aa7e8ff1935b581518fb9bb73adc050bb"
    ],
    "rewards": [
     {
-     "s": "IKp044ZqwaF3LK5aIW55aw==",
-     "iv": "2yah7ytw159p5ZX2",
-     "ct": "WiigC6qMHFxpNWgHv83uwnCnRI39KFimP1BCX7GymJmvehAdBtchYPcEPYhlA7fICp6v5bPw1FGWPPAtn35tkFBHpOM95XqkwYoJndujTX54BnulraU7JcwBqHKFwf2Vg9f71gSh2UjbGz8/xjBBc2LYmPCn3j54z3REa2zJ+wYTjH+ShclAkIuhbdECR/9SAUm6miYxu0y5U6/2IBDaHoTD2lgqt0Y7QpeqByGhMD38kgV9R4wrgpAmD9WxJpfdvPlWypU8ypoB1LzduIywHBpq5rWQkQoJVePuy8omCW4hL7z2tbMqo15TyHW41Na4sZ87elrQ40+jIA2ceyV4FZg7BgRD0jf1alk8N/SB3H72sJDSqnFOifLidwSp4wNqpRP1CH42S7oHD5Vyt6yorOOoA3T2b3+JcTlPa9PQgrM3I4jsvxrv2mwgrzYzet4vL4aZu7VnrddA19PSbzmmtUhafVElH/ySRNyxn13zbqXeZcwq27h25/EIn4VCKwBcvspCW/upjQpqYBpg9UU4QWChsNDr/4rkxujGdXYKHJKJq2I/kegkeA==",
+     "s": "kLZWiKdVL3Sm5m41JEvLlQ==",
+     "iv": "YuJwex247rrcXX4P",
+     "ct": "tl9B8HfTGD/IpPQyGxulzHvQFSD1/KxtdBci5DkYXLJOOGAwBsggL/S0+m2ewzayqN7yrX3eySfiWB9Bm9njILS9nm78Me8hWLm1uTR/XTAZd6/GfJ62uo1hEmfg+gwJTLq3Bx1aY8Wxj8NF44CHHmlA7NVJ1T9+QPKgRtnI0JF6WOm3+KlQQ/tt26Ql/tyPDvx/iE2zPli8J3l0fTO+MyGvLvDlb9RGZxVjGvWIUPRDXCer3cl5wytaldk4WEA19NmfUoZTlyEfd8UCOrRN1eGzHfWbk9OHY0NforJm/+u0H09jXu8fmyllE1M4yAqGKj93vEYKwfFWEzt/Snr5+asbsjdlIYL71t+5/KX9q5b7LRUneRqc8kovXyd4UvZpL44YzU46zbqr3cw99/O3UDyEp9z8eai1NCeC03LeaBlQZ79Krm+VkK6BQIjwXLD7TfcLe/ua0DQjfJlzLYWX1G/fR9zBi8FT6Fu0tFwJNCWZypmDsJOyGGzDRLIVrK5FzavxUGHjVM0iIE2qIVLaTxt9lQTsJAs+8b9IaI/c+hlYFdr8hpMrWVomqWcFmNIA6L5oasLtuJHfkgDCr5AAsBPN3w==",
      "it": 60000
     },
     {
-     "s": "a/f0BViJJfOFv8U6pNr1dA==",
-     "iv": "OfwIwB3tWo5M6VOR",
-     "ct": "ab864RNTC1uO/avnHesAHH04LmUWG7ItxqV8a1rImEeinfAkehudbzIRp+BZQJhTvogCTr4ZnK+CVlvjDM76oSEXWgpEFmiyIgspY5N0oMMCss4oSASi+iW3KUAd9h6zsxFqh/JfOnEHBsH/e+ZHyxeJfRxVfVw4nWBY3nmBr6Zfxd22MYAas7fuixDrr3Z9DCUQRjb7npIHPShou71f+91AibmyJ7imYdRw8sZ7RdN2xF8/LJAeCCjWgms2HjCo6+qQFsFXhZ4uhr++ld56a3Cl+jMHsFqad240Tv/WaUEUIRkx+mV5RY1rRksfw+Abi3R/j/Vga+LFmmz0blbj8Fd+apRm6gA/IEDE8eLAU0AI1WOBD0SxCLNfihSBUEzWU3PvAKQV+Y1CF0Rypf/8U9484s3BFU8wUNuBOvOZEam/HOUEFjtCnph+3/f9+EKFrODNoOeU//RRjldN94mZxw0ffzCfWX4Wj8spfmdbnZCdYAnq9ZwWNE78XlNlaFo5srHk8XQf+WNiHFbESOZsQy9UN2ox6F0rg8XkSaWnz3Fh9ViIO8NvEg==",
+     "s": "TuvpwDEbsYGaTwvCmafDWQ==",
+     "iv": "upP/ZXJEpG2PCgnM",
+     "ct": "9/3jRlaGYMBvNU5w1WsfZOM7CqyK7T8rgAxKXzGPLRCHa0B7tvF7VFXh4DQoDZXmGoE1C40zZat8phPPbdW/1eDJWUGtQ2R99/agYRI7AdeTGiwn0s2AcaZ3lJBuOKGQxOXRgo6QdNBtCuye+nMCP23cgB3BeOZeLqLURJZnXamLjgNnhPT0nYR3ikzuURLRse+DjgLgZPosV29U3aP6vgpixbwUeBjd70kY9AdyOusX3sW6kZTtL6bPDNgQjsMgcFKh6oXWg1qZtdhdvkBJ5dSd3ISbgHazeQ+m+JWRhhKDDGMeEujZpJ6NewnJYysqwZIwXKfNtU5s/IaRfuWlxk4BVLRHRwRSrG083GCQ0rc4goTQUgECTqXIQhdm59RRVTAJatuCM4SFPa5jldOG9ZFAYTF5hlE1RWqnXBns5RmJE9XmAQhK4PljmrKDzTboadL5jzoQI4of+ptnHLxvdgAJVW3A2WZCfgbKwlhcOTEd8sAOebThAxMo1hBhdtXUzv9hYI2TuGX1q1nifVuz/r4glTN6JBY6YLQxRKBm8sGfYBavX2LFZsanhjtt5R8LjXfULmKe6tpF49E+EbPkGzVO4Q==",
      "it": 60000
     }
    ]
@@ -148,20 +148,20 @@ export const STORY = {
    "question": "Note les lettres qui s’allument, puis remets le monde à l’endroit. <b>Où le Dr Winter a-t-elle caché la suite ?</b>",
    "hint": "Lis le message de la fin vers le début.",
    "hashes": [
-    "64589c3d36ff1cccb6568b5da7fdf0721dfe14e58a1d4cf65b4423ea98d23b98",
-    "7932814366e8980c51876c1f74acfe738b016110ec661a8d7a2ca2f1ee4310d9"
+    "2cc0175bf9585048ccdc1aa28fc6bb8b5ae0771f718a3421597a79bcd19dc834",
+    "cd7b66c0ae23d298f271a86ea617f7e31d6e92408751d54e3621a20e4717296a"
    ],
    "rewards": [
     {
-     "s": "ZJw+R0Nb6Y2h3NLWdFIl2A==",
-     "iv": "4JQZF2gcwgaBnO1v",
-     "ct": "h1UEKxpBOnf7IxhZqu/LJ1ZXbh00sGLR7eW21dlsi6Q8MWEIn/eHY/BPFcnxOO/tnUot8Gik2wGqysJxIxRP6JP5oBPHzrCFJLjzXKi4u83LnLbc+PRO/oDHHw3rxP1w78IMZt8Xcoud7tTv1y6Nx00oHX18G9E6geHJXfXOkXTgKC+RbZU6DORQdiNsgKDHqLYMtn6+SiAbfHvkEOJhoQuCBuZkHE0kTPCR7sswZP0lW/8bP/D8GDoyzn8r+3rLiCXNyV7TmN3ImEFP0EQcjUFZAkZ0yJJcfCeRbJ6s5JQ/JkidoxVZ0C2Ddn69EdfLNRx9SJAADseT9og1LCnnKEz84Dk5N9N8r4uKHoAsZO0BmeborT+2l7okGSeY3LEfat+l5T2FN649QCTa0WZzAsqwLARUMXAm4RceUP5DLQ==",
+     "s": "dKijXKRhWWQunIli/gJ3mA==",
+     "iv": "hYyThhIwCSyLz+SX",
+     "ct": "gvaJY1R3MRvqRVLu5H9l0tNdAWnRZ+0Wl3wLUNtPgiJABohPWKcb/N6irkd/9vYABfsoBFLmijEQTMDJHevHpMAN4pfLgjUDHFaFV4CDLKqTcU8Ke/hXK4DEAaYWbKQlsbDgWhAMKm8uaFmXz98q1HWpUKaDDg1gpcmQ0+6lji21ZC5DxTygGzlBGjj/Gmk3RkTw7vaiT3GR5g7eaRFknHlIUtej5BUwTrfazDK/PSaZWHVSDKseW7oDm4YwZiKbMwd490Vv76LFz4T8EyUkUK1Smtb3lJKsAB4JJdxxfucDPPtWTjCxS24R6EAz+pp3KzGIWIPazQ4AgEvEpPmf8VyMJKTrM3z+MwavwGnGIvS7X6iJ8TB0Yd4KLlu4P6bJrqaubYBtKzBQzCFsZ43dL/lsiXDLELSf2b2gJy0Skg==",
      "it": 60000
     },
     {
-     "s": "JJNY++EzvMa2PBYxHi4Fqg==",
-     "iv": "AXCHGEzEPh3jnFu1",
-     "ct": "vUnQz8y4UikFzo5ys9Hop/c+c4yfGbWRqTNZVrN+hGngp9bNXglTYCarNyqDzASxKzd5+jioUzEcq89PbJC+6OKrUbIT4unvOkKfd0rBZXBz60HKyoR7OLEAPpIemEed18syPOnAvpBuH12P0AIkWeL780ogDXPgSTDAyyEwJslq/LSIL/lRcHUU+TBBrHuufp4gR3SYjO+0Pf1bbMCPGSi4pi7cbMn1euQUAWkLtqiKHfI4aZS8BLk+Y5BrCAntprv1HoKldV02Nq7jNUhklGUul1GZCk0TRm/R8WxJjN1XOixDqEEo9eDtEN7hqlImwDezrCwnVtjfi/pcvNfhLc7ZxyJC/zHy38TduohKNDJJHvuhdcsiUe79Qz+ZT8GtWUArUhQG+QCqBcMnEbh5lqV9ML0O/tBCjDDS/76djA==",
+     "s": "yLX+E6lNx2kxAAEUQTSilA==",
+     "iv": "ad2NRUjDT3wh1kZr",
+     "ct": "FOVndnieGTAiWQrqo3bkOHUGSRFTpdFuIdtrkNPg5489sJL0fsRRPaQV4CkaNj99qhlrsHiul2IdMbHiEnYO/me4GLQFagBtlqGpkYABrtMJX2OBSZpZE8v/TAKqQIg7oXv0qz0e/RrKHUJfk7gXao3cD2JmQOCeyOVQvAtqpOlfAIvlZfDCgI4A3UEZdS9MQluaYiVItxpBPfwX0cCQ5QHPITEdx79bnkzGK+LObOKY95AEfAzyaw5jtXtvm8uYJiXTcy5/KXABkxQv4Lbt6t5H8V/5NGx1En02iE+xxR/qnY12q6mnjO3Jvq6/ps6tMpI/R1MH0CWto2Ak/q3ucEFiBM4RnZWq87zbclHt/WIUrNRKk9PE8Yd2QfXE8RY4n0AeSYrR6rBOgBRYSAgdlrMu7MRr6adPHQiTTkgSig==",
      "it": 60000
     }
    ],
@@ -176,13 +176,13 @@ export const STORY = {
    "question": "<span class=\"code\">6 8 2</span> → un chiffre est bon et bien placé<br><span class=\"code\">6 1 4</span> → un chiffre est bon mais mal placé<br><span class=\"code\">2 0 6</span> → deux chiffres sont bons mais mal placés<br><span class=\"code\">7 3 8</span> → aucun chiffre n’est bon<br><span class=\"code\">3 8 0</span> → un chiffre est bon mais mal placé<br><br><b>Quel est le code du cadenas ?</b>",
    "hint": "Commence par la ligne où rien n’est bon : elle élimine trois chiffres d’un coup.",
    "hashes": [
-    "f90f1a35a49f4010f4c59fa70a97679b347fa5d3e697f05c5aab73d2e24d903e"
+    "6153d3848653ca7c0d70403647fb20afa180e2beba4fb4b69da12aa452bf432b"
    ],
    "rewards": [
     {
-     "s": "Z06pOP9dfRQvpWLarc96xw==",
-     "iv": "3qD7ALzPyixA3Qk7",
-     "ct": "PksRXwPuFNQ0OXRtvMSgrMG482FNp/i7x5+i2N6HwKKoym7yhT3X2Nb6XWAxKZNwp27FCsBvgWsBRH92DxzAR4EIO8fbAymXsXUwZhPlfbn7JeeStxAAPHt4NW5Mi/DXAbG548v7wWQp2dBFopR7GVbCYd07RlCpewTkpoapsIWRx1AXA6/9HIV/qUC8Y5MyZfUY5VCx+wupzrlowh8ADIEIYe7ejaesnBqChE52CmGSdKCQzxjkQ8hRN4JTjC8SfeIe+QUJ2/7WBFTnYv/7WjY3rKrfcENRW+IOM3mUQBTcUAdR5ssHXvtQOv+jtwf3nhVzOTWjAx8lbZWiOc892qRrjuXdU0touyqkUwkov+ZeV7UbZk7k7UY6kSnVpDQEa7qzqBkfK7JfkET8q/GPTnL8p0qRkvjgzo0HK9ln4Yw4aWMwAya6Cuo/ARSkTKA5UANj6ZO9hTwEBbFnHXIg5AOQ3D3IZiwfPlDYdQ==",
+     "s": "CAN8gRITrp+C4p1GKFjzLg==",
+     "iv": "poMsD8vY+ha96Emt",
+     "ct": "1h4YCmI1hCasqpscqhvYqS0FY52YVh2CJV6riAIq3uoVUfszsp1T7gF72KxNanmLc2M1F/SbY3rYZK0w3bnvrIb7kOlFy6/QyRL2C1BTMNVyWsBHThHQmiN+KQQIpD5DVb4Sx1F7I2vCy01Z+Qk+8X1u1OXEqDwxlpSi7b8mcZJu3KMDtSAHTqg0ox9CY9P1u3IGSnUvaDpq7ixyRK6lL6AqQDeWsiZcnjCEKOtWg8OYDfhJN4uuPNrWkGPiV0T9I0jLvFDp90k6MMU5vMQBHMVaBmsxuz087yD/j4sIPq0ERllfnhdQsnWRO+xzNwxwKzsQNI0Bd/qb7S7MqUFvk0uhruk67ahgTeXLjK5g7FS4wgEflo8N9yTWLNEZfbElOWslB2x+BRhPCxj67WM2lfSvaJYu6j7oR80QpGV5StdgP0gXhkgChyfPfGO1rn/5AX81MeHOo71leKFbXEKz4lSJlbSbmwVCf0iqkw==",
      "it": 60000
     }
    ]
@@ -196,13 +196,13 @@ export const STORY = {
    "question": "<span class=\"code\">555 · 88 · 8 · 444 · 66</span><br><b>Quel mot le Dr Winter tape-t-elle ?</b>",
    "hint": "Sur un vieux clavier de téléphone, la touche 2 donne A, B ou C selon le nombre d’appuis.",
    "hashes": [
-    "719e9d7a90c977f1e053397a5bee0668f5fbf89702daf5d539007c22c80184d4"
+    "f4f43997525802411be396e45e7c23cda5f43b6eabaafa9d6b2e8b180b827881"
    ],
    "rewards": [
     {
-     "s": "/Vceuhmx+lEaa/KB0bUb1w==",
-     "iv": "iWMU1qh9tqw8piwR",
-     "ct": "qHjcyRB9arDBwWt8nb+mHtyObZLYteid+88jRdCML9uW0LrG98FQ7KXFe+PDJ0EzacGXOLZnqdbBt33luSwqV8KnsLcG+Ya61p3+jBttAc3tX+yXDj/rkPCfzG3Li0g3T1lNplQEDS4vjsOyPkQ9BpVgNMfcloO2WuVwUiw9yaVfwRH/d6wTwPaLnxJktQoEVOIXxfXlj1dCoB3rIbQlQk4fvdDOA5VauFPBPaCGbrMhG8ltwajdpavOthhK+b+4UwEH549WPItSbS8iUcnajtXJzPvjurXTbTRY+FVKMiFKpm6i74R3w/OZyPTzcOJDN8FZIVvZ3fYWEVNpwRGA1JLCGWHgWxKSOmBg4gmpVTxxJNvRHxHb+bScAvgXtPMzHGsSonW/WO+hiqCgZ0rfPY7jugtC3lhCciDwp8pFAWg7H24PCDVl0OPDDdCxO5qsU+663KI7Q9KjjWRoYegaFcDdKIOqcBr3O5g2IaxvJ2KxV7LASlNBQkKjz5kqP1wAMCAOwBnbLkvjC+3NLuLCIa4lXJtbqQu/BlU4+GJH4fji/qxp1TfcwFMuxL10BY4ZPZKLKPGpOTQjKy9mtZShRuc0Lw==",
+     "s": "aoIJ6V1Jk8RpIpagIa6gdQ==",
+     "iv": "pKOkwl+URQICmyBs",
+     "ct": "jjnQXwU2GJK773+cE1XHYN1flaQeqcOkSkQTY/HVuwtOIWRp6gRZiVK5j0mxP5+YjtHR2pPkyDbqwUL6LEnHshd+FdQ288A4IV77nM/cIWZ+uyFoAnDr6o4fbfRfe1X/GBJb0L9h/DepeS8Mn2ZTmGYRWC9i5qMHPiK7U33OxOW5MvzXaUmebDRHjLpy3v7xb1PBjSPIV7zm1AaTY1idRplJIPV2HVfjI/j0bcsbxb4SOeFDLK7tYQHhvcjtxhhxmhR3hSbQ+6J3QjNkkVifGViUDcclOTgLhKPhnfLiM1z2NUz/KSlvJ7YCtai/Y3l+pgWDZhIefNGHn3oDErVF8RoHppTTDYl2rDj8a5H1Gb3pD3UDwk0Ye1BGN9JuuQ2nfwlgtSMbc3XeNFjtJ1i6Q/qv0kLDRnAN9y5svBll1mBb0zjKcniNQjzJzm9hhYLnmGqjXlsRCPRjzBuQZ5BsQRkvC+RU6Z1JyuhopR2BSv0svGsDNIHe7f+yu6+NlS+W0b0UbHxad8cgty9KytUYpRIzI7PeeE1jfc//dC8ZYhhk9sMOLf3gpVo/avntabqRW35YWNojUZ/bjq7a4026uWGyRQ==",
      "it": 60000
     }
    ]

@@ -53,7 +53,7 @@ img { max-width: 100%; }
 .brand-small { font-size: .68rem; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); }
 .brand-title { font-family: var(--title); color: var(--red); text-shadow: 0 0 10px rgba(255, 43, 43, .6); font-size: 1.05rem; text-transform: uppercase; letter-spacing: .05em; }
 .chip { font-size: .8rem; padding: 6px 10px; border-radius: 99px; border: 1px solid var(--line); text-decoration: none; color: var(--text); background: var(--card); }
-.demo-banner { text-align: center; font-size: .72rem; letter-spacing: .12em; background: #3a2a00; color: var(--gold); padding: 4px; }
+.demo-banner { display: block; text-decoration: none; text-align: center; font-size: .72rem; letter-spacing: .12em; background: #3a2a00; color: var(--gold); padding: 4px; }
 .foot { text-align: center; color: var(--muted); font-size: .82rem; padding: 18px; position: relative; z-index: 1; }
 .foot a { color: var(--muted); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }

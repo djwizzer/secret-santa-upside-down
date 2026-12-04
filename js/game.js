@@ -156,6 +156,7 @@ export async function runDraw() {
   for (const d of old) if (!byId[d.id]) ops.push({ type: 'delete', path: `draw/${d.id}` });
   ops.push({ type: 'set', path: 'final/result', data: { salt, hash, blob, length: L, count: people.length, at: new Date().toISOString() } });
   await backend.batch(ops);
+  if (DEMO) localStorage.setItem('hk-demo-word', word); // mode test uniquement
   return { count: people.length, length: L };
 }
 

@@ -7,6 +7,9 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
     function drawDone() { return exists(/databases/$(db)/documents/final/result); }
     function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function jokerLimit() {
+      return exists(/databases/$(db)/documents/config/game) ? get(/databases/$(db)/documents/config/game).data.get('jokers', 3) : 3;
+    }
     function inviteEmail(pid) { return get(/databases/$(db)/documents/invites/$(pid)).data.key + '@hawkins.party'; }
 
     // Un seul compte admin : le premier créé verrouille la place.
@@ -69,7 +72,10 @@ service cloud.firestore {
         && request.auth.token.email == inviteEmail(pid)
         && onlyChanged(['uid', 'publicKey', 'encPrivKey', 'joinedAt']);
       // Le joueur met à jour sa progression.
-      allow update: if signedIn() && resource.data.uid == request.auth.uid && onlyChanged(['progress']);
+      // (les jokers ne peuvent qu'augmenter, dans la limite fixée par l'organisateur)
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && onlyChanged(['progress', 'jokers'])
+        && request.resource.data.get('jokers', []).size() >= resource.data.get('jokers', []).size()
+        && request.resource.data.get('jokers', []).size() <= jokerLimit();
     }
 
     // Tirage chiffré : chacun ne peut le lire qu'avec son code secret.

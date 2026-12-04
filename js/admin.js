@@ -205,6 +205,10 @@ async function jeu() {
   ];
   const cols = ['act1', 'act2', ...CHAPTERS, ...bonus.map((b) => b.id), 'finale'];
   return `
+    <form id="jk" class="card row between">
+      <span><b>🃏 Jokers par joueur</b><br><small class="muted">Un joker résout une énigme à la place du joueur.</small></span>
+      <span class="row"><input type="number" name="n" min="0" max="10" value="${esc(game.jokers ?? 3)}" style="width:70px"><button class="btn small">OK</button></span>
+    </form>
     <div class="card toggles">
       ${items.map(([id, label, sub]) => `
         <label class="toggle"><span><b>${esc(label)}</b><small>${esc(sub)}</small></span>
@@ -213,10 +217,11 @@ async function jeu() {
     <h3 class="section">Progression des joueurs</h3>
     <div class="card scroll-x">
       <table class="progress"><thead><tr><th></th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 1 - CHAPTERS.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
-      <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td>${cols.map((c) => `<td>${(p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
+      <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td>${cols.map((c) => `<td>${(p.jokers || []).includes(c) ? '🃏' : (p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
     </div>
     <h3 class="section">Énigmes bonus</h3>
     <div class="card">
+      <p class="small muted">Dans le tableau : ✓ = résolu, 🃏 = résolu avec un joker.</p>
       <p class="small muted">Tu peux ajouter tes propres énigmes pour les autres (tu connais la réponse, donc elles ne comptent pas pour toi 😉).</p>
       ${bonus.map((b) => `
         <div class="row between bonus-row" data-id="${esc(b.id)}">
@@ -380,6 +385,11 @@ const bind = {
     });
   },
   jeu() {
+    $('#jk').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const n = Math.max(0, Math.min(10, Number(e.target.n.value) || 0));
+      await backend.set('config/game', { jokers: n }, true); toast(`${n} joker(s) par joueur`, 'ok');
+    });
     document.querySelectorAll('[data-g]').forEach((c) => c.addEventListener('change', async () => {
       try { await backend.set('config/game', { [c.dataset.g]: c.checked }, true); toast(c.checked ? 'Ouvert' : 'Fermé', 'ok'); }
       catch (err) { toast(err.message, 'error'); c.checked = !c.checked; }

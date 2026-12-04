@@ -2,7 +2,7 @@
 import { backend, DEMO, newId } from './backend.js';
 import {
   normalize, hashAnswer, decryptWithSecret, encryptWithSecret, randomId, randomInt, shuffle,
-  generateKeyPair, wrapPrivateKey, unwrapPrivateKey, rsaEncrypt, rsaDecrypt,
+  generateKeyPair, wrapPrivateKey, unwrapPrivateKey, rsaEncrypt, rsaDecrypt, unhide,
 } from './crypto.js';
 import { FINAL_WORDS, MAX_WORD } from './words.js';
 import { LEGEND } from './symbols.js';
@@ -18,7 +18,7 @@ export async function getStep(id) {
 }
 
 export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
-export const DEFAULT_GAME = { act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, act4: false, legendFull: false };
+export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, act4: false, legendFull: false };
 export const DEFAULT_EVENT = { name: 'Noël à l’envers', date: '', place: '', budget: 100, max: 10, finalMessage: '', exclusions: [] };
 
 export async function loadConfig() {
@@ -79,6 +79,27 @@ export async function solveStep(me, step, answer, salt) {
     await backend.update(`participants/${me.pid}`, { progress });
     me.participant.progress = progress;
   }
+  return reward;
+}
+
+// ---------- Jokers ----------
+export function jokersRemaining(participant, game) {
+  return Math.max(0, (Number(game?.jokers) || 0) - (participant?.jokers || []).length);
+}
+// Un joker résout l'étape à la place du joueur (l'empreinte de la réponse reste vérifiée).
+export async function useJoker(me, step, salt) {
+  const p = await backend.get(`participants/${me.pid}`);
+  const { game } = await loadConfig();
+  if (jokersRemaining(p, game) <= 0) throw new Error('Tu n’as plus de joker.');
+  if (!step.j) throw new Error('Pas de joker possible ici.');
+  const reward = await tryAnswer(step, unhide(step.j), salt);
+  if (!reward) throw new Error('Le joker n’a pas fonctionné.');
+  saveReward(me.pid, step.id, reward);
+  const progress = { ...(p.progress || {}), [step.id]: (p.progress || {})[step.id] || new Date().toISOString() };
+  const jokers = [...(p.jokers || []), step.id];
+  await backend.update(`participants/${me.pid}`, { progress, jokers });
+  me.participant.progress = progress;
+  me.participant.jokers = jokers;
   return reward;
 }
 

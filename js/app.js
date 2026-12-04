@@ -7,7 +7,7 @@ import {
 } from './ui.js';
 import {
   loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
-  drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer, pickVariant,
+  drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
 } from './game.js';
 import { unhide } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
@@ -147,6 +147,7 @@ async function pageHome() {
         ${event.date ? `<div><b>📅</b> ${esc(formatDate(event.date))}</div>` : '<div><b>📅</b> Date à venir</div>'}
         ${event.place ? `<div><b>📍</b> ${esc(event.place)}</div>` : ''}
         <div><b>💶</b> Budget : ${esc(event.budget)} €</div>
+        <div><b>🃏</b> ${jokersRemaining(p, game)} joker${jokersRemaining(p, game) > 1 ? 's' : ''}</div>
       </div>
       ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
     </section>
@@ -404,6 +405,8 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
   const step = { ...base, ...pickVariant(base, state.me.pid) };
   const cfg = step.game ? JSON.parse(unhide(step.game)) : null;
   const noForm = cfg?.type === 'lock';
+  const hints = step.hints || (step.hint ? [step.hint] : []);
+  const jokersLeft = jokersRemaining(state.me.participant, state.config.game);
   const solvedReward = localRewards(state.me.pid)[step.id];
   view().innerHTML = shell(`
     <a href="${step.kind === 'chapter' || step.kind === 'bonus' ? '#/enigmes' : '#/'}" class="back">‹ Retour</a>
@@ -419,11 +422,34 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
           <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
           <button class="btn primary">Valider</button>
         </form>`}
-        ${step.hint ? '<button class="linklike" id="hint">Besoin d’un indice ?</button><p id="hint-text" class="muted" hidden></p>' : ''}`}
+        <div class="helpers">
+          ${hints.length ? `<div id="hint-list" class="hint-list"></div><button class="btn small ghost" type="button" id="hint"></button>` : ''}
+          ${step.j ? `<button class="btn small joker" type="button" id="joker" ${jokersLeft ? '' : 'disabled'}>🃏 Utiliser un joker (${jokersLeft} restant${jokersLeft > 1 ? 's' : ''})</button>` : ''}
+        </div>`}
       </div>
       ${solvedReward && onSolvedHref ? `<a class="btn primary big" href="${onSolvedHref}">Continuer</a>` : ''}
     </section>`, { nav: true });
-  $('#hint')?.addEventListener('click', (e) => { e.target.hidden = true; const t = $('#hint-text'); t.hidden = false; t.textContent = step.hint; });
+  const hintKey = `hk-hints-${DEMO ? 'demo-' : ''}${state.me.pid}-${step.id}`;
+  let shown = Math.min(hints.length, Number(localStorage.getItem(hintKey) || 0));
+  const drawHints = () => {
+    const list = $('#hint-list'); const btn = $('#hint');
+    if (!list) return;
+    list.innerHTML = hints.slice(0, shown).map((h, i) => `<p class="hint"><b>💡 Indice ${i + 1}</b> ${esc(h)}</p>`).join('');
+    if (shown >= hints.length) btn.hidden = true;
+    else btn.textContent = shown ? `💡 Indice suivant (${shown + 1}/${hints.length})` : `💡 Besoin d’un indice ? (1/${hints.length})`;
+  };
+  drawHints();
+  $('#hint')?.addEventListener('click', () => { shown++; localStorage.setItem(hintKey, shown); sfx('bulb'); drawHints(); });
+  $('#joker')?.addEventListener('click', async () => {
+    if (!await modal({ title: 'Utiliser un joker ?', body: `<p>Le joker résout ce passage à ta place et te donne sa récompense. Il te reste <b>${jokersLeft}</b> joker${jokersLeft > 1 ? 's' : ''} pour toute la partie.</p>`, confirm: '🃏 Utiliser' })) return;
+    try {
+      await useJoker(state.me, step, salt);
+      toast('Joker utilisé !', 'ok'); sfx('success');
+      if (step.id === 'act2') { if (location.hash === '#/tirage') render(); else location.hash = '#/tirage'; return; }
+      await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? '#/liste' : null });
+      bindCommon();
+    } catch (err) { toast(err.message, 'error'); }
+  });
   let busy = false;
   const submit = async (answer, formEl) => {
     if (busy) return false;

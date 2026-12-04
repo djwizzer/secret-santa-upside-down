@@ -5,8 +5,25 @@ import { sfx, beep, dtmf } from './sound.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
+const HOWTO = {
+  lights: ['Appuie sur « Regarder la guirlande ».', 'Les ampoules s’allument une par une : note chaque lettre, dans l’ordre.', 'Tape le mot obtenu dans la case réponse.'],
+  wheel: ['En jaune : le mot chiffré.', 'La roue montre, pour chaque lettre du haut, la lettre cachée en dessous. Appuie sur ◀ ▶ pour la tourner.', 'Quand les lettres du bas forment un vrai mot, tape-le dans la case réponse.'],
+  morse: ['Appuie sur « Allumer la radio » (monte le son, ou regarde la diode rouge).', 'Chaque bip court = •, chaque bip long = —. Les groupes séparés par un espace sont des lettres.', 'Traduis chaque groupe avec la « Table morse », puis tape le mot.'],
+  simon: ['Appuie sur « Commencer » et regarde les lampes qui s’allument.', 'Touche les mêmes lampes, dans le même ordre. Chaque manche en ajoute une.', 'Après la dernière manche, la guirlande épelle la réponse : note-la et tape-la.'],
+  slide: ['Touche une tuile à côté de la case vide pour la faire glisser.', 'Reforme l’image du mur. Le mot est peint la tête en bas !', 'Lis le mot à l’endroit (bouton « Retourner ») et tape-le.'],
+  lock: ['Chaque ligne d’indices compare un essai au vrai code.', 'Déduis les trois chiffres (tous différents), puis règle les molettes avec ▲ ▼.', 'Appuie sur « Ouvrir le cadenas ». Pas de pénalité si c’est faux.'],
+  phone: ['Appuie sur « Décrocher » : les touches tapées s’affichent sur l’écran.', 'Chaque groupe de chiffres identiques = une lettre : 2 = A, 22 = B, 222 = C, etc.', 'Traduis chaque groupe et tape le mot. Tu peux essayer les touches toi-même.'],
+};
+
 export function mountGame(el, cfg, api) {
   const games = { lights, wheel, morse, simon, slide, lock, phone };
+  const how = HOWTO[cfg.type];
+  if (how) {
+    const box = document.createElement('details');
+    box.className = 'howto'; box.open = true;
+    box.innerHTML = `<summary>🎮 Comment jouer</summary><ol>${how.map((h) => `<li>${esc(h)}</li>`).join('')}</ol>`;
+    el.before(box);
+  }
   (games[cfg.type] || (() => { el.textContent = 'Mini-jeu inconnu.'; }))(el, cfg, api);
 }
 
@@ -143,7 +160,7 @@ function simon(el, cfg) {
 
 // ---------- Le taquin du mur à l'envers ----------
 async function slide(el, cfg) {
-  el.innerHTML = '<div class="slide-status">Remets les morceaux du mur dans l’ordre.</div><div class="slide"></div><div class="row center"><button class="btn ghost small" type="button" id="sl-shuffle">Mélanger à nouveau</button></div>';
+  el.innerHTML = '<div class="slide-status">Remets les morceaux du mur dans l’ordre.</div><div class="slide"></div><div class="row center"><button class="btn primary small" type="button" id="sl-flip" hidden>🔄 Retourner</button><button class="btn ghost small" type="button" id="sl-shuffle">Mélanger à nouveau</button></div>';
   try { await document.fonts.load('60px "Permanent Marker"'); } catch { /* police de secours */ }
   const c = document.createElement('canvas'); c.width = c.height = 600;
   const g = c.getContext('2d');
@@ -187,9 +204,10 @@ async function slide(el, cfg) {
     if (!neighbors(empty).includes(i)) return;
     [tiles[empty], tiles[i]] = [tiles[i], tiles[empty]];
     beep(220 + Math.random() * 60, 0.05, 'square', 0.05);
-    if (solved()) { draw(true); sfx('success'); $('.slide-status', el).textContent = 'Le mur est reconstitué ! Mais... tout est à l’envers.'; } else draw();
+    if (solved()) { draw(true); sfx('success'); $('.slide-status', el).textContent = 'Le mur est reconstitué ! Mais... tout est à l’envers.'; $('#sl-flip', el).hidden = false; } else draw();
   });
-  $('#sl-shuffle', el).addEventListener('click', () => { shuffleTiles(); draw(); $('.slide-status', el).textContent = 'Remets les morceaux du mur dans l’ordre.'; });
+  $('#sl-flip', el).addEventListener('click', () => board.classList.toggle('flipped'));
+  $('#sl-shuffle', el).addEventListener('click', () => { shuffleTiles(); board.classList.remove('flipped'); $('#sl-flip', el).hidden = true; draw(); $('.slide-status', el).textContent = 'Remets les morceaux du mur dans l’ordre.'; });
   shuffleTiles(); draw();
 }
 

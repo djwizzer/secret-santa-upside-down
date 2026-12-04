@@ -17,7 +17,7 @@ export const STORY_SOURCE = {
       intro: 'Mode test : le vrai texte de ce passage reste secret. Le mini-jeu est le vrai, avec un contenu de démonstration.',
       variants: [{
         question: game ? v.question : 'Énigme cachée en mode test. Réponds <b>DEMO</b>.',
-        hint: game?.type === 'lock' ? 'En mode test, le code est 123.' : 'En mode test, la réponse est toujours DEMO.',
+        hints: [game ? v.hints[0] : 'Indice 1 (mode test) : dans la vraie partie, il met sur la piste.', 'Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.', game?.type === 'lock' ? 'En mode test, le code est 123.' : 'En mode test, la réponse est toujours DEMO.'],
         answers: [game?.type === 'lock' ? '123' : 'DEMO'],
         ...(game ? { game } : {}),
       }],

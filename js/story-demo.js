@@ -1,7 +1,7 @@
 // Fichier généré par tools/build-story.mjs. Réponses hachées, récompenses chiffrées.
 // ⚠️ ZONE SPOILER : ne lis pas ce fichier si tu joues.
 export const STORY = {
- "salt": "vudkhmvvuozdwhis",
+ "salt": "aucisg9g9pf9wdtx",
  "steps": [
   {
    "id": "act1",
@@ -12,18 +12,23 @@ export const STORY = {
    "variants": [
     {
      "question": "Énigme cachée en mode test. Réponds <b>DEMO</b>.",
-     "hint": "En mode test, la réponse est toujours DEMO.",
+     "hints": [
+      "Indice 1 (mode test) : dans la vraie partie, il met sur la piste.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
      "hashes": [
-      "5f5864eeccc83bcd65de7255dca02cd4ed14d4ac283c019a0f9ee499509e4c9b"
+      "d1b4a9a9a7954b5915ec31746c6a3bd14e0da99d992b4fc8ce636df2f376ff9c"
      ],
      "rewards": [
       {
-       "s": "SksrkBFEHp9PmNwgHDoLaA==",
-       "iv": "fPxx6zVLIhgY7ZWE",
-       "ct": "n4NbIwwqy485cAX5QYXid3cGBGzaR3xG8ZJDTI1S8VvkD/T7ApZ2Vur9LBEEZ6N2RY2uX+S99sgtOhHZG2o+jh3/bfYy8vwDgj8HW0aS6mZbs3rzczsSnr2AjzGSiidCsdu/0I58rUI4nLlYKOxvw9a58qICVHiKkGJveJf1fusgfTkwKfABlaEdVQmM/7waoDcBrPLAnYnNn7OdqpEZGYevCXUXyug2xJNJkJeq9hbxR1sekoBe7EkCtgQ8Ad66MY0P/XTTinxZ+IBmjCsYAWCk58CSM1NVML4Em10VV5sVR8lBb7vA8TH+fH9+hSNtV8mjRdRHahYh/V7coH4Bh3lFwqvU6+CZk+cI8FeYDefa0R0xhvNkhcO/+iD4SlvZVEJzbYZ8bzSVLxEGKNZydLut0dvIAmTR/CuITgViEs5+g50sRF7jtAdwKYpS2YZZbB3wA6EuyHGsebV0JNkXFnH8kmsTmKo7UVo5LP5ewUrrZqxAZ+4uE9fJELUNFRcTw1rVlrnInVuR0TUtRrhL7KH3vmCefskGdEVSbX3eLajmxdBeKRHb3PGzq7T49+qI3IA+uESe34YZq6T5OZyzfDa7ww==",
+       "s": "ZuXEHBhmCZM1p0QA2xwQdg==",
+       "iv": "C0iUChBhy0BeRY0q",
+       "ct": "AKgGrMR/t9cnQc3mgCaWj4D6YeL1wc+yDOCh7juqfnzA7wSIy0JCGHddDwAiHfgGh7nII108NgjFqp16YIYD/+mfOawbOM16aTa9DzV5JfO/CKfgvuSte0d7N/fqnMROXlPZbKp50i1l459kRz8SrPWa8y2fJTg2Sis4XX1CYCsvSCxDbzc8JZjA0XXQvkOVWh3iK70EeroZzmDbsdGoquUsBljBe0HCWZYpkdUonLrdKh7AoP2t07haoyQfMClBuiMww4IrnIgFrz0DedMyrfXLwPdMz+wEgY33ACmHfQvdlMuiHWgLa6BZmDXMJpWNdM/2AJG3MOwxLDhsLlnbW1mikMqE6ITI/cmcne/4lttomylpH0HCp8yhqY2cLhfTRACo7fp9B0MW1SzYIgrF/bhSNGUwzI+6ULkXhbHGw/UPlF/USdukOckpFW2g3N9Xawd8YwNR2EnQZ8iyMZhJWlLfHT+PZE+IhLovqGOJ1e1XvmAtBJ5N4HH5xK8y3rqn6Fvujrltg9dlwtlwKCdaUUxBNuHGiNspK6Unsjh4L5aVWdAwYj9X7LutDWPj6mN3fupjVk+0p3uJaYGipOlBpYgY8w==",
        "it": 60000
       }
-     ]
+     ],
+     "j": "T01FRA=="
     }
    ]
   },
@@ -36,18 +41,23 @@ export const STORY = {
    "variants": [
     {
      "question": "Regarde la guirlande et note les lettres qui s’allument. <b>Quel est l’ordre du Dr Winter ?</b>",
-     "hint": "En mode test, la réponse est toujours DEMO.",
+     "hints": [
+      "Appuie sur « Regarder la guirlande » et note chaque lettre qui s’allume, dans l’ordre. Tu peux la rejouer autant de fois que tu veux.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
      "hashes": [
-      "5f5864eeccc83bcd65de7255dca02cd4ed14d4ac283c019a0f9ee499509e4c9b"
+      "d1b4a9a9a7954b5915ec31746c6a3bd14e0da99d992b4fc8ce636df2f376ff9c"
      ],
      "rewards": [
       {
-       "s": "7W1+jLV+KCstqtrqsCVRmw==",
-       "iv": "Pj646qi3Mx9HL8/j",
-       "ct": "u8iB3twNtKzr/RVKSGEpd73Z6nRMmLgh34gIkcVxZTbtcRWUbaoa5C3Z/sM+IEnoPiF8XyFsPjaYTnRUoh9eDIxlDFXdsD5pJdoykvguiUD8QN4ETq8pU5OSU8yhPpJJtyLpfZ3P1pdqGwybv702DlTAkgJOWHoyOLC4s25uAviQjvOWCOlCYoCT3jTl2voxWknyUbgVFEnUaUJx5T3Wzza6jFhwngVIsFQYoI5/umRIcJdcBPJfElB4bnTi3JVoYU2iP+RbuHk5Dq337gIk1625wjpNhy3YZiV0Il4S2rEjnZB7ujxsbicg8SUrV8IEB5JbGfWklJZy34a36YYO6sJopbX0vY2oZNJXRi0kR4F6MDqku0nem650uG6Z/OAQOr8dQSZ+u8Rxf/N6kP+ty7zeZrdStgFO8dJ82g1/w1VonY3SzZZa/ffxNFcmaGf75lOwS+isb5p6uztwvApgrcqaI0hH/KvLOu8DzLdD05Fgun3IoyRst2Q6yaIUjqGe4Ok5lLk8qxg8GQ+xOQ0rz8wNIr5peuBi4y8/id4v4Tz8x4Ag4Wxb4UaQ03Ndk2Z7abrZsrktUz+zAz0DkUwmZJpcUMyHKJS1GeZ8JotpgU01nHWzI4o0QG2R+V3eU+Cs6P4=",
+       "s": "9RFvAOPxBTLspFNDiDshyg==",
+       "iv": "TYzdKsXe1lo+eWnA",
+       "ct": "d1I8roPyokIMtF0W+13qftC92O1XpOjpXUWcn4JqyX1yzdaU0ys128FZuryQtGUXkXzju4hUjIUGs5qnQPwLpRmGGWWfoAlSzDGZBAm7xg6ZXjzsCyZwh32Vrile+/bZt07V+zSeNRGPUSuIUT+o9UNYK1bCdQ/f17GXkoPfIM4uIz6vti+7pjFbZkEyiVYy42+0RJ0Bnp5BqvVtlidtbCHE7NEVSnrvHL8pVfyk3L3dXso0cxbzqFOKseULZr8/avlx4+rYjzK0Fk4SrZHhEe3ATnrY/61KNC/WvkYkH1AGlEpx8i1NP+qhRHWikxKbr1zcTa8cFDqiQ4mf/VIezFHarFISqiF9kiiIEDYD1x1Egg0E12HITrm9o8Hv4HtSWKyrosflOlHkknnt6W3nxnrQV6XOVtZZktenFvkGx9/bD+I8k5vWI19pIWhNkvgXWIhTYeXz7V8lF9YdiVWr4seCAkDnXDbi7qUdrLOTWKEhJhM2YzZ9BgcSv5v8a7o16kt/O4ikQlddGkGR2VrH9YFfFC7z7q1rEiSV+bZY0uw7/+XhwuywRwTLr/Ehhz5ctF5P2u5154RzeToDsn1mPV266rQUz174HroWR5sgNjQ6cnY5qpbs27ZRt/ETD/9QOko=",
        "it": 60000
       }
      ],
+     "j": "T01FRA==",
      "game": "fSJPTUVEIjoiZHJvdyIsInN0aGdpbCI6ImVweXQiew=="
     }
    ]
@@ -61,18 +71,23 @@ export const STORY = {
    "variants": [
     {
      "question": "Ce mot est chiffré avec la roue du Dr Winter. Tourne la roue jusqu’à trouver le bon décalage, puis lis le message lettre par lettre. <b>Quel est le mot ?</b>",
-     "hint": "En mode test, la réponse est toujours DEMO.",
+     "hints": [
+      "Le décalage est le même pour toutes les lettres. Essaie chaque cran : un seul donne un vrai mot.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
      "hashes": [
-      "5f5864eeccc83bcd65de7255dca02cd4ed14d4ac283c019a0f9ee499509e4c9b"
+      "d1b4a9a9a7954b5915ec31746c6a3bd14e0da99d992b4fc8ce636df2f376ff9c"
      ],
      "rewards": [
       {
-       "s": "4rtBnZplP6VAiHHIPLwhBw==",
-       "iv": "Vb3ByZg0OCM0uOYM",
-       "ct": "uxhwSQQ1q/E5262w/gRYQdBCpNl0s2SJ71Dh1tbWUa8g/0sLHuaTZL5AccSIO3QPTGxr1ThrfpdmYzMpWFrpojsWudPHmInMkNMcTg8l+QZotdd2vUCUqtAcCGtyw5svUqZuGm939/zd2hkRhCuhRdDTVyNttDCV7nUZv0Ao6vZ1ELdAD6EzO/e9GvKnlqhHQTrQVVxXNsBk4SS9eqTCGP8RZC2m39ykYVXj7fJe5EySwMowgNOkBtlV/ug4FqswIFf97kU+O4BnPUIF91a3YoXmD0o3elSNUbQ/CwCBPAPvBcVCreK1e5eBa9JqMWRDoTSke+HOzA4pPkBNdJ0U8L+GOJ3kXbSX+s0LN31bJqkSihZcZ+0/HE8PqBW+/IBmdP0Hoi2hVqVS+s+n5K3qcSx5ThUBVBbiwDAfSXE0aQFcCWBykLMWGFRG4SW5rpVjUhZ+WrbdVKi3D5QN7tdl1hCLwq435GFGnBIwciybvJPNrVFxYb2/RvmBROgVRwXPsm9no5RPL4cUlJrsNQygUqhC9ZmYOrk3vKsfTgx5MBPlLWSAPGYS2aVsZCntfim2UpS914in4Ni7lgjt/ue2ZX9GtyD+GuEFTQ==",
+       "s": "ZUNZEyDOMy0vxlKqGMXBng==",
+       "iv": "bDap0j8KyuA7M1AI",
+       "ct": "IUiPv8qvUnNaE1GxpYP3NTUFQcBRwOfnRi2cSTZzEYWrdQIGITCPx2GwrofpES1rZziLd05Ep6XLNjFLU20b68UnKu8II5qrUVV9hErpxwRwuTJjU52h0TPdJ2gfWnKQ0Qw3KvCule1IOfyl3bJPfW/n6CeNJ6FYQk/9J24ogIo+khpu+mFSE8rK/Cnd0k2fYuiK3PUu1DZ5vPF0Svn6TtYfN930l6su3rnhcoeqYgbcSDN93m3plRh75eAHcEef1uPeDZ/6UZNqp5GvqIW5JOa3fAKMft4xjEmk3tNwaYD/X2KCn2ihi3aJwBzC9P4pgDRIM8O97a8SUqyvLIllIfmJQ2jvupxVjNSkdascY9tZADiplj1W0iUtBzD7wbvqpVi6eZgL19MV20bnmx4iOYnOfPU+hPEah0eoUIYWVezhJdxR3z/6R3lpk3OWk0NaWL0VhL3slTwGiCYgXL/a4vTLu14CnSuoTrGQSTimxBojZAB8VFNCDcxZG4fTmKNoID+5hTl/beSApuYQ6ieO8eV3yqN6EHUas7aIcyqZrW3xvltDnbveYHcZfhVhvn/Y+4eHTljCeqhqTwjYizHq1h6ILTykpB5eLA==",
        "it": 60000
       }
      ],
+     "j": "T01FRA==",
      "game": "fSJTUUlIIjoicmVocGljIiwibGVlaHciOiJlcHl0Ins="
     }
    ]
@@ -86,18 +101,23 @@ export const STORY = {
    "variants": [
     {
      "question": "Allume la radio et écoute (ou regarde la diode). Des bips courts, des bips longs... <b>Quel mot la radio répète-t-elle ?</b>",
-     "hint": "En mode test, la réponse est toujours DEMO.",
+     "hints": [
+      "C’est du morse. Le bouton « Table morse » t’aidera. Un point = bip court, un trait = bip long.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
      "hashes": [
-      "5f5864eeccc83bcd65de7255dca02cd4ed14d4ac283c019a0f9ee499509e4c9b"
+      "d1b4a9a9a7954b5915ec31746c6a3bd14e0da99d992b4fc8ce636df2f376ff9c"
      ],
      "rewards": [
       {
-       "s": "boViVPpcFlTQUxAlvBd6yQ==",
-       "iv": "vAgwpqOx9McUYUSM",
-       "ct": "X1OwUitqsH2YLgPJNpNZO7rcfZ0KTixc46Xl5AP8Xa714oPd2JZykxGpVNTDIrK2kcCkl+xe4lK4FYEOqEua3jL2BTvZC7xrmROoNqPtphDM5nFzZJdOu6iFH7wnHLtalFlN5Ry9aQyxvzxf2EVPownNVme0zU+eUUBqbr4jajCmFiCpn8A6bozfezhmJDnABgIDyNhIlplX5Ol4x/9ceW4ReJxiSMmudXOybH1/T6mPJ2BRdHd2oeKVK5/9dI5grhrtDRtIT9Rb2Vvh8GG4rMthnEGKH1frthkrv8+CkQgMqKh0a9ahGz8Y9zwA8ijWbt8W6zVwg509a673v1AzfOuT4bLGVNVrKqBLJDMqsVLpvmY8AoVW7xzFpxHqRsOyhvu2EN+eBqup3HWrV6t0WX5rjitK7EfWk2lEvlObCdFGXUL1Mj1PS9krh9/StewqslBWPkqO+5MscZ2V6rd5CKg8hobRXDEvuGAXQZlEJqfQOWWk2FN/8xyVoD8A2fxqX9IF3sG1g1CAGSeHUH2xqxIztED3w1z854jwIcit4Q==",
+       "s": "KZ4wOWZxvgqmueOvcFyg3w==",
+       "iv": "ThtJKiafjfR3Q764",
+       "ct": "QRJKQNf/SkCMsun3XA1uNdrYObi1/5cXdGb6AXpGh238VP5/SgIaFaorRtGuSkI+bGv8ekPyGPFacV9CQ7T98wbKtsZ+42vRq1fQPZnAlCB/5+B80iibxB6ssahIKFF3EWlzuCeQ/lFTcQJaz6cRJyZeUQGv6NwatJWbydWdW3NAaZbHXPOm4ul1sXD9UeyTAKR+llU57FYknzIUcpcvF2cPNapWFQ56ej31V37v9dDLf9T+iuTzrIzp/lI5p/+ikgd256YkiqK3zpiP0yHnzF3FA8THqUq4Vv2EnslO+lEyTns2F3YpaFyUcPlquDIKc9z4h73MkVMBNWGm2n05BcdeFjAPcazLYS6QXZ9i/gBi/NTQY4TkOBxKeAx2Kgb9sPfm/GmWYGQN/3laLiDGKlwxZ/cv8hAypxND9lADzqL/YMSgczDLF+Mf1HYUoIgSpuyC0x+vhpziEjhAzNgUp0xqQBWlEkkuSufl7/dA/WjsVRazpQ4oZq8LvEdnt3GZf6g/whT3eDLWGRUjit1L1AnnfeQIKVuY1XXKCgvyRA==",
        "it": 60000
       }
      ],
+     "j": "T01FRA==",
      "game": "fSJPTUVEIjoiZHJvdyIsImVzcm9tIjoiZXB5dCJ7"
     }
    ]
@@ -111,18 +131,23 @@ export const STORY = {
    "variants": [
     {
      "question": "Les lampes de la maison clignotent dans un ordre précis. Reproduis la séquence sans te tromper jusqu’au bout. Si tu réussis, la maison te parlera. <b>Qui hante la maison ?</b>",
-     "hint": "En mode test, la réponse est toujours DEMO.",
+     "hints": [
+      "Regarde bien, puis touche les lampes dans le même ordre. En cas d’erreur, on recommence depuis le début.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
      "hashes": [
-      "5f5864eeccc83bcd65de7255dca02cd4ed14d4ac283c019a0f9ee499509e4c9b"
+      "d1b4a9a9a7954b5915ec31746c6a3bd14e0da99d992b4fc8ce636df2f376ff9c"
      ],
      "rewards": [
       {
-       "s": "8z+7q9Q7Cboat5CNF/JvfA==",
-       "iv": "za5spk9Z4+7foJli",
-       "ct": "dA38DBeoRbMtCgy8193cDLcycbJL9J0QxuRfzQeXyWfVnC+GBp9tZOg1jKG0sd96uqqToKofHqE2wBAFnZsv1My6Mf+MKZ90t0tdUWMbfSL8+6ymvsRWPiORyoA8lurF56e42Ls2sVgv6jT52TDGGoHXfoUMo5t79fOsfoMXj1NLv4XnQu2IbYqdWbwCkIlE1IyNaU16eveh784+AMdde7qZ5D2OUPuaMFgF+fThOUTqMfPvbEtFzdVPL7z526+0vccxTwX9PzCUom3PidZRLLl38S3Fpm/D7xITMnEOHtHUs4wk1H/PBXLyueraDHk3b9SmyqcpZJYM8KTbsPN4nLh1Igiuht6K+zKOQotW80d8EOz4pSZcuNI8sdYMpFG6L7cpVefCLMf4JZVS/f35qEIWuStvN1WOP8yXxY6Ea7edXjAyFJpglmsGFmzFsuS+2VkjkwqDv0OyNpY9DYvdzdDt+yIRsP6BU5G/hNibKNw399QoHIGDi8F7eRgCCG2f9i/JLKZCF5y1KCpoYFBhVfWuqf2MYvbHagNma1baLEGSWMVQwUiAp24P4disbZHOVnA++NLfaUUWG+Bm+rE6IbWMww==",
+       "s": "gwAM4KS08UHw5pT988OW1A==",
+       "iv": "wBzYO8CzoAHkF+X6",
+       "ct": "UmsD8pFpSvDh2mSgyrICmxpjFhu/I2T5SViYRqGYkkgkfG8WJRZ4VhJ00lBlqHG2AXgnwGXsrguo0JzVoQHNpL0B40QplqlaLCJJKnQkLCKWiViJUJu5PhcJY9M1SAldBOoBAftfi+rH3q/S4tVuTgaTw/Z0PJGWLTRnAlQ9JjTlP9pBPfiVvtMjlQFtpapquSVoyxamTuRUhSaSwsrY2EtOpPiOpbNOBzK98Silu6vjZLE/byXqc4Ip66Aosl0d3gkhLMlDunH+CzkAIXjZuvB+rY7RSsuUjQnh4nYM8ir0icGaLw2EEXLzj51H2HG5aUswsbfMrwxdc/quUhBj5O1ZTLY4ASz0tU7oKxW4B/Uo4blZ11anREIDn8aiqjKhJP3+pPNTmHZZtMKSI8ETLEgLQXIzHO+4KiFNXtuv/GU9cZBxey2SG0HeVgb8WqWGkKjiYGB+EBxFcZdjZgnieWuH5WmjHvQFPceDAQyF+WD7plttc8OakcQafe11133NN3sDnGvIY4AUL2nU10jpIdujXLiUdHgBeWelT10BSmtxR7H4lKuB6cEQxvMyuHvPvJk0MO4YhyMHpCgxii1nuxg84Q==",
        "it": 60000
       }
      ],
+     "j": "T01FRA==",
      "game": "fTM6InNkbnVvciIsIk9NRUQiOiJkcm93Iiwibm9taXMiOiJlcHl0Ins="
     }
    ]
@@ -136,18 +161,23 @@ export const STORY = {
    "variants": [
     {
      "question": "Un message est peint sur le mur, mais l’Envers a mélangé les morceaux. Reconstitue l’image en faisant glisser les tuiles. <b>Quel mot apparaît, une fois remis à l’endroit ?</b>",
-     "hint": "En mode test, la réponse est toujours DEMO.",
+     "hints": [
+      "Touche une tuile à côté de la case vide pour la déplacer. Une fois l’image reconstituée, retourne-la dans ta tête : tout est à l’envers.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
      "hashes": [
-      "5f5864eeccc83bcd65de7255dca02cd4ed14d4ac283c019a0f9ee499509e4c9b"
+      "d1b4a9a9a7954b5915ec31746c6a3bd14e0da99d992b4fc8ce636df2f376ff9c"
      ],
      "rewards": [
       {
-       "s": "5Ss20KRr4TRufWZuBLlfRA==",
-       "iv": "V2A/++kQ9m//Ga1m",
-       "ct": "EaGxzGRwhob3LNhHPKPPCJ9xszMcgsr15GWjtyjea4MQ5rc3/Ouh/dfEF7gMK274N2QgbADUmfZAWiuUaB6+M+gtIBmizIq2n17Gv5OYQLJT+6IQsd3h3hXpDsmnzJtUaTddbLJ267qhUD/cH8yvnmJtquK7+wE6ypMPpOO+RuC6puxDkbFjxC5CrBPAT1e3jq2ise+UUdlfpFhcIPYRO/whC3NXU4PTzsTtPYDyFHypxoLLzUmynFlQWHslZE4xIP3pOdHZhSfvNIOg6xIXvFGXC8jTKPVzqyjmDwimGmslpTaW1rdWxEeZaoqSbOsng8PEBEVlIyYZsmi0K3I1bWoESi2ErJMbCSc4MyzRMSopcgoZhmxRWcX6d2zUvq+cCT0bCF3iuZgQAK5AMsH6WDAsf2cWLGfSnIPvVDCmEvjshvXkfNK+AOTJ",
+       "s": "Fb56GH11beQ4vODty+aEMg==",
+       "iv": "E2UQnkxMoh+wmWxA",
+       "ct": "Ay2Xo1f3/uIrMTnX7GL73eYrmXpzJw4/2HdiP7TW6erPszgS00ea1rs2HGiwTHgPoabM8ccyvp8D+e1JRAHDHxR/x90R9BPkdE8e0LGsEW4fxoZr21l6g4GeWZkvThuYQV/SC2UoZRC9DiRwaQGAGWteXpcz8hWZB4fJJ80gnuHaat7wC2gTDNZRexiZfodODeC+mMUEI0DjU6PdgoDzXjBJ5Xq7tK1+/5D6WBbX0KIlyuYRGBIeleRuFxgxiLV8mOZ5KJzjmm7w0DVemxL3cvNOLKXh/Rr96V5UxPu7ZQ7N6cMnC97/bpEZnZ6yVjUlzfKioDo9Yhe+8gaWJ+pc4Yq9IV6kDyWfTFJKaWgrI11O73oNiDNuORpMrLka9ZYtAz2O9RoHx+ZbpM5+oCzGWK0vHK0xJ2H5VekbKvcV56EAuxUUeF8AXDyo",
        "it": 60000
       }
      ],
+     "j": "T01FRA==",
      "game": "fSJPTUVEIjoiZHJvdyIsImVkaWxzIjoiZXB5dCJ7"
     }
    ]
@@ -161,19 +191,24 @@ export const STORY = {
    "variants": [
     {
      "question": "Le casier n° 85 est fermé par un cadenas à <b>trois chiffres tous différents</b>. Le Dr Winter a gravé des indices sur la porte. Trouve le code, règle les molettes et ouvre.",
-     "hint": "En mode test, le code est 123.",
+     "hints": [
+      "Commence par les indices qui éliminent des chiffres. « Bien placé » = bon chiffre au bon endroit ; « mal placé » = bon chiffre, mauvais endroit.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, le code est 123."
+     ],
      "hashes": [
-      "aff3970df4243f054909d37e5a074132676479a6484f466327f760f1b9ad10ab"
+      "77d0d3f3b5d660950a3b8a8ddb195dfda10dce124c6f4b48e474e1c2faedb037"
      ],
      "rewards": [
       {
-       "s": "64xI2UvfZlA94YlnUcgMcQ==",
-       "iv": "MvcFZvSKzLASVLA+",
-       "ct": "ckWX+RCI7kFDmqbyG5YoVBSfQ0e2TwkqA0NAaECnqTk/kDRMTc9HMNqk96FttL58ITz2WhWS0/cPlA0cMLkk/GMZDpHAyGjd4GQnUx+j5kgaHtwlkd7YyMmsu0akAOjBI5OLAwV2y7gjtKIGCefyevjk2jgSQuEt611h69gRN8po+hroGn2OloE0D5jAWmTlLqQqqTiUhL9og+WWfCNi9MYAhzJ7a6eOL2KFKEF4EkXJGxNV/aCMIKjudZEjHLA1SAR1Beh3CFkT6BvEb/s6Eg4vVyKYJ47iCp8IPfAVExeVQC/TXJRe3qLFX5/7YlXjCN8Vkh6u4pnjGzuRYQ4WWCnZDwiy7j+wmvUitcsgNFGbpg1yEtLMy2FzZWmuYG2sIJ1/WEdITp91yLVH6jPxp3ajKxPEs7Z890qmqv2gy7Ec9brvUU7tQjdlRw6F0fASn3EeHeh/mjqJNL9aUT5NrMof8BgPR23sEJsxvA==",
+       "s": "7IfrHcAn0+9EIDc3xiscBg==",
+       "iv": "pUIf9QfC6cXYVT73",
+       "ct": "LfN8EzGMtxdkv9XCnGgSROm5WxlKOJFe26wFG3Qbamme/hTayhz3ugpenzIsrDKr65PdvDCQ7/yjCEEV3I3Q4Pe9pavH6QL/xOUqAAGrGmdD/80ROF28KkPZIN8lPM+QjMbmP+TghSQaTd8ZknDJ0EUhcUujy19Nz9/KHA6OZb4XWmE+SkuFhz2JaWhqEtweLvWsAWUOBBqNrZdeJj1tPFvubTSkMAODTQ400czIEV9GgkWDWVvO3y5iun76Ksqhv4F4ZCdl4gxXGrUjH46qUg9gi+mkRahXrJ4WdImUHlDvnVzhI0eld7uvRgqsxFIUicwxnOfhhm5jO7jpJzOBn/5cKtSOSoKmtkCV4DekUWtTBPapPtLe7Q3ARjoQDs0MdASCccrqYai+GQLhVB7lzh1BbxyAfe3QfpfKKBXTyomFATiyl/e++vdv60898p9CnGqvmarIKaGEJzSaxwre764BGg9ohzW+JjBz9Q==",
        "it": 60000
       }
      ],
-     "game": "fV1dMiwwLCIyMDMiWyxdMiwwLCIyMTUiWyxdMSwwLCI0MzYiWyxdMCwwLCI4NTQiW1s6InNldWxjIiwia2NvbCI6ImVweXQiew=="
+     "j": "MzIx",
+     "game": "fV1dMSwwLCI0MzkiWyxdMSwxLCIyOTEiWyxdMCwwLCI0OTAiWyxdMSwwLCIwNzMiW1s6InNldWxjIiwia2NvbCI6ImVweXQiew=="
     }
    ]
   },
@@ -186,18 +221,23 @@ export const STORY = {
    "variants": [
     {
      "question": "Décroche : quelqu’un tape un message sur le clavier, comme un SMS sur un vieux téléphone. Écoute et regarde les touches. <b>Quel mot le Dr Winter tape-t-elle ?</b>",
-     "hint": "En mode test, la réponse est toujours DEMO.",
+     "hints": [
+      "Sur un vieux clavier, la touche 2 donne A (1 appui), B (2 appuis) ou C (3 appuis). Chaque groupe d’appuis est une lettre.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
      "hashes": [
-      "5f5864eeccc83bcd65de7255dca02cd4ed14d4ac283c019a0f9ee499509e4c9b"
+      "d1b4a9a9a7954b5915ec31746c6a3bd14e0da99d992b4fc8ce636df2f376ff9c"
      ],
      "rewards": [
       {
-       "s": "n4mcJdmjM8DAmUsm8G/WjQ==",
-       "iv": "Q3gvS/56M0esAEWR",
-       "ct": "d4KyKBeovYB9Bcey6g6IRqEwJbZzpPJE/vE2OaBqO355qSXFscjIrxzUywFJNtRzh3pFHdP+d6bd8JaL1/tbEiw3gQWUlY8oKMwQ932n9co46m9MXVgZKW/NBphLKxYuASWWaOAGS1rPWPRcSgM6PDsz6HOX/KBIRu2XXCchczbRLuF5ywSd3Qvhdop4BxsViLmPsPc6oSg7Hd+zdmzh7bFMZZkBGnd8AMrgs7moPvdo/+Kdz/4en44hZyGc81Up5zI2pmUZVvYf9DP2t09LPegPcmlBNia0QPH/PbhgZ79Uz+Q6u6VM6nyDMXYAGz313mWU93HwvzhOc+Tsfz+ASdBXPJVAui0kQ1gSbEdTEgHsJVjHvKM5C2dwwF3ELhS8YCcw3zPjccsuDQulK2Q5oVRSPtBEZ7Uckj8J6/HuzqmQ1pCq5kkWg4Qih/8q2OBBME4rCDDCZh8r1U5rQMqYf6lBKs8LK9zOCtpgZnq/ZRuA04npUs8OjICH2+AGA1b8BBPr9aBHqSwvMXQWZbhDGGfrrxO9MW3JHg36Zt2G2yKgUzXYyDR+of3pS5bnLVW29NCh66oV61Jyoy+hrbLZFhaG2w==",
+       "s": "p1FPGavfNPU/r814vLuaNQ==",
+       "iv": "reNnk0euxBEjI42C",
+       "ct": "w0Se00wrylNwl9coRBe4KE1h/sKzKEfYWXFdKpUbLquuqkOajGTqXMSywYeR/aEiIAUhMSy4wO2hwlfL0dazZIW1nFuXe7HFDC6Z9eMjacGEfB9O9bzSLEH/EuoEAeAi3Mh3kyCobFEgm2yqi7ruPmWyUZBEqhR5H/SI+3og2YOpCXi6Md85o1mzMHz92ojGt5i6IIA45YNViAeYFX8CQn3QY+LpR/8819qRzHQdM7aLH88IuidzdrdgqHPeWhm7sxZY8nDE+rQsQ1X4kIT1BqxtJZH+HeZU91L1hiKIYE6wcQv+ZIshmOZT2iRrvt9B7vbx2zOGUk8mVgJdjqUr1HKf4wDH7Ln0x1koHsdu0ozzGG+MeW3Zag2uopAwJHmScgx80zSCkcfTcRlT1FKaOIwDwJ5je/FqniKZfEA94ToUwNvPtc6cngWfz2OzwYa57FWRLO4zs79wpuCviu4HW7Sup3PWOxsBggYazqDQDoe7YR8cxDh6ZCydR3F8IIYCFut2HeBvhg3FW7HtBEtii8xiqfB8ab3uN9cPpTx/wGjXAVj6ru+JVi0hSBiLaBrN3s1gSlE0tKnEmEE6ZNh6RtJpZQ==",
        "it": 60000
       }
      ],
+     "j": "T01FRA==",
      "game": "fV0iNjY2IiwiNiIsIjMzIiwiMyJbOiJxZXMiLCJlbm9ocCI6ImVweXQiew=="
     }
    ]

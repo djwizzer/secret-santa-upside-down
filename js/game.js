@@ -1,0 +1,193 @@
+// Logique du jeu : énigmes, tirage chiffré, révélation finale.
+import { backend, DEMO, newId } from './backend.js';
+import {
+  normalize, hashAnswer, decryptWithSecret, encryptWithSecret, randomId, randomInt, shuffle,
+  generateKeyPair, wrapPrivateKey, unwrapPrivateKey, rsaEncrypt, rsaDecrypt,
+} from './crypto.js';
+import { FINAL_WORDS, MAX_WORD } from './words.js';
+import { LEGEND } from './symbols.js';
+
+let storyCache;
+export async function loadStory() {
+  if (!storyCache) storyCache = DEMO ? (await import('./story-demo.js')).STORY : (await import('./story.js')).STORY;
+  return storyCache;
+}
+export async function getStep(id) {
+  const s = await loadStory();
+  return s.steps.find((x) => x.id === id) || null;
+}
+
+export const DEFAULT_GAME = { act1: true, act2: false, ch1: false, ch2: false, ch3: false, act4: false, legendFull: false };
+export const DEFAULT_EVENT = { name: 'Noël à l’envers', date: '', place: '', budget: 100, max: 10, finalMessage: '', exclusions: [] };
+
+export async function loadConfig() {
+  const [ev, game] = await Promise.all([backend.get('config/event'), backend.get('config/game')]);
+  const event = { ...DEFAULT_EVENT, ...(ev || {}) };
+  // Firestore n'accepte pas les tableaux imbriqués : les exclusions sont stockées à plat [a, b, c, d...].
+  const flat = (event.exclusions || []).flat();
+  event.exclusions = [];
+  for (let i = 0; i + 1 < flat.length; i += 2) event.exclusions.push([flat[i], flat[i + 1]]);
+  return { event, game: { ...DEFAULT_GAME, ...(game || {}) } };
+}
+
+// ---------- Récompenses mémorisées localement ----------
+const rewardKey = (pid) => `hk-rewards-${DEMO ? 'demo-' : ''}${pid}`;
+export function localRewards(pid) {
+  try { return JSON.parse(localStorage.getItem(rewardKey(pid)) || '{}'); } catch { return {}; }
+}
+function saveReward(pid, id, reward) {
+  const all = localRewards(pid);
+  all[id] = reward;
+  localStorage.setItem(rewardKey(pid), JSON.stringify(all));
+}
+export function collectedLegend(pid) {
+  const map = new Map();
+  for (const r of Object.values(localRewards(pid))) for (const [pos, sym] of r.legend || []) map.set(pos, sym);
+  return map;
+}
+export function fullLegend() {
+  return new Map(LEGEND.map((s, i) => [i + 1, s]));
+}
+
+// Vérifie une réponse. Renvoie la récompense déchiffrée, ou null.
+export async function tryAnswer(step, answer, salt) {
+  const norm = normalize(answer);
+  if (!norm) return null;
+  const h = await hashAnswer(norm, salt);
+  const idx = step.hashes.indexOf(h);
+  if (idx < 0) return null;
+  return JSON.parse(await decryptWithSecret(`${salt}:${norm}`, step.rewards[idx]));
+}
+
+export async function solveStep(me, step, answer, salt) {
+  const reward = await tryAnswer(step, answer, salt);
+  if (!reward) return null;
+  saveReward(me.pid, step.id, reward);
+  const p = await backend.get(`participants/${me.pid}`);
+  const progress = { ...(p?.progress || {}) };
+  if (!progress[step.id]) {
+    progress[step.id] = new Date().toISOString();
+    await backend.update(`participants/${me.pid}`, { progress });
+    me.participant.progress = progress;
+  }
+  return reward;
+}
+
+// ---------- Énigmes bonus (créées par l'admin) ----------
+export async function createBonus({ title, question, answers, reward }) {
+  const salt = randomId(16);
+  const norms = [...new Set(answers.map(normalize).filter(Boolean))];
+  if (!norms.length) throw new Error('Il faut au moins une réponse.');
+  const hashes = [];
+  const rewards = [];
+  for (const a of norms) {
+    hashes.push(await hashAnswer(a, salt));
+    rewards.push(await encryptWithSecret(`${salt}:${a}`, JSON.stringify({ text: reward || 'Bravo !' }), 60000));
+  }
+  const id = 'b_' + randomId(10);
+  await backend.set(`bonus/${id}`, { title, question, hashes, rewards, salt, open: false, createdAt: new Date().toISOString() });
+  return id;
+}
+
+// ---------- Comptes joueurs ----------
+export const keySecret = (pin, pid) => `${pin}:${pid}`;
+
+export async function claimAccount(pid, pin) {
+  const { publicKey, pkcs8 } = await generateKeyPair();
+  const encPrivKey = await wrapPrivateKey(pkcs8, keySecret(pin, pid));
+  const user = backend.user();
+  await backend.update(`participants/${pid}`, { uid: user.uid, publicKey, encPrivKey, joinedAt: new Date().toISOString() });
+}
+
+// ---------- Tirage ----------
+function excluded(exclusions, a, b) {
+  return exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+}
+// Un seul grand cercle : personne ne s'offre de cadeau à lui-même ni en "échange" direct.
+export function makeCycle(ids, exclusions = []) {
+  for (let tries = 0; tries < 20000; tries++) {
+    const order = shuffle(ids);
+    let ok = true;
+    for (let i = 0; i < order.length && ok; i++) {
+      if (excluded(exclusions, order[i], order[(i + 1) % order.length])) ok = false;
+    }
+    if (ok) return order.map((id, i) => [id, order[(i + 1) % order.length]]);
+  }
+  return null;
+}
+
+export async function drawStatus() {
+  return backend.get('final/result');
+}
+
+// Lance le tirage. Le résultat n'est JAMAIS affiché ni renvoyé : il est chiffré
+// pour chaque joueur avec sa clé publique, puis oublié.
+export async function runDraw() {
+  const { event } = await loadConfig();
+  const people = (await backend.list('participants')).filter((p) => p.firstName);
+  if (people.length < 3) throw new Error('Il faut au moins 3 participants.');
+  const missing = people.filter((p) => !p.publicKey);
+  if (missing.length) throw new Error(`Pas encore inscrits : ${missing.map((p) => p.firstName).join(', ')}`);
+  const pairs = makeCycle(people.map((p) => p.id), event.exclusions);
+  if (!pairs) throw new Error('Impossible de faire un tirage avec ces exclusions. Retire-en quelques-unes.');
+
+  const L = Math.min(people.length, MAX_WORD);
+  const candidates = FINAL_WORDS[L];
+  const word = candidates[randomInt(candidates.length)];
+  const positions = shuffle(people.map((_, i) => i + 1)); // position de lettre attribuée à chaque donneur
+  const byId = Object.fromEntries(people.map((p) => [p.id, p]));
+
+  const ops = [];
+  for (const [i, [giver, receiver]] of pairs.entries()) {
+    const pos = positions[i];
+    const frag = pos <= L ? { l: word[pos - 1], s: LEGEND[pos - 1] } : { l: '', s: 'joker' };
+    const ct = await rsaEncrypt(byId[giver].publicKey, JSON.stringify({ to: receiver, ...frag }));
+    ops.push({ type: 'set', path: `draw/${giver}`, data: { ct, at: new Date().toISOString() } });
+  }
+  const salt = randomId(16);
+  const name = (id) => `${byId[id].firstName} ${byId[id].lastName || ''}`.trim();
+  const secret = JSON.stringify({ word, pairs: shuffle(pairs).map(([g, r]) => [name(g), name(r)]) });
+  const blob = await encryptWithSecret(`${salt}:${word}`, secret);
+  const hash = await hashAnswer(word, salt);
+  // Supprime les anciens tirages éventuels
+  const old = await backend.list('draw');
+  for (const d of old) if (!byId[d.id]) ops.push({ type: 'delete', path: `draw/${d.id}` });
+  ops.push({ type: 'set', path: 'final/result', data: { salt, hash, blob, length: L, count: people.length, at: new Date().toISOString() } });
+  await backend.batch(ops);
+  return { count: people.length, length: L };
+}
+
+export async function resetDraw() {
+  const old = await backend.list('draw');
+  await backend.batch([...old.map((d) => ({ type: 'delete', path: `draw/${d.id}` })), { type: 'delete', path: 'final/result' }]);
+}
+
+const revealKey = (pid) => `hk-reveal-${DEMO ? 'demo-' : ''}${pid}`;
+export function cachedReveal(pid) {
+  try { return JSON.parse(sessionStorage.getItem(revealKey(pid)) || 'null'); } catch { return null; }
+}
+export function clearCachedReveals() {
+  Object.keys(sessionStorage).filter((k) => k.startsWith('hk-reveal-')).forEach((k) => sessionStorage.removeItem(k));
+}
+export async function revealMine(pid, pin) {
+  const p = await backend.get(`participants/${pid}`);
+  const d = await backend.get(`draw/${pid}`);
+  if (!d) throw new Error('Aucun tirage trouvé pour toi. Le tirage a-t-il eu lieu ?');
+  let priv;
+  try { priv = await unwrapPrivateKey(p.encPrivKey, keySecret(pin, pid)); } catch { throw new Error('Code secret incorrect.'); }
+  let data;
+  try { data = JSON.parse(await rsaDecrypt(priv, d.ct)); } catch { throw new Error('Ce tirage n’a pas été fait avec ta clé actuelle. Préviens l’organisateur.'); }
+  sessionStorage.setItem(revealKey(pid), JSON.stringify(data));
+  return data;
+}
+
+// ---------- Finale ----------
+export async function tryFinal(word) {
+  const r = await backend.get('final/result');
+  if (!r) throw new Error('Le tirage n’a pas encore eu lieu.');
+  const norm = normalize(word);
+  if ((await hashAnswer(norm, r.salt)) !== r.hash) return null;
+  return JSON.parse(await decryptWithSecret(`${r.salt}:${norm}`, r.blob));
+}
+
+export { newId };

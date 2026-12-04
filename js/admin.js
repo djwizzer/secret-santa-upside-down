@@ -1,0 +1,365 @@
+// Tableau de bord de l'organisateur. Il gère tout... sans jamais voir les secrets.
+import { backend, DEMO, newId } from './backend.js';
+import { state, shell, render, logout, fullName } from './app.js';
+import { $, esc, toast, modal, copyText, formatDate } from './ui.js';
+import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME } from './game.js';
+import { randomId } from './crypto.js';
+import { MAX_WORD } from './words.js';
+
+const view = () => $('#view');
+const TABS = [
+  ['apercu', '📋 Aperçu'], ['evenement', '📅 Événement'], ['participants', '👥 Participants'],
+  ['tirage', '🎲 Tirage'], ['jeu', '🔦 Jeu'], ['compte', '🔑 Compte'],
+];
+const inviteLink = (pid, key) => `${location.origin}${location.pathname}#/rejoindre?p=${pid}&k=${key}`;
+
+export async function pageAdmin(tab = 'apercu') {
+  if (!state.isAdmin) return adminGate();
+  const body = await ({ apercu, evenement, participants, tirage, jeu, compte }[tab] || apercu)();
+  view().innerHTML = shell(`
+    <nav class="admin-tabs">${TABS.map(([id, l]) => `<a href="#/admin/${id}" class="${id === tab ? 'active' : ''}">${l}</a>`).join('')}</nav>
+    ${body}`, { title: 'Tableau de bord', nav: false });
+  bind[tab]?.();
+  $('#logout')?.addEventListener('click', logout);
+}
+
+// ---------- Connexion / création du compte admin ----------
+async function adminGate() {
+  const lock = await backend.get('meta/adminLock');
+  const creating = !lock;
+  view().innerHTML = shell(`
+    <section class="card narrow">
+      <p class="eyebrow">Organisateur</p>
+      <h2>${creating ? 'Créer le compte admin' : 'Connexion admin'}</h2>
+      ${creating ? '<p>Ce compte est unique : le premier créé devient l’organisateur. Utilise ton vrai e-mail et un mot de passe solide.</p>' : ''}
+      ${state.me ? '<p class="warn">Tu es connecté comme joueur. Tu seras déconnecté de ton compte joueur sur cet appareil.</p>' : ''}
+      <form id="ag" class="stack">
+        <label class="field"><span>E-mail</span><input type="email" name="email" required autocomplete="username"></label>
+        <label class="field"><span>Mot de passe</span><input type="password" name="pw" minlength="8" required autocomplete="${creating ? 'new-password' : 'current-password'}"></label>
+        <button class="btn primary big">${creating ? 'Créer et entrer' : 'Entrer'}</button>
+      </form>
+    </section>`, { nav: false });
+  $('#ag').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { email, pw } = e.target;
+    try {
+      if (backend.user()) await backend.signOut();
+      if (creating) {
+        if (pw.value.length < 8) throw new Error('8 caractères minimum.');
+        const u = await backend.signUp(email.value.trim(), pw.value);
+        await backend.batch([
+          { type: 'set', path: `admins/${u.uid}`, data: { email: email.value.trim(), at: new Date().toISOString() } },
+          { type: 'set', path: 'meta/adminLock', data: { uid: u.uid } },
+        ]);
+        await backend.set('config/game', DEFAULT_GAME, true);
+      } else {
+        await backend.signIn(email.value.trim(), pw.value);
+      }
+      location.reload();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}
+
+// ---------- Données ----------
+async function loadPeople() {
+  const [people, invites] = await Promise.all([backend.list('participants'), backend.list('invites')]);
+  const keys = Object.fromEntries(invites.map((i) => [i.id, i.key]));
+  const counts = await Promise.all(people.map((p) => backend.list(`participants/${p.id}/wishes`).then((w) => w.length).catch(() => 0)));
+  return people.map((p, i) => ({ ...p, key: keys[p.id], wishes: counts[i] }))
+    .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+}
+
+// ---------- Aperçu ----------
+async function apercu() {
+  const { event, game } = state.config;
+  const people = await loadPeople();
+  const draw = await drawStatus();
+  const joined = people.filter((p) => p.uid).length;
+  const steps = [
+    [!!event.date, 'Configurer l’événement (date, lieu, budget)', 'evenement'],
+    [people.length >= 3, `Ajouter les participants (${people.length}/${event.max})`, 'participants'],
+    [people.length > 0 && joined === people.length, `Tout le monde inscrit (${joined}/${people.length})`, 'participants'],
+    [game.act1, 'Acte I ouvert (portail + listes)', 'jeu'],
+    [!!draw, 'Tirage effectué', 'tirage'],
+    [game.act2, 'Acte II ouvert (révélation du tirage)', 'jeu'],
+    [game.ch1 && game.ch2 && game.ch3, 'Chapitres de décembre ouverts', 'jeu'],
+    [game.act4, 'Acte IV lancé le soir de la fête', 'jeu'],
+  ];
+  return `
+    <div class="stats">
+      <div class="card stat"><b>${people.length}</b><span>participants</span></div>
+      <div class="card stat"><b>${joined}</b><span>inscrits</span></div>
+      <div class="card stat"><b>${people.reduce((s, p) => s + p.wishes, 0)}</b><span>envies</span></div>
+      <div class="card stat"><b>${draw ? '✓' : '–'}</b><span>tirage</span></div>
+    </div>
+    <h3 class="section">Prochaines étapes</h3>
+    <div class="card checklist">${steps.map(([ok, label, tab]) => `<a href="#/admin/${tab}" class="${ok ? 'ok' : ''}"><span>${ok ? '✓' : '○'}</span>${esc(label)}</a>`).join('')}</div>
+    <div class="card info"><p>🛡️ <b>Anti-triche</b> : ce tableau ne montre jamais le tirage ni les réponses. Pour jouer, ouvre ton propre lien d’invitation sur ton téléphone.</p></div>`;
+}
+
+// ---------- Événement ----------
+async function evenement() {
+  const e = state.config.event;
+  const local = e.date ? e.date.slice(0, 16) : '';
+  return `
+    <form id="ev" class="card stack">
+      <label class="field"><span>Nom de l’événement</span><input name="name" value="${esc(e.name)}" maxlength="60"></label>
+      <label class="field"><span>Date et heure de la soirée</span><input type="datetime-local" name="date" value="${esc(local)}"></label>
+      <label class="field"><span>Lieu</span><input name="place" value="${esc(e.place)}" maxlength="120"></label>
+      <label class="field"><span>Budget par cadeau (€)</span><input type="number" min="0" name="budget" value="${esc(e.budget)}"></label>
+      <label class="field"><span>Nombre maximum de participants</span><input type="number" min="3" max="40" name="max" value="${esc(e.max)}"></label>
+      <label class="field"><span>Message final (affiché après la grande révélation)</span><textarea name="finalMessage" rows="4" maxlength="1000">${esc(e.finalMessage)}</textarea></label>
+      <button class="btn primary">Enregistrer</button>
+    </form>`;
+}
+
+// ---------- Participants ----------
+async function participants() {
+  const people = await loadPeople();
+  const { event } = state.config;
+  const draw = await drawStatus();
+  const name = (id) => { const p = people.find((x) => x.id === id); return p ? fullName(p) : '?'; };
+  return `
+    ${people.length < event.max ? `
+    <form id="addp" class="card row wrap">
+      <input name="first" placeholder="Prénom" required maxlength="40">
+      <input name="last" placeholder="Nom" maxlength="40">
+      <button class="btn primary">Ajouter</button>
+    </form>` : `<div class="card info">Nombre maximum atteint (${event.max}). Modifie-le dans Événement si besoin.</div>`}
+    ${people.length > MAX_WORD ? `<div class="card warn">Au-delà de ${MAX_WORD} joueurs, les fragments en trop seront des « jokers ».</div>` : ''}
+    <div class="plist">
+      ${people.map((p) => `
+        <div class="card prow" data-id="${esc(p.id)}">
+          <div class="prow-head">
+            <span class="avatar">${esc(p.firstName[0] || '?')}</span>
+            <div><b>${esc(fullName(p))}</b><small>${p.uid ? `✓ Inscrit · ${p.wishes} envie${p.wishes > 1 ? 's' : ''} · ${Object.keys(p.progress || {}).length} énigme(s)` : '✉️ Invitation pas encore ouverte'}</small></div>
+          </div>
+          <div class="row wrap">
+            <button class="btn small a-copy">Copier le lien</button>
+            <button class="btn small a-share">Partager</button>
+            <button class="btn small ghost a-rename">Renommer</button>
+            ${draw ? '' : `${p.uid ? '<button class="btn small ghost a-reset">Réinitialiser</button>' : ''}<button class="btn small ghost danger-text a-del">Supprimer</button>`}
+          </div>
+        </div>`).join('') || '<p class="muted">Aucun participant pour l’instant.</p>'}
+    </div>
+    <h3 class="section">Exclusions</h3>
+    <div class="card">
+      <p class="small muted">Deux personnes qui ne doivent pas se tirer l’une l’autre (un couple, par exemple).</p>
+      ${(event.exclusions || []).map(([a, b], i) => `<div class="row between"><span>${esc(name(a))} ✕ ${esc(name(b))}</span><button class="btn small ghost x-del" data-i="${i}">Retirer</button></div>`).join('')}
+      ${people.length >= 2 && !draw ? `
+      <form id="exc" class="row wrap">
+        <select name="a">${people.map((p) => `<option value="${esc(p.id)}">${esc(fullName(p))}</option>`).join('')}</select>
+        <select name="b">${people.map((p, i) => `<option value="${esc(p.id)}" ${i === 1 ? 'selected' : ''}>${esc(fullName(p))}</option>`).join('')}</select>
+        <button class="btn small">Ajouter</button>
+      </form>` : ''}
+    </div>`;
+}
+
+// ---------- Tirage ----------
+async function tirage() {
+  const people = await loadPeople();
+  const draw = await drawStatus();
+  const missing = people.filter((p) => !p.uid);
+  return `
+    <div class="card">
+      ${draw ? `
+        <h2>✓ Tirage effectué</h2>
+        <p>${draw.count} participants, le ${esc(formatDate(draw.at))}.</p>
+        <p class="muted">Chaque résultat est chiffré avec le code secret de son destinataire. Il n’existe nulle part en clair, et ce tableau ne peut pas le lire.</p>
+        <p>Prochaine étape : ouvre l’<b>Acte II</b> dans l’onglet Jeu pour que chacun découvre son tirage.</p>
+        <button class="btn ghost danger-text" id="reset">Annuler et refaire le tirage</button>` : `
+        <h2>Lancer le tirage</h2>
+        <ul class="checks">
+          <li class="${people.length >= 3 ? 'ok' : ''}">Au moins 3 participants (${people.length})</li>
+          <li class="${!missing.length && people.length ? 'ok' : ''}">Tout le monde inscrit${missing.length ? ` (manque : ${esc(missing.map((p) => p.firstName).join(', '))})` : ''}</li>
+        </ul>
+        <p class="muted small">Le tirage forme une grande chaîne (personne ne s’offre de cadeau à soi-même ni en échange direct), choisit le mot final et distribue les fragments. Tout est chiffré sur-le-champ : rien ne s’affiche, même pour toi.</p>
+        <button class="btn primary big" id="go" ${people.length >= 3 && !missing.length ? '' : 'disabled'}>🎲 Lancer le tirage</button>`}
+    </div>`;
+}
+
+// ---------- Jeu ----------
+async function jeu() {
+  const story = await loadStory();
+  const { game } = state.config;
+  const people = (await loadPeople()).filter((p) => p.uid);
+  const bonus = await backend.list('bonus');
+  const draw = await drawStatus();
+  const items = [
+    ['act1', 'Acte I · ' + story.steps.find((s) => s.id === 'act1').title, 'Énigme d’entrée. Ouvert par défaut.'],
+    ['act2', 'Acte II · ' + story.steps.find((s) => s.id === 'act2').title, draw ? 'Chacun découvre son tirage et son fragment.' : '⚠️ Fais d’abord le tirage.'],
+    ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, 'Donne une page de légende.']),
+    ['act4', 'Acte IV · La Soirée', 'À ouvrir le soir même, cadeaux réunis.'],
+    ['legendFull', 'Joker : légende complète pour tous', 'Si personne n’a résolu les chapitres le jour J.'],
+  ];
+  const cols = ['act1', 'act2', 'ch1', 'ch2', 'ch3', ...bonus.map((b) => b.id), 'finale'];
+  return `
+    <div class="card toggles">
+      ${items.map(([id, label, sub]) => `
+        <label class="toggle"><span><b>${esc(label)}</b><small>${esc(sub)}</small></span>
+          <input type="checkbox" data-g="${id}" ${game[id] ? 'checked' : ''} ${id === 'act2' && !draw ? 'disabled' : ''}><i></i></label>`).join('')}
+    </div>
+    <h3 class="section">Progression des joueurs</h3>
+    <div class="card scroll-x">
+      <table class="progress"><thead><tr><th></th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 4) : c.toUpperCase()}</th>`).join('')}</tr></thead>
+      <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td>${cols.map((c) => `<td>${(p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
+    </div>
+    <h3 class="section">Énigmes bonus</h3>
+    <div class="card">
+      <p class="small muted">Tu peux ajouter tes propres énigmes pour les autres (tu connais la réponse, donc elles ne comptent pas pour toi 😉).</p>
+      ${bonus.map((b) => `
+        <div class="row between bonus-row" data-id="${esc(b.id)}">
+          <span><b>${esc(b.title)}</b></span>
+          <span class="row"><label class="toggle mini"><input type="checkbox" class="b-open" ${b.open ? 'checked' : ''}><i></i></label><button class="btn small ghost b-del">Supprimer</button></span>
+        </div>`).join('')}
+      <form id="bf" class="stack">
+        <input name="title" placeholder="Titre" required maxlength="60">
+        <textarea name="question" placeholder="Énoncé" rows="3" required maxlength="1000"></textarea>
+        <input name="answers" placeholder="Réponses acceptées, séparées par des virgules" required>
+        <textarea name="reward" placeholder="Message affiché quand on trouve" rows="2" maxlength="500"></textarea>
+        <button class="btn">Créer l’énigme (fermée)</button>
+      </form>
+    </div>`;
+}
+
+// ---------- Compte ----------
+async function compte() {
+  return `
+    <div class="card stack">
+      <p>Connecté en admin : <b>${esc(state.user.email)}</b></p>
+      <p class="muted small">Pour jouer, déconnecte-toi ici puis ouvre ton propre lien d’invitation (idéalement sur ton téléphone).</p>
+      <button class="btn" id="lo">Se déconnecter</button>
+      ${DEMO ? '<hr><p class="small">Mode démo : tout est stocké dans ce navigateur.</p><button class="btn ghost danger-text" id="wipe">Effacer toutes les données de démo</button>' : ''}
+    </div>`;
+}
+
+// ---------- Interactions ----------
+const bind = {
+  evenement() {
+    $('#ev').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const data = {
+        name: f.name.value.trim() || 'Noël à l’envers',
+        date: f.date.value ? new Date(f.date.value).toISOString() : '',
+        place: f.place.value.trim(),
+        budget: Number(f.budget.value) || 0,
+        max: Math.max(3, Number(f.max.value) || 10),
+        finalMessage: f.finalMessage.value.trim(),
+      };
+      try { await backend.set('config/event', data, true); toast('Enregistré', 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
+    });
+  },
+  participants() {
+    $('#addp')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const pid = newId();
+      try {
+        await backend.batch([
+          { type: 'set', path: `invites/${pid}`, data: { key: randomId(24) } },
+          { type: 'set', path: `participants/${pid}`, data: { firstName: f.first.value.trim(), lastName: f.last.value.trim(), uid: null, publicKey: null, encPrivKey: null, joinedAt: null, progress: {}, createdAt: new Date().toISOString() } },
+        ]);
+        toast('Ajouté', 'ok'); render();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+    const rowData = async (el) => (await loadPeople()).find((p) => p.id === el.closest('.prow').dataset.id);
+    document.querySelectorAll('.a-copy').forEach((b) => b.addEventListener('click', async () => { const p = await rowData(b); copyText(inviteLink(p.id, p.key)); }));
+    document.querySelectorAll('.a-share').forEach((b) => b.addEventListener('click', async () => {
+      const p = await rowData(b);
+      const text = `🎄 ${p.firstName}, tu es invité(e) au Secret Santa « ${state.config.event.name} » ! Ouvre ton lien personnel (ne le partage pas) :`;
+      const url = inviteLink(p.id, p.key);
+      if (navigator.share) { try { await navigator.share({ title: 'Secret Santa', text, url }); } catch { /* annulé */ } }
+      else window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+    }));
+    document.querySelectorAll('.a-rename').forEach((b) => b.addEventListener('click', async () => {
+      const p = await rowData(b);
+      const v = await modal({ title: 'Renommer', input: { label: 'Prénom Nom', value: fullName(p) }, confirm: 'Enregistrer' });
+      if (v === false) return;
+      const [first, ...rest] = v.trim().split(/\s+/);
+      if (!first) return;
+      await backend.update(`participants/${p.id}`, { firstName: first, lastName: rest.join(' ') });
+      render();
+    }));
+    document.querySelectorAll('.a-reset').forEach((b) => b.addEventListener('click', async () => {
+      const p = await rowData(b);
+      if (!await modal({ title: `Réinitialiser ${p.firstName} ?`, body: '<p>À utiliser si la personne a oublié son code secret. Elle recevra un <b>nouveau lien</b> et devra recréer son code. Sa liste d’envies est conservée.</p>', confirm: 'Réinitialiser', danger: true })) return;
+      await backend.batch([
+        { type: 'set', path: `invites/${p.id}`, data: { key: randomId(24) } },
+        { type: 'update', path: `participants/${p.id}`, data: { uid: null, publicKey: null, encPrivKey: null, joinedAt: null } },
+      ]);
+      toast('Réinitialisé : envoie-lui son nouveau lien.', 'ok'); render();
+    }));
+    document.querySelectorAll('.a-del').forEach((b) => b.addEventListener('click', async () => {
+      const p = await rowData(b);
+      if (!await modal({ title: `Supprimer ${p.firstName} ?`, body: '<p>Sa liste d’envies sera supprimée aussi.</p>', confirm: 'Supprimer', danger: true })) return;
+      const wishes = await backend.list(`participants/${p.id}/wishes`);
+      const ex = (state.config.event.exclusions || []).filter(([x, y]) => x !== p.id && y !== p.id);
+      await backend.batch([
+        ...wishes.map((w) => ({ type: 'delete', path: `participants/${p.id}/wishes/${w.id}` })),
+        { type: 'delete', path: `participants/${p.id}` },
+        { type: 'delete', path: `invites/${p.id}` },
+        { type: 'set', path: 'config/event', data: { exclusions: ex.flat() }, merge: true },
+      ]);
+      render();
+    }));
+    $('#exc')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const a = e.target.a.value;
+      const b = e.target.b.value;
+      if (a === b) return toast('Choisis deux personnes différentes.', 'error');
+      const ex = [...(state.config.event.exclusions || []), [a, b]];
+      await backend.set('config/event', { exclusions: ex.flat() }, true);
+      render();
+    });
+    document.querySelectorAll('.x-del').forEach((b) => b.addEventListener('click', async () => {
+      const ex = (state.config.event.exclusions || []).filter((_, i) => i !== Number(b.dataset.i));
+      await backend.set('config/event', { exclusions: ex.flat() }, true);
+      render();
+    }));
+  },
+  tirage() {
+    $('#go')?.addEventListener('click', async (e) => {
+      if (!await modal({ title: 'Lancer le tirage ?', body: '<p>Le résultat sera chiffré immédiatement. <b>Rien ne s’affichera</b>, même pour toi. Les inscriptions seront figées (plus de suppression ni de réinitialisation).</p>', confirm: 'Lancer' })) return;
+      e.target.disabled = true; e.target.textContent = 'Les dés roulent dans le monde à l’envers...';
+      try { const r = await runDraw(); toast(`Tirage effectué pour ${r.count} joueurs !`, 'ok'); render(); }
+      catch (err) { toast(err.message, 'error'); e.target.disabled = false; e.target.textContent = '🎲 Lancer le tirage'; }
+    });
+    $('#reset')?.addEventListener('click', async () => {
+      if (!await modal({ title: 'Refaire le tirage ?', body: '<p>Les tirages déjà découverts par les joueurs ne seront plus valables. Préviens tout le monde !</p>', confirm: 'Annuler le tirage', danger: true, requireText: 'RECOMMENCER' })) return;
+      await resetDraw();
+      await backend.set('config/game', { act2: false }, true);
+      toast('Tirage annulé.', 'ok'); render();
+    });
+  },
+  jeu() {
+    document.querySelectorAll('[data-g]').forEach((c) => c.addEventListener('change', async () => {
+      try { await backend.set('config/game', { [c.dataset.g]: c.checked }, true); toast(c.checked ? 'Ouvert' : 'Fermé', 'ok'); }
+      catch (err) { toast(err.message, 'error'); c.checked = !c.checked; }
+    }));
+    document.querySelectorAll('.b-open').forEach((c) => c.addEventListener('change', async () => {
+      await backend.update(`bonus/${c.closest('.bonus-row').dataset.id}`, { open: c.checked });
+      toast(c.checked ? 'Énigme ouverte' : 'Énigme fermée', 'ok');
+    }));
+    document.querySelectorAll('.b-del').forEach((b) => b.addEventListener('click', async () => {
+      if (!await modal({ title: 'Supprimer cette énigme ?', confirm: 'Supprimer', danger: true })) return;
+      await backend.del(`bonus/${b.closest('.bonus-row').dataset.id}`); render();
+    }));
+    $('#bf').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      try {
+        await createBonus({ title: f.title.value.trim(), question: f.question.value.trim(), answers: f.answers.value.split(','), reward: f.reward.value.trim() });
+        toast('Énigme créée (fermée)', 'ok'); render();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  },
+  compte() {
+    $('#lo').addEventListener('click', logout);
+    $('#wipe')?.addEventListener('click', async () => {
+      if (!await modal({ title: 'Tout effacer ?', confirm: 'Effacer', danger: true })) return;
+      backend.reset(); Object.keys(localStorage).filter((k) => k.startsWith('hk-')).forEach((k) => localStorage.removeItem(k));
+      location.hash = '#/'; location.reload();
+    });
+  },
+};

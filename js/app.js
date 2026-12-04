@@ -1,0 +1,585 @@
+// Application principale : routeur et pages joueurs.
+import { initBackend, backend, DEMO } from './backend.js';
+import { EMAIL_DOMAIN } from './config.js';
+import {
+  $, esc, safeUrl, safeImg, toast, modal, formatDate, countdown, resizeImage,
+  startSnow, garland, lightsWall,
+} from './ui.js';
+import {
+  loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
+  drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer,
+} from './game.js';
+import { unhide } from './crypto.js';
+import { SYMBOLS, JOKER } from './symbols.js';
+
+export const state = { user: null, isAdmin: false, me: null, config: null };
+const view = () => $('#view');
+const PLAYER_KEY = DEMO ? 'hk-player-demo' : 'hk-player';
+
+// ---------- Session ----------
+async function loadSession() {
+  state.user = backend.user();
+  state.isAdmin = false;
+  state.me = null;
+  if (!state.user) return;
+  if (await backend.get(`admins/${state.user.uid}`).catch(() => null)) { state.isAdmin = true; return; }
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(PLAYER_KEY) || 'null'); } catch { /* rien */ }
+  let p = saved?.pid ? await backend.get(`participants/${saved.pid}`) : null;
+  if (!p || p.uid !== state.user.uid) {
+    const all = await backend.list('participants');
+    p = all.find((x) => x.uid === state.user.uid) || null;
+  }
+  if (p) state.me = { pid: p.id, participant: p };
+}
+export async function logout() {
+  await backend.signOut();
+  clearCachedReveals();
+  state.user = null; state.me = null; state.isAdmin = false;
+  location.hash = '#/';
+  await render();
+}
+export function fullName(p) { return `${p.firstName || ''} ${p.lastName || ''}`.trim(); }
+
+// ---------- Mise en page ----------
+function shell(content, { nav = true, title = '' } = {}) {
+  const tabs = [
+    ['#/', '🏠', 'QG'], ['#/liste', '🎁', 'Ma liste'], ['#/listes', '📜', 'Listes'],
+    ['#/enigmes', '🔦', 'Énigmes'], ['#/soiree', '🎄', 'Soirée'],
+  ];
+  const cur = location.hash || '#/';
+  return `
+    ${garland(18)}
+    <header class="topbar">
+      <a href="#/" class="brand"><span class="brand-small">Secret Santa</span><span class="brand-title">${esc(state.config?.event.name || 'Noël à l’envers')}</span></a>
+      ${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}
+    </header>
+    ${DEMO ? '<div class="demo-banner">MODE DÉMO · les données restent dans ce navigateur</div>' : ''}
+    <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
+    ${nav && state.me ? `<nav class="tabbar">${tabs.map(([h, i, l]) => `<a href="${h}" class="${cur === h || (h !== '#/' && cur.startsWith(h)) ? 'active' : ''}"><span>${i}</span>${l}</a>`).join('')}</nav>` : ''}
+    <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
+}
+function loading() { view().innerHTML = shell('<div class="spinner"></div>'); }
+
+// ---------- Routeur ----------
+const routes = {
+  '': pageHome,
+  rejoindre: pageJoin,
+  liste: pageMyList,
+  listes: pageLists,
+  tirage: pageDraw,
+  portail: () => pageRiddle('act1'),
+  enigmes: pageRiddles,
+  enigme: (id) => pageRiddle(id),
+  soiree: pageParty,
+  regles: pageRules,
+  admin: async (...args) => (await import('./admin.js')).pageAdmin(...args),
+};
+function parseHash() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [path, qs] = h.split('?');
+  const parts = path.split('/').filter(Boolean);
+  return { name: parts[0] || '', args: parts.slice(1), q: new URLSearchParams(qs || '') };
+}
+let rendering = 0;
+export async function render() {
+  const token = ++rendering;
+  const { name, args, q } = parseHash();
+  const fn = routes[name] || pageHome;
+  try {
+    state.config = await loadConfig();
+    const needsPlayer = ['liste', 'listes', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    if (needsPlayer && !state.me) {
+      if (token === rendering) { location.hash = '#/'; }
+      return;
+    }
+    state.q = q;
+    await fn(...args);
+  } catch (e) {
+    console.error(e);
+    view().innerHTML = shell(`<div class="card error"><h2>Oups</h2><p>${esc(e.message)}</p><a class="btn" href="#/">Retour</a></div>`);
+  }
+  bindCommon();
+  window.scrollTo(0, 0);
+}
+function bindCommon() {
+  $('#logout')?.addEventListener('click', logout);
+}
+
+// ---------- Accueil ----------
+async function pageHome() {
+  if (!state.me) return pageLanding();
+  const { event, game } = state.config;
+  const p = state.me.participant;
+  const progress = p.progress || {};
+  const draw = await drawStatus();
+  const story = await loadStory();
+  const step = (id) => story.steps.find((s) => s.id === id);
+  const people = await backend.list('participants');
+  const myWishes = await backend.list(`participants/${state.me.pid}/wishes`);
+  const cd = countdown(event.date);
+  const chapters = ['ch1', 'ch2', 'ch3'];
+  const acts = [
+    { n: 'I', t: step('act1').title, href: '#/portail', open: game.act1, done: !!progress.act1, sub: progress.act1 ? 'Portail franchi' : 'Une énigme pour entrer' },
+    { n: '🎁', t: 'Ta liste d’envies', href: '#/liste', open: true, done: myWishes.length > 0, sub: `${myWishes.length} idée${myWishes.length > 1 ? 's' : ''} de cadeau` },
+    { n: 'II', t: step('act2').title, href: '#/tirage', open: game.act2 && !!draw, done: !!cachedReveal(state.me.pid) || !!progress.act2, sub: !draw ? 'Le tirage n’a pas encore eu lieu' : game.act2 ? 'Découvre qui tu dois gâter' : 'Le portail est encore fermé' },
+    { n: 'III', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/3 résolus` },
+    { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
+  ];
+  const board = people.filter((x) => x.uid).map((x) => ({ name: x.firstName, n: Object.keys(x.progress || {}).length }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  view().innerHTML = shell(`
+    <section class="hero card">
+      <p class="eyebrow">Bienvenue à Hawkins</p>
+      <h2>Salut ${esc(p.firstName)} !</h2>
+      <div class="facts">
+        ${event.date ? `<div><b>📅</b> ${esc(formatDate(event.date))}</div>` : '<div><b>📅</b> Date à venir</div>'}
+        ${event.place ? `<div><b>📍</b> ${esc(event.place)}</div>` : ''}
+        <div><b>💶</b> Budget : ${esc(event.budget)} €</div>
+      </div>
+      ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
+    </section>
+    <h3 class="section">Ton aventure</h3>
+    <div class="acts">
+      ${acts.map((a) => `
+        <a class="act card ${a.open ? '' : 'locked'} ${a.done ? 'done' : ''}" href="${a.open ? a.href : '#/'}" ${a.open ? '' : 'aria-disabled="true"'}>
+          <span class="act-n">${a.n}</span>
+          <span class="act-body"><b>${esc(a.t)}</b><small>${esc(a.sub)}</small></span>
+          <span class="act-state">${a.done ? '✓' : a.open ? '›' : '🔒'}</span>
+        </a>`).join('')}
+    </div>
+    <h3 class="section">Le tableau de Hawkins</h3>
+    <div class="card board">
+      ${board.length ? board.map((b, i) => `<div class="board-row"><span>${i + 1}. ${esc(b.name)}</span><span class="dots">${'●'.repeat(b.n)}${'○'.repeat(Math.max(0, 6 - b.n))}</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
+    </div>`);
+  $$('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Pas encore... l’organisateur ouvrira ce passage.'); }));
+}
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+async function pageLanding() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(PLAYER_KEY) || 'null'); } catch { /* rien */ }
+  if (state.user && !state.isAdmin) {
+    // Connecté mais pas encore relié à un participant (inscription interrompue)
+    if (saved?.pid) { location.hash = `#/rejoindre?p=${saved.pid}&k=${saved.k}`; return; }
+  }
+  view().innerHTML = shell(`
+    <section class="landing">
+      <p class="eyebrow">Un Secret Santa venu de l’autre côté</p>
+      <h1 class="title big">${esc(state.config.event.name)}</h1>
+      <p class="lead">Des listes d’envies, un tirage secret, des énigmes tout le mois de décembre... et une révélation finale le soir de la fête.</p>
+      ${saved?.pid ? `<a class="btn primary big" href="#/rejoindre?p=${esc(saved.pid)}&k=${esc(saved.k)}">Me reconnecter</a>` : `
+      <div class="card"><p>Pour entrer, ouvre le <b>lien personnel</b> que l’organisateur t’a envoyé.</p><p class="muted small">Tu l’as perdu ? Demande-le lui, il peut te le renvoyer.</p></div>`}
+      ${state.isAdmin ? '<a class="btn" href="#/admin">Aller au tableau de bord admin</a>' : ''}
+    </section>`, { nav: false });
+}
+
+// ---------- Inscription / connexion ----------
+async function pageJoin() {
+  const q = state.q;
+  const pid = q.get('p');
+  const k = q.get('k');
+  if (!pid || !k) throw new Error('Lien d’invitation incomplet.');
+  const p = await backend.get(`participants/${pid}`);
+  if (!p) throw new Error('Ce lien d’invitation n’existe pas (ou plus). Demande un nouveau lien à l’organisateur.');
+  if (state.me?.pid === pid) { location.hash = '#/'; return; }
+  const email = `${k}@${EMAIL_DOMAIN}`;
+  const firstTime = !p.uid;
+  view().innerHTML = shell(`
+    <section class="card narrow">
+      <p class="eyebrow">${firstTime ? 'Invitation' : 'Connexion'}</p>
+      <h2>${firstTime ? `Bienvenue ${esc(p.firstName)} !` : `Re-bonjour ${esc(p.firstName)} !`}</h2>
+      ${firstTime ? `<p>Choisis ton <b>code secret</b> (6 caractères minimum). Il te servira à te connecter et à déchiffrer ton tirage.</p>
+        <p class="warn">⚠️ Note-le bien : personne ne peut le retrouver, pas même l’organisateur.</p>` : '<p>Entre ton code secret.</p>'}
+      ${state.user ? `<p class="muted small">Tu es connecté avec un autre compte, il sera déconnecté.</p>` : ''}
+      <form id="join" class="stack">
+        <label class="field"><span>Code secret</span><input type="password" name="pin" minlength="6" required autocomplete="${firstTime ? 'new-password' : 'current-password'}"></label>
+        ${firstTime ? '<label class="field"><span>Confirme ton code</span><input type="password" name="pin2" minlength="6" required autocomplete="new-password"></label>' : ''}
+        <button class="btn primary big" type="submit">${firstTime ? 'Ouvrir le portail' : 'Entrer'}</button>
+      </form>
+    </section>`, { nav: false });
+  $('#join').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button');
+    const pin = e.target.pin.value;
+    if (firstTime && pin !== e.target.pin2.value) return toast('Les deux codes ne correspondent pas.', 'error');
+    if (pin.length < 6) return toast('6 caractères minimum.', 'error');
+    btn.disabled = true; btn.textContent = 'Connexion au monde à l’envers...';
+    try {
+      if (state.user) await backend.signOut();
+      if (firstTime) {
+        try { await backend.signUp(email, pin); } catch (err) {
+          if (err.code === 'auth/email-already-in-use') await backend.signIn(email, pin); else throw err;
+        }
+        btn.textContent = 'Fabrication de ta clé secrète...';
+        await claimAccount(pid, pin);
+      } else {
+        await backend.signIn(email, pin);
+        const fresh = await backend.get(`participants/${pid}`);
+        if (fresh.uid !== backend.user().uid) throw new Error('Ce lien a été réinitialisé. Demande ton nouveau lien à l’organisateur.');
+      }
+      localStorage.setItem(PLAYER_KEY, JSON.stringify({ pid, k }));
+      await loadSession();
+      toast(firstTime ? 'Bienvenue à Hawkins !' : 'Connecté', 'ok');
+      location.hash = firstTime && state.config.game.act1 ? '#/portail' : '#/';
+    } catch (err) {
+      toast(err.message, 'error');
+      btn.disabled = false; btn.textContent = firstTime ? 'Ouvrir le portail' : 'Entrer';
+    }
+  });
+}
+
+// ---------- Listes d'envies ----------
+function wishCard(w, editable) {
+  const img = safeImg(w.image);
+  const url = safeUrl(w.url);
+  return `
+    <article class="wish card" data-id="${esc(w.id)}">
+      <div class="wish-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span>🎁</span>'}</div>
+      <div class="wish-body">
+        <b>${esc(w.title)}</b>
+        ${w.price ? `<span class="price">${esc(w.price)} €</span>` : ''}
+        ${w.note ? `<p class="small">${esc(w.note)}</p>` : ''}
+        <div class="row">
+          ${url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Voir le lien ↗</a>` : ''}
+          ${editable ? '<button class="btn small ghost w-edit">Modifier</button><button class="btn small ghost w-del">Supprimer</button>' : ''}
+        </div>
+      </div>
+    </article>`;
+}
+function sortWishes(ws) { return ws.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')); }
+
+async function pageMyList() {
+  const pid = state.me.pid;
+  const wishes = sortWishes(await backend.list(`participants/${pid}/wishes`));
+  view().innerHTML = shell(`
+    <p class="lead">Ajoute ce qui te ferait plaisir (budget : ${esc(state.config.event.budget)} €). Ton Secret Santa piochera dedans.</p>
+    <button class="btn primary" id="add">+ Ajouter une envie</button>
+    <div class="wishes">${wishes.map((w) => wishCard(w, true)).join('') || '<p class="muted">Ta liste est vide pour l’instant.</p>'}</div>`, { title: 'Ma liste d’envies' });
+  $('#add').addEventListener('click', () => wishForm(pid));
+  document.querySelectorAll('.w-edit').forEach((b) => b.addEventListener('click', () => {
+    const id = b.closest('.wish').dataset.id;
+    wishForm(pid, wishes.find((w) => w.id === id));
+  }));
+  document.querySelectorAll('.w-del').forEach((b) => b.addEventListener('click', async () => {
+    const id = b.closest('.wish').dataset.id;
+    if (await modal({ title: 'Supprimer cette envie ?', confirm: 'Supprimer', danger: true })) {
+      await backend.del(`participants/${pid}/wishes/${id}`);
+      render();
+    }
+  }));
+}
+
+function wishForm(pid, w = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-wrap';
+  wrap.innerHTML = `
+    <form class="modal card stack" id="wf">
+      <h3>${w.id ? 'Modifier' : 'Nouvelle envie'}</h3>
+      <label class="field"><span>Titre *</span><input name="title" required maxlength="120" value="${esc(w.title || '')}" placeholder="Ex : Casque audio rétro"></label>
+      <label class="field"><span>Lien</span><input name="url" type="url" inputmode="url" value="${esc(w.url || '')}" placeholder="https://..."></label>
+      <label class="field"><span>Prix indicatif (€)</span><input name="price" inputmode="decimal" maxlength="12" value="${esc(w.price || '')}"></label>
+      <label class="field"><span>Précisions (taille, couleur...)</span><input name="note" maxlength="200" value="${esc(w.note || '')}"></label>
+      <div class="field"><span>Image</span>
+        <div class="img-pick">
+          <div class="wish-img" id="prev">${safeImg(w.image) ? `<img src="${esc(safeImg(w.image))}" alt="">` : '<span>🎁</span>'}</div>
+          <div class="stack">
+            <label class="btn small">📷 Choisir une photo<input type="file" accept="image/*" id="file" hidden></label>
+            <input name="imageUrl" type="url" placeholder="...ou colle l’adresse d’une image" value="${esc(w.image && !w.image.startsWith('data:') ? w.image : '')}">
+          </div>
+        </div>
+      </div>
+      <div class="row end"><button type="button" class="btn ghost" id="wcancel">Annuler</button><button class="btn primary" type="submit">Enregistrer</button></div>
+    </form>`;
+  document.body.append(wrap);
+  let image = w.image || '';
+  const prev = $('#prev', wrap);
+  const showPrev = (src) => { prev.innerHTML = safeImg(src) ? `<img src="${esc(safeImg(src))}" alt="">` : '<span>🎁</span>'; };
+  $('#file', wrap).addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { image = await resizeImage(f); showPrev(image); $('[name=imageUrl]', wrap).value = ''; } catch (err) { toast(err.message, 'error'); }
+  });
+  $('[name=imageUrl]', wrap).addEventListener('input', (e) => { image = e.target.value.trim(); showPrev(image); });
+  $('#wcancel', wrap).addEventListener('click', () => wrap.remove());
+  $('#wf', wrap).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const url = f.url.value.trim();
+    if (url && !safeUrl(url)) return toast('Le lien doit commencer par https://', 'error');
+    const data = {
+      title: f.title.value.trim(), url, price: f.price.value.trim(), note: f.note.value.trim(),
+      image: safeImg(image) ? image : '', createdAt: w.createdAt || new Date().toISOString(),
+    };
+    try {
+      await backend.set(`participants/${pid}/wishes/${w.id || newId()}`, data);
+      wrap.remove(); toast('Enregistré', 'ok'); render();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}
+
+async function pageLists(pid) {
+  const people = (await backend.list('participants')).filter((p) => p.firstName).sort((a, b) => a.firstName.localeCompare(b.firstName));
+  if (pid) {
+    const p = people.find((x) => x.id === pid);
+    if (!p) throw new Error('Participant introuvable');
+    const wishes = sortWishes(await backend.list(`participants/${pid}/wishes`));
+    view().innerHTML = shell(`
+      <a href="#/listes" class="back">‹ Toutes les listes</a>
+      <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien ajouté.</p>`}</div>`, { title: `La liste de ${esc(p.firstName)}` });
+    return;
+  }
+  const counts = await Promise.all(people.map((p) => backend.list(`participants/${p.id}/wishes`).then((w) => w.length).catch(() => 0)));
+  view().innerHTML = shell(`
+    <p class="lead">Toutes les listes sont visibles par tous : personne ne peut deviner qui offre à qui.</p>
+    <div class="people">${people.map((p, i) => `
+      <a class="person card" href="#/listes/${esc(p.id)}">
+        <span class="avatar">${esc((p.firstName || '?')[0])}</span>
+        <span><b>${esc(fullName(p))}</b><small>${counts[i]} envie${counts[i] > 1 ? 's' : ''}${p.uid ? '' : ' · pas encore inscrit'}</small></span>
+      </a>`).join('')}</div>`, { title: 'Les listes' });
+}
+
+// ---------- Énigmes ----------
+function legendTable(map, highlight = null) {
+  const rows = [...map.entries()].sort((a, b) => a[0] - b[0]);
+  if (!rows.length) return '<p class="muted">Aucune page de légende pour l’instant.</p>';
+  return `<div class="legend">${rows.map(([pos, sym]) => `<div class="legend-item ${highlight === sym ? 'hl' : ''}"><span class="glyph">${esc(SYMBOLS[sym]?.glyph || '?')}</span><span>${esc(SYMBOLS[sym]?.name || sym)}</span><b>${pos}</b></div>`).join('')}</div>`;
+}
+function rewardHtml(r) {
+  return `<div class="reward card glow"><p>${r.text}</p>${r.legend ? `<h4>Page de légende</h4>${legendTable(new Map(r.legend))}` : ''}</div>`;
+}
+
+async function pageRiddles() {
+  const story = await loadStory();
+  const { game } = state.config;
+  const progress = state.me.participant.progress || {};
+  const bonus = (await backend.list('bonus')).filter((b) => b.open);
+  const chapters = story.steps.filter((s) => s.kind === 'chapter');
+  view().innerHTML = shell(`
+    <p class="lead">Chaque chapitre résolu te donne une page de la <b>légende</b>. Le soir de la fête, elle sera indispensable.</p>
+    <div class="acts">
+      ${chapters.map((c) => `
+        <a class="act card ${game[c.id] ? '' : 'locked'} ${progress[c.id] ? 'done' : ''}" href="${game[c.id] ? `#/enigme/${c.id}` : '#/enigmes'}">
+          <span class="act-n">🔦</span><span class="act-body"><b>${esc(c.title)}</b><small>${progress[c.id] ? 'Résolu' : game[c.id] ? 'Disponible' : 'Pas encore ouvert'}</small></span>
+          <span class="act-state">${progress[c.id] ? '✓' : game[c.id] ? '›' : '🔒'}</span>
+        </a>`).join('')}
+    </div>
+    ${bonus.length ? `<h3 class="section">Énigmes bonus</h3><div class="acts">${bonus.map((b) => `
+      <a class="act card ${progress[b.id] ? 'done' : ''}" href="#/enigme/${esc(b.id)}"><span class="act-n">✦</span><span class="act-body"><b>${esc(b.title)}</b><small>${progress[b.id] ? 'Résolue' : 'Disponible'}</small></span><span class="act-state">${progress[b.id] ? '✓' : '›'}</span></a>`).join('')}</div>` : ''}
+    <h3 class="section">Ta légende</h3>
+    <div class="card">${legendTable(state.config.game.legendFull ? fullLegend() : collectedLegend(state.me.pid))}</div>`, { title: 'Les chapitres' });
+  document.querySelectorAll('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Ce chapitre n’est pas encore ouvert.'); }));
+}
+
+async function pageRiddle(id, { onSolvedHref } = {}) {
+  const story = await loadStory();
+  let step = story.steps.find((s) => s.id === id);
+  let salt = story.salt;
+  if (!step && id?.startsWith('b_')) {
+    const b = await backend.get(`bonus/${id}`);
+    if (b?.open) { step = { ...b, id, kind: 'bonus', intro: '', hint: '' }; salt = b.salt; }
+  }
+  if (!step) throw new Error('Énigme introuvable.');
+  if (step.kind !== 'bonus' && !state.config.game[step.id]) throw new Error('Ce passage n’est pas encore ouvert.');
+  const solvedReward = localRewards(state.me.pid)[step.id];
+  view().innerHTML = shell(`
+    <a href="${step.kind === 'chapter' || step.kind === 'bonus' ? '#/enigmes' : '#/'}" class="back">‹ Retour</a>
+    <section class="riddle card">
+      <p class="eyebrow">${step.kind === 'chapter' ? 'Acte III' : step.kind === 'bonus' ? 'Énigme bonus' : `Acte ${step.act === 1 ? 'I' : 'II'}`}</p>
+      <h2>${esc(step.title)}</h2>
+      ${step.intro ? `<p class="intro">${step.intro}</p>` : ''}
+      ${step.lights ? '<div id="wall"></div><div class="row center"><button class="btn" id="replay">▶ Regarder la guirlande</button></div>' : ''}
+      <div class="question">${step.kind === 'bonus' ? esc(step.question).replace(/\n/g, '<br>') : step.question}</div>
+      <div id="answer-zone">
+        ${solvedReward ? rewardHtml(solvedReward) : `
+        <form id="ans" class="row">
+          <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
+          <button class="btn primary">Valider</button>
+        </form>
+        ${step.hint ? '<button class="linklike" id="hint">Besoin d’un indice ?</button><p id="hint-text" class="muted" hidden></p>' : ''}`}
+      </div>
+      ${solvedReward && onSolvedHref ? `<a class="btn primary big" href="${onSolvedHref}">Continuer</a>` : ''}
+    </section>`, { nav: true });
+  if (step.lights) {
+    const wall = lightsWall($('#wall'));
+    const word = unhide(step.lights);
+    $('#replay').addEventListener('click', () => wall.spell(word));
+    setTimeout(() => wall.spell(word), 800);
+  }
+  $('#hint')?.addEventListener('click', (e) => { e.target.hidden = true; const t = $('#hint-text'); t.hidden = false; t.textContent = step.hint; });
+  $('#ans')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button');
+    btn.disabled = true;
+    try {
+      const reward = await solveStep(state.me, step, e.target.a.value, salt);
+      if (!reward) {
+        e.target.classList.add('shake'); setTimeout(() => e.target.classList.remove('shake'), 500);
+        toast('Ce n’est pas ça... les lumières restent éteintes.', 'error');
+        btn.disabled = false;
+        return;
+      }
+      toast('Bonne réponse !', 'ok');
+      if (step.id === 'act2') { if (location.hash === '#/tirage') render(); else location.hash = '#/tirage'; return; }
+      await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? '#/liste' : null });
+      bindCommon();
+    } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
+  });
+}
+
+// ---------- Acte II : le tirage ----------
+function fragmentHtml(r) {
+  const sym = r.s === 'joker' ? JOKER : SYMBOLS[r.s];
+  return `
+    <div class="fragment card glow">
+      <p class="eyebrow">Ton fragment secret</p>
+      <div class="frag-big"><span class="glyph">${esc(sym.glyph)}</span>${r.l ? `<span class="letter">${esc(r.l)}</span>` : ''}</div>
+      <p>Dessine ce <b>symbole (${esc(sym.name)})</b>${r.l ? ` et la <b>lettre ${esc(r.l)}</b>` : ''} bien visibles sur le papier cadeau.</p>
+      <p class="muted small">Ne le montre à personne avant la soirée : c’est une pièce du puzzle final.</p>
+    </div>`;
+}
+async function pageDraw() {
+  const { game } = state.config;
+  const draw = await drawStatus();
+  if (!draw) { view().innerHTML = shell('<div class="card center"><h2>Patience...</h2><p>Le tirage n’a pas encore eu lieu. Remplis ta liste en attendant !</p><a class="btn" href="#/liste">Ma liste</a></div>', { title: 'Le Tirage' }); return; }
+  if (!game.act2) { view().innerHTML = shell('<div class="card center"><h2>Le portail est fermé</h2><p>Le tirage est fait, mais l’organisateur n’a pas encore ouvert l’Acte II.</p></div>', { title: 'Le Tirage' }); return; }
+  const solved = localRewards(state.me.pid).act2 || (state.me.participant.progress || {}).act2;
+  if (!solved) return pageRiddle('act2');
+  const cached = cachedReveal(state.me.pid);
+  if (cached) return showReveal(cached);
+  view().innerHTML = shell(`
+    <section class="card narrow center">
+      <p class="eyebrow">Acte II</p>
+      <h2>Qui vas-tu gâter ?</h2>
+      <p>Ton tirage est chiffré : seul ton code secret peut l’ouvrir.</p>
+      <form id="rv" class="stack">
+        <input type="password" name="pin" placeholder="Ton code secret" required autocomplete="current-password">
+        <button class="btn primary big">Révéler</button>
+      </form>
+    </section>`, { title: 'Le Tirage' });
+  $('#rv').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button');
+    btn.disabled = true; btn.textContent = 'Ouverture du portail...';
+    try { showReveal(await revealMine(state.me.pid, e.target.pin.value), true); bindCommon(); }
+    catch (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Révéler'; }
+  });
+}
+async function showReveal(r, animate = false) {
+  const to = await backend.get(`participants/${r.to}`);
+  view().innerHTML = shell(`
+    <section class="reveal ${animate ? 'animate' : ''}">
+      <p class="eyebrow">Tu es le Secret Santa de...</p>
+      <h1 class="title big name">${esc(to ? fullName(to) : '???')}</h1>
+      <a class="btn primary" href="#/listes/${esc(r.to)}">Voir sa liste d’envies</a>
+      ${fragmentHtml(r)}
+      <p class="muted small center">Cette page se referme quand tu te déconnectes. Tu pourras la rouvrir avec ton code.</p>
+    </section>`, { title: '' });
+}
+
+// ---------- Acte IV : la soirée ----------
+async function pageParty() {
+  const { event, game } = state.config;
+  if (!game.act4) {
+    const cd = countdown(event.date);
+    view().innerHTML = shell(`
+      <div class="card center">
+        <h2>Pas encore...</h2>
+        <p>Le dernier acte se jouera le soir de la fête, tous ensemble, cadeaux en main.</p>
+        ${event.date ? `<p><b>${esc(formatDate(event.date))}</b></p>` : ''}${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
+        <p class="muted small">D’ici là : résous les chapitres pour récupérer la légende, et n’oublie pas ton fragment sur le papier cadeau.</p>
+      </div>`, { title: 'La Soirée' });
+    return;
+  }
+  const legend = game.legendFull ? fullLegend() : collectedLegend(state.me.pid);
+  const final = await drawStatus();
+  view().innerHTML = shell(`
+    <section class="card">
+      <p class="eyebrow">Acte IV</p>
+      <h2>Les lumières de Hawkins</h2>
+      <ol class="steps">
+        <li>Rassemblez <b>tous les cadeaux</b> au même endroit, sans les ouvrir.</li>
+        <li>Sur chaque paquet : un <b>symbole</b> et une <b>lettre</b>.</li>
+        <li>La <b>légende</b> donne la place de chaque symbole dans le mot final${final ? ` (<b>${final.length} lettres</b>)` : ''}. Il vous manque des pages ? Les autres joueurs les ont peut-être !</li>
+        <li>Tapez le mot sur la guirlande pour déclencher la révélation.</li>
+      </ol>
+    </section>
+    <h3 class="section">Ta légende</h3>
+    <div class="card">${legendTable(legend)}</div>
+    <h3 class="section">La guirlande</h3>
+    <div id="wall"></div>
+    <div class="row center"><button class="btn primary big" id="go">Allumer !</button></div>`, { title: 'La Soirée' });
+  const wall = lightsWall($('#wall'), { typing: true, max: 16 });
+  $('#go').addEventListener('click', async () => {
+    const word = wall.value;
+    if (!word) return toast('Touche les lettres de la guirlande pour écrire le mot.', 'error');
+    try {
+      const res = await tryFinal(word);
+      if (!res) { toast('Rien ne se passe... ce n’est pas le bon mot.', 'error'); wall.clear(); return; }
+      const p = await backend.get(`participants/${state.me.pid}`);
+      if (!(p.progress || {}).finale) await backend.update(`participants/${state.me.pid}`, { progress: { ...(p.progress || {}), finale: new Date().toISOString() } });
+      await wall.spell(res.word, { on: 500, off: 150 });
+      finale(res);
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}
+function finale(res) {
+  const msg = state.config.event.finalMessage;
+  let i = -1;
+  view().innerHTML = shell(`
+    <section class="finale center">
+      <p class="eyebrow">Le portail se referme...</p>
+      <h1 class="title big flicker-text">${esc(res.word)}</h1>
+      <p class="lead">Bravo ! Vous avez sauvé Noël à Hawkins.</p>
+      <div class="card pairs"><h3>Qui était le Secret Santa de qui ?</h3><div id="pair"></div>
+      <button class="btn primary big" id="next">Révéler le premier</button></div>
+      ${msg ? `<div class="card glow"><p>${esc(msg).replace(/\n/g, '<br>')}</p></div>` : ''}
+    </section>`, { title: '' });
+  bindCommon();
+  $('#next').addEventListener('click', () => {
+    i++;
+    const box = $('#pair');
+    if (i < res.pairs.length) {
+      const [g, r] = res.pairs[i];
+      box.innerHTML = `<div class="pair pop"><span>${esc(g)}</span><span class="arrow">🎁 ➜</span><span>${esc(r)}</span></div><p class="muted small">${i + 1} / ${res.pairs.length}</p>`;
+      $('#next').textContent = i + 1 < res.pairs.length ? 'Suivant' : 'Tout afficher';
+    } else {
+      box.innerHTML = res.pairs.map(([g, r]) => `<div class="pair"><span>${esc(g)}</span><span class="arrow">➜</span><span>${esc(r)}</span></div>`).join('');
+      $('#next').remove();
+    }
+  });
+}
+
+// ---------- Règles ----------
+async function pageRules() {
+  const { event } = state.config;
+  view().innerHTML = shell(`
+    <div class="card prose">
+      <h3>Le principe</h3>
+      <p>Chacun offre un cadeau à une seule personne, tirée au sort en secret. Budget : <b>${esc(event.budget)} €</b>.</p>
+      <h3>Le déroulé</h3>
+      <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies.</p>
+      <p><b>Acte II · Le Tirage</b> : quand l’organisateur ouvre le portail, résous l’énigme des lumières pour découvrir qui tu dois gâter. Tu reçois aussi un <b>fragment</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
+      <p><b>Acte III · Les chapitres</b> : en décembre, des énigmes s’ouvrent. Chacune donne une page de la <b>légende</b>.</p>
+      <p><b>Acte IV · La Soirée</b> : tous les cadeaux réunis, la légende permet de remettre les lettres dans l’ordre. Le mot tapé sur la guirlande déclenche la grande révélation.</p>
+      <h3>Anti-triche</h3>
+      <p>Le tirage est chiffré pour chaque joueur avec son propre code : même l’organisateur ne peut pas le lire. Les réponses des énigmes ne sont stockées nulle part en clair.</p>
+    </div>`, { title: 'Règles du jeu', nav: !!state.me });
+}
+
+// ---------- Démarrage ----------
+async function boot() {
+  startSnow();
+  loading();
+  try {
+    await initBackend();
+    await loadSession();
+  } catch (e) {
+    view().innerHTML = `<main class="container"><div class="card error"><h2>Connexion impossible</h2><p>${esc(e.message)}</p></div></main>`;
+    return;
+  }
+  addEventListener('hashchange', render);
+  render();
+}
+export const reloadSession = loadSession;
+export { shell, legendTable, tryAnswer };
+boot();

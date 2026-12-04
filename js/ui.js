@@ -1,4 +1,5 @@
 // Petits outils d'interface : échappement, toasts, modales, neige, guirlande, mur de lettres.
+import { sfx } from './sound.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -189,7 +190,7 @@ export function lightsWall(el, { typing = false, max = 20, onChange } = {}) {
       await new Promise((r) => setTimeout(r, 600));
       for (const ch of word.toUpperCase()) {
         if (!el.isConnected) break;
-        if (cells[ch]) { cells[ch].classList.add('on'); await new Promise((r) => setTimeout(r, on)); cells[ch].classList.remove('on'); }
+        if (cells[ch]) { cells[ch].classList.add('on'); sfx('bulb'); await new Promise((r) => setTimeout(r, on)); cells[ch].classList.remove('on'); }
         await new Promise((r) => setTimeout(r, off));
       }
       el.classList.remove('spelling'); playing = false;

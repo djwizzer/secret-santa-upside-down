@@ -2,9 +2,10 @@
 import { backend, DEMO, newId } from './backend.js';
 import { state, shell, render, logout, fullName } from './app.js';
 import { $, esc, toast, modal, copyText, formatDate } from './ui.js';
-import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME } from './game.js';
+import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS } from './game.js';
 import { randomId } from './crypto.js';
 import { MAX_WORD } from './words.js';
+import { resetCustomMusic } from './sound.js';
 
 const view = () => $('#view');
 const TABS = [
@@ -63,9 +64,9 @@ async function adminGate() {
 // ---------- Données ----------
 async function loadPeople() {
   const [people, invites] = await Promise.all([backend.list('participants'), backend.list('invites')]);
-  const keys = Object.fromEntries(invites.map((i) => [i.id, i.key]));
-  const counts = await Promise.all(people.map((p) => backend.list(`participants/${p.id}/wishes`).then((w) => w.length).catch(() => 0)));
-  return people.map((p, i) => ({ ...p, key: keys[p.id], wishes: counts[i] }))
+  const inv = Object.fromEntries(invites.map((i) => [i.id, i]));
+  const counts = await Promise.all(people.map((p) => (inv[p.id]?.listId ? backend.list(`wishlists/${inv[p.id].listId}/wishes`).then((w) => w.length).catch(() => 0) : 0)));
+  return people.map((p, i) => ({ ...p, key: inv[p.id]?.key, listId: inv[p.id]?.listId, wishes: counts[i] }))
     .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
 }
 
@@ -82,7 +83,7 @@ async function apercu() {
     [game.act1, 'Acte I ouvert (portail + listes)', 'jeu'],
     [!!draw, 'Tirage effectué', 'tirage'],
     [game.act2, 'Acte II ouvert (révélation du tirage)', 'jeu'],
-    [game.ch1 && game.ch2 && game.ch3, 'Chapitres de décembre ouverts', 'jeu'],
+    [CHAPTERS.every((c) => game[c]), `Chapitres de décembre ouverts (${CHAPTERS.filter((c) => game[c]).length}/${CHAPTERS.length})`, 'jeu'],
     [game.act4, 'Acte IV lancé le soir de la fête', 'jeu'],
   ];
   return `
@@ -100,6 +101,7 @@ async function apercu() {
 // ---------- Événement ----------
 async function evenement() {
   const e = state.config.event;
+  const audio = await backend.get('config/audio');
   const local = e.date ? e.date.slice(0, 16) : '';
   return `
     <form id="ev" class="card stack">
@@ -110,7 +112,15 @@ async function evenement() {
       <label class="field"><span>Nombre maximum de participants</span><input type="number" min="3" max="40" name="max" value="${esc(e.max)}"></label>
       <label class="field"><span>Message final (affiché après la grande révélation)</span><textarea name="finalMessage" rows="4" maxlength="1000">${esc(e.finalMessage)}</textarea></label>
       <button class="btn primary">Enregistrer</button>
-    </form>`;
+    </form>
+    <h3 class="section">Musique d’ambiance</h3>
+    <div class="card stack">
+      <p class="small muted">Par défaut, le site joue une musique synthwave originale. Tu peux la remplacer par la tienne : un fichier MP3 (5 Mo maximum) ou l’adresse d’un fichier audio en ligne. Chaque joueur active ou coupe la musique avec le bouton 🎵.</p>
+      ${audio ? `<p>🎵 Musique actuelle : <b>${esc(audio.name || audio.url || 'personnalisée')}</b></p>` : '<p>🎵 Musique actuelle : <b>synthwave d’origine</b></p>'}
+      <label class="btn">📁 Envoyer un fichier audio<input type="file" accept="audio/*" id="mfile" hidden></label>
+      <form id="murl" class="row"><input name="url" type="url" placeholder="...ou https://.../musique.mp3"><button class="btn small">OK</button></form>
+      ${audio ? '<button class="btn ghost danger-text" id="mdel">Revenir à la musique d’origine</button>' : ''}
+    </div>`;
 }
 
 // ---------- Participants ----------
@@ -192,7 +202,7 @@ async function jeu() {
     ['act4', 'Acte IV · La Soirée', 'À ouvrir le soir même, cadeaux réunis.'],
     ['legendFull', 'Joker : légende complète pour tous', 'Si personne n’a résolu les chapitres le jour J.'],
   ];
-  const cols = ['act1', 'act2', 'ch1', 'ch2', 'ch3', ...bonus.map((b) => b.id), 'finale'];
+  const cols = ['act1', 'act2', ...CHAPTERS, ...bonus.map((b) => b.id), 'finale'];
   return `
     <div class="card toggles">
       ${items.map(([id, label, sub]) => `
@@ -201,7 +211,7 @@ async function jeu() {
     </div>
     <h3 class="section">Progression des joueurs</h3>
     <div class="card scroll-x">
-      <table class="progress"><thead><tr><th></th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 4) : c.toUpperCase()}</th>`).join('')}</tr></thead>
+      <table class="progress"><thead><tr><th></th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 1 - CHAPTERS.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
       <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td>${cols.map((c) => `<td>${(p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
     </div>
     <h3 class="section">Énigmes bonus</h3>
@@ -249,15 +259,50 @@ const bind = {
       };
       try { await backend.set('config/event', data, true); toast('Enregistré', 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
     });
+    const clearOld = async () => {
+      const old = await backend.list('audio');
+      if (old.length) await backend.batch(old.map((d) => ({ type: 'delete', path: `audio/${d.id}` })));
+    };
+    $('#mfile').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 5 * 1024 * 1024) return toast('Fichier trop lourd (5 Mo maximum).', 'error');
+      const label = e.target.closest('label');
+      label.firstChild.textContent = '⏳ Envoi en cours... ';
+      try {
+        const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+        const size = 900000;
+        const v = randomId(8);
+        await clearOld();
+        const n = Math.ceil(b64.length / size);
+        for (let i = 0; i < n; i++) await backend.set(`audio/${v}_${i}`, { d: b64.slice(i * size, (i + 1) * size) });
+        await backend.set('config/audio', { v, chunks: n, mime: f.type || 'audio/mpeg', name: f.name });
+        resetCustomMusic(); toast('Musique enregistrée !', 'ok'); render();
+      } catch (err) { toast(err.message, 'error'); label.firstChild.textContent = '📁 Envoyer un fichier audio'; }
+    });
+    $('#murl').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = e.target.url.value.trim();
+      if (!/^https:\/\//.test(url)) return toast('L’adresse doit commencer par https://', 'error');
+      await clearOld();
+      await backend.set('config/audio', { url, name: url.split('/').pop() });
+      resetCustomMusic(); toast('Musique enregistrée !', 'ok'); render();
+    });
+    $('#mdel')?.addEventListener('click', async () => {
+      await clearOld();
+      await backend.del('config/audio');
+      resetCustomMusic(); toast('Musique d’origine rétablie', 'ok'); render();
+    });
   },
   participants() {
     $('#addp')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
       const pid = newId();
+      const listId = randomId(24);
       try {
         await backend.batch([
-          { type: 'set', path: `invites/${pid}`, data: { key: randomId(24) } },
+          { type: 'set', path: `invites/${pid}`, data: { key: randomId(24), listId } },
+          { type: 'set', path: `wishlists/${listId}`, data: { pid } },
           { type: 'set', path: `participants/${pid}`, data: { firstName: f.first.value.trim(), lastName: f.last.value.trim(), uid: null, publicKey: null, encPrivKey: null, joinedAt: null, progress: {}, createdAt: new Date().toISOString() } },
         ]);
         toast('Ajouté', 'ok'); render();
@@ -285,7 +330,7 @@ const bind = {
       const p = await rowData(b);
       if (!await modal({ title: `Réinitialiser ${p.firstName} ?`, body: '<p>À utiliser si la personne a oublié son code secret. Elle recevra un <b>nouveau lien</b> et devra recréer son code. Sa liste d’envies est conservée.</p>', confirm: 'Réinitialiser', danger: true })) return;
       await backend.batch([
-        { type: 'set', path: `invites/${p.id}`, data: { key: randomId(24) } },
+        { type: 'set', path: `invites/${p.id}`, data: { key: randomId(24) }, merge: true },
         { type: 'update', path: `participants/${p.id}`, data: { uid: null, publicKey: null, encPrivKey: null, joinedAt: null } },
       ]);
       toast('Réinitialisé : envoie-lui son nouveau lien.', 'ok'); render();
@@ -293,10 +338,11 @@ const bind = {
     document.querySelectorAll('.a-del').forEach((b) => b.addEventListener('click', async () => {
       const p = await rowData(b);
       if (!await modal({ title: `Supprimer ${p.firstName} ?`, body: '<p>Sa liste d’envies sera supprimée aussi.</p>', confirm: 'Supprimer', danger: true })) return;
-      const wishes = await backend.list(`participants/${p.id}/wishes`);
+      const wishes = p.listId ? await backend.list(`wishlists/${p.listId}/wishes`) : [];
       const ex = (state.config.event.exclusions || []).filter(([x, y]) => x !== p.id && y !== p.id);
       await backend.batch([
-        ...wishes.map((w) => ({ type: 'delete', path: `participants/${p.id}/wishes/${w.id}` })),
+        ...wishes.map((w) => ({ type: 'delete', path: `wishlists/${p.listId}/wishes/${w.id}` })),
+        ...(p.listId ? [{ type: 'delete', path: `wishlists/${p.listId}` }] : []),
         { type: 'delete', path: `participants/${p.id}` },
         { type: 'delete', path: `invites/${p.id}` },
         { type: 'set', path: 'config/event', data: { exclusions: ex.flat() }, merge: true },

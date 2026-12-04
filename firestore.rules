@@ -30,6 +30,25 @@ service cloud.firestore {
     // Les clés d'invitation : visibles seulement par l'admin.
     match /invites/{pid} {
       allow read, write: if isAdmin();
+      // Le joueur lit sa propre invitation (pour connaître l'adresse secrète de sa liste).
+      allow get: if signedIn() && request.auth.token.email == resource.data.key + '@hawkins.party';
+    }
+
+    // Listes d'envies privées : rangées sous une adresse secrète (listId).
+    // Seul le joueur la connaît... et la personne qui doit le gâter, via son tirage chiffré.
+    match /wishlists/{lid} {
+      allow get, write: if isAdmin();
+      match /wishes/{wid} {
+        allow read: if signedIn();
+        allow write: if signedIn() && get(/databases/$(db)/documents/participants/$(get(/databases/$(db)/documents/wishlists/$(lid)).data.pid)).data.uid == request.auth.uid;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Musique personnalisée de l'organisateur (découpée en morceaux).
+    match /audio/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /participants/{pid} {
@@ -51,12 +70,6 @@ service cloud.firestore {
         && onlyChanged(['uid', 'publicKey', 'encPrivKey', 'joinedAt']);
       // Le joueur met à jour sa progression.
       allow update: if signedIn() && resource.data.uid == request.auth.uid && onlyChanged(['progress']);
-
-      match /wishes/{wid} {
-        allow read: if signedIn();
-        allow write: if signedIn() && get(/databases/$(db)/documents/participants/$(pid)).data.uid == request.auth.uid;
-        allow delete: if isAdmin();
-      }
     }
 
     // Tirage chiffré : chacun ne peut le lire qu'avec son code secret.

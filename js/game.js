@@ -17,7 +17,8 @@ export async function getStep(id) {
   return s.steps.find((x) => x.id === id) || null;
 }
 
-export const DEFAULT_GAME = { act1: true, act2: false, ch1: false, ch2: false, ch3: false, act4: false, legendFull: false };
+export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
+export const DEFAULT_GAME = { act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, act4: false, legendFull: false };
 export const DEFAULT_EVENT = { name: 'Noël à l’envers', date: '', place: '', budget: 100, max: 10, finalMessage: '', exclusions: [] };
 
 export async function loadConfig() {
@@ -127,6 +128,7 @@ export async function runDraw() {
   const people = (await backend.list('participants')).filter((p) => p.firstName);
   if (people.length < 3) throw new Error('Il faut au moins 3 participants.');
   const missing = people.filter((p) => !p.publicKey);
+  const invites = Object.fromEntries((await backend.list('invites')).map((i) => [i.id, i]));
   if (missing.length) throw new Error(`Pas encore inscrits : ${missing.map((p) => p.firstName).join(', ')}`);
   const pairs = makeCycle(people.map((p) => p.id), event.exclusions);
   if (!pairs) throw new Error('Impossible de faire un tirage avec ces exclusions. Retire-en quelques-unes.');
@@ -141,7 +143,7 @@ export async function runDraw() {
   for (const [i, [giver, receiver]] of pairs.entries()) {
     const pos = positions[i];
     const frag = pos <= L ? { l: word[pos - 1], s: LEGEND[pos - 1] } : { l: '', s: 'joker' };
-    const ct = await rsaEncrypt(byId[giver].publicKey, JSON.stringify({ to: receiver, ...frag }));
+    const ct = await rsaEncrypt(byId[giver].publicKey, JSON.stringify({ to: receiver, lid: invites[receiver]?.listId || '', ...frag }));
     ops.push({ type: 'set', path: `draw/${giver}`, data: { ct, at: new Date().toISOString() } });
   }
   const salt = randomId(16);

@@ -11,6 +11,9 @@ import {
 } from './game.js';
 import { unhide } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
+import { PROLOGUE, EPILOGUE } from './lore.js';
+import { CHAPTERS } from './game.js';
+import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 
 export const state = { user: null, isAdmin: false, me: null, config: null };
 const view = () => $('#view');
@@ -30,7 +33,10 @@ async function loadSession() {
     const all = await backend.list('participants');
     p = all.find((x) => x.uid === state.user.uid) || null;
   }
-  if (p) state.me = { pid: p.id, participant: p };
+  if (p) {
+    const inv = await backend.get(`invites/${p.id}`).catch(() => null);
+    state.me = { pid: p.id, participant: p, listId: inv?.listId || null };
+  }
 }
 export async function logout() {
   await backend.signOut();
@@ -44,7 +50,7 @@ export function fullName(p) { return `${p.firstName || ''} ${p.lastName || ''}`.
 // ---------- Mise en page ----------
 function shell(content, { nav = true, title = '' } = {}) {
   const tabs = [
-    ['#/', '🏠', 'QG'], ['#/liste', '🎁', 'Ma liste'], ['#/listes', '📜', 'Listes'],
+    ['#/', '🏠', 'QG'], ['#/liste', '🎁', 'Ma liste'], ['#/sa-liste', '🎯', 'Sa liste'],
     ['#/enigmes', '🔦', 'Énigmes'], ['#/soiree', '🎄', 'Soirée'],
   ];
   const cur = location.hash || '#/';
@@ -52,7 +58,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     ${garland(18)}
     <header class="topbar">
       <a href="#/" class="brand"><span class="brand-small">Secret Santa</span><span class="brand-title">${esc(state.config?.event.name || 'Noël à l’envers')}</span></a>
-      ${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}
+      <span class="row">${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
     ${DEMO ? '<div class="demo-banner">MODE DÉMO · les données restent dans ce navigateur</div>' : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
@@ -66,7 +72,8 @@ const routes = {
   '': pageHome,
   rejoindre: pageJoin,
   liste: pageMyList,
-  listes: pageLists,
+  'sa-liste': pageTheirList,
+  dossier: pageDossier,
   tirage: pageDraw,
   portail: () => pageRiddle('act1'),
   enigmes: pageRiddles,
@@ -88,7 +95,7 @@ export async function render() {
   const fn = routes[name] || pageHome;
   try {
     state.config = await loadConfig();
-    const needsPlayer = ['liste', 'listes', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    const needsPlayer = ['liste', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       if (token === rendering) { location.hash = '#/'; }
       return;
@@ -104,6 +111,7 @@ export async function render() {
 }
 function bindCommon() {
   $('#logout')?.addEventListener('click', logout);
+  bindSoundButton();
 }
 
 // ---------- Accueil ----------
@@ -116,14 +124,15 @@ async function pageHome() {
   const story = await loadStory();
   const step = (id) => story.steps.find((s) => s.id === id);
   const people = await backend.list('participants');
-  const myWishes = await backend.list(`participants/${state.me.pid}/wishes`);
+  const myWishes = state.me.listId ? await backend.list(`wishlists/${state.me.listId}/wishes`) : [];
   const cd = countdown(event.date);
-  const chapters = ['ch1', 'ch2', 'ch3'];
+  const chapters = CHAPTERS;
+  const total = 3 + chapters.length;
   const acts = [
     { n: 'I', t: step('act1').title, href: '#/portail', open: game.act1, done: !!progress.act1, sub: progress.act1 ? 'Portail franchi' : 'Une énigme pour entrer' },
     { n: '🎁', t: 'Ta liste d’envies', href: '#/liste', open: true, done: myWishes.length > 0, sub: `${myWishes.length} idée${myWishes.length > 1 ? 's' : ''} de cadeau` },
     { n: 'II', t: step('act2').title, href: '#/tirage', open: game.act2 && !!draw, done: !!cachedReveal(state.me.pid) || !!progress.act2, sub: !draw ? 'Le tirage n’a pas encore eu lieu' : game.act2 ? 'Découvre qui tu dois gâter' : 'Le portail est encore fermé' },
-    { n: 'III', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/3 résolus` },
+    { n: 'III', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
     { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
   ];
   const board = people.filter((x) => x.uid).map((x) => ({ name: x.firstName, n: Object.keys(x.progress || {}).length }))
@@ -139,6 +148,7 @@ async function pageHome() {
       </div>
       ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
     </section>
+    <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Le Dossier Hawkins</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document(s) déclassifié(s)</small></span><span>›</span></a>
     <h3 class="section">Ton aventure</h3>
     <div class="acts">
       ${acts.map((a) => `
@@ -150,7 +160,7 @@ async function pageHome() {
     </div>
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
-      ${board.length ? board.map((b, i) => `<div class="board-row"><span>${i + 1}. ${esc(b.name)}</span><span class="dots">${'●'.repeat(b.n)}${'○'.repeat(Math.max(0, 6 - b.n))}</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
+      ${board.length ? board.map((b, i) => `<div class="board-row"><span>${i + 1}. ${esc(b.name)}</span><span class="dots">${'●'.repeat(Math.min(b.n, total))}${'○'.repeat(Math.max(0, total - b.n))}</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
     </div>`);
   $$('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Pas encore... l’organisateur ouvrira ce passage.'); }));
 }
@@ -168,6 +178,7 @@ async function pageLanding() {
       <p class="eyebrow">Un Secret Santa venu de l’autre côté</p>
       <h1 class="title big">${esc(state.config.event.name)}</h1>
       <p class="lead">Des listes d’envies, un tirage secret, des énigmes tout le mois de décembre... et une révélation finale le soir de la fête.</p>
+      <article class="card doc left"><p class="eyebrow">${esc(PROLOGUE.title)}</p><p>${PROLOGUE.text}</p></article>
       ${saved?.pid ? `<a class="btn primary big" href="#/rejoindre?p=${esc(saved.pid)}&k=${esc(saved.k)}">Me reconnecter</a>` : `
       <div class="card"><p>Pour entrer, ouvre le <b>lien personnel</b> que l’organisateur t’a envoyé.</p><p class="muted small">Tu l’as perdu ? Demande-le lui, il peut te le renvoyer.</p></div>`}
       ${state.isAdmin ? '<a class="btn" href="#/admin">Aller au tableau de bord admin</a>' : ''}
@@ -221,6 +232,7 @@ async function pageJoin() {
       localStorage.setItem(PLAYER_KEY, JSON.stringify({ pid, k }));
       await loadSession();
       toast(firstTime ? 'Bienvenue à Hawkins !' : 'Connecté', 'ok');
+      sfx('success');
       location.hash = firstTime && state.config.game.act1 ? '#/portail' : '#/';
     } catch (err) {
       toast(err.message, 'error');
@@ -250,10 +262,11 @@ function wishCard(w, editable) {
 function sortWishes(ws) { return ws.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')); }
 
 async function pageMyList() {
-  const pid = state.me.pid;
-  const wishes = sortWishes(await backend.list(`participants/${pid}/wishes`));
+  const pid = state.me.listId;
+  if (!pid) throw new Error('Ta liste n’est pas encore prête. Demande à l’organisateur de vérifier ton invitation.');
+  const wishes = sortWishes(await backend.list(`wishlists/${pid}/wishes`));
   view().innerHTML = shell(`
-    <p class="lead">Ajoute ce qui te ferait plaisir (budget : ${esc(state.config.event.budget)} €). Ton Secret Santa piochera dedans.</p>
+    <p class="lead">Ajoute ce qui te ferait plaisir (budget : ${esc(state.config.event.budget)} €). Seul ton Secret Santa pourra voir cette liste.</p>
     <button class="btn primary" id="add">+ Ajouter une envie</button>
     <div class="wishes">${wishes.map((w) => wishCard(w, true)).join('') || '<p class="muted">Ta liste est vide pour l’instant.</p>'}</div>`, { title: 'Ma liste d’envies' });
   $('#add').addEventListener('click', () => wishForm(pid));
@@ -264,7 +277,7 @@ async function pageMyList() {
   document.querySelectorAll('.w-del').forEach((b) => b.addEventListener('click', async () => {
     const id = b.closest('.wish').dataset.id;
     if (await modal({ title: 'Supprimer cette envie ?', confirm: 'Supprimer', danger: true })) {
-      await backend.del(`participants/${pid}/wishes/${id}`);
+      await backend.del(`wishlists/${pid}/wishes/${id}`);
       render();
     }
   }));
@@ -311,31 +324,37 @@ function wishForm(pid, w = {}) {
       image: safeImg(image) ? image : '', createdAt: w.createdAt || new Date().toISOString(),
     };
     try {
-      await backend.set(`participants/${pid}/wishes/${w.id || newId()}`, data);
+      await backend.set(`wishlists/${pid}/wishes/${w.id || newId()}`, data);
       wrap.remove(); toast('Enregistré', 'ok'); render();
     } catch (err) { toast(err.message, 'error'); }
   });
 }
 
-async function pageLists(pid) {
-  const people = (await backend.list('participants')).filter((p) => p.firstName).sort((a, b) => a.firstName.localeCompare(b.firstName));
-  if (pid) {
-    const p = people.find((x) => x.id === pid);
-    if (!p) throw new Error('Participant introuvable');
-    const wishes = sortWishes(await backend.list(`participants/${pid}/wishes`));
-    view().innerHTML = shell(`
-      <a href="#/listes" class="back">‹ Toutes les listes</a>
-      <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien ajouté.</p>`}</div>`, { title: `La liste de ${esc(p.firstName)}` });
+async function pageTheirList() {
+  const r = cachedReveal(state.me.pid);
+  if (!r) {
+    const draw = await drawStatus();
+    view().innerHTML = shell(`<div class="card center"><h2>🔒 Liste secrète</h2>
+      <p>${draw && state.config.game.act2 ? 'Ouvre d’abord ton dossier de tirage avec ton code secret : tu pourras ensuite voir la liste de la personne que tu dois gâter.' : 'Tu découvriras ici la liste d’envies de la personne que tu dois gâter, une fois le tirage révélé (Acte II).'}</p>
+      ${draw && state.config.game.act2 ? '<a class="btn primary" href="#/tirage">Ouvrir mon tirage</a>' : ''}</div>`, { title: 'Sa liste' });
     return;
   }
-  const counts = await Promise.all(people.map((p) => backend.list(`participants/${p.id}/wishes`).then((w) => w.length).catch(() => 0)));
+  const to = await backend.get(`participants/${r.to}`);
+  const wishes = r.lid ? sortWishes(await backend.list(`wishlists/${r.lid}/wishes`)) : [];
   view().innerHTML = shell(`
-    <p class="lead">Toutes les listes sont visibles par tous : personne ne peut deviner qui offre à qui.</p>
-    <div class="people">${people.map((p, i) => `
-      <a class="person card" href="#/listes/${esc(p.id)}">
-        <span class="avatar">${esc((p.firstName || '?')[0])}</span>
-        <span><b>${esc(fullName(p))}</b><small>${counts[i]} envie${counts[i] > 1 ? 's' : ''}${p.uid ? '' : ' · pas encore inscrit'}</small></span>
-      </a>`).join('')}</div>`, { title: 'Les listes' });
+    <p class="lead">Tu es le Secret Santa de <b>${esc(to ? fullName(to) : '???')}</b>. Budget : ${esc(state.config.event.budget)} €.</p>
+    <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(to?.firstName || 'Cette personne')} n’a encore rien ajouté. Repasse plus tard !</p>`}</div>`, { title: 'Sa liste d’envies' });
+}
+
+async function pageDossier() {
+  const story = await loadStory();
+  const rewards = localRewards(state.me.pid);
+  const entries = story.steps.map((s) => ({ id: s.id, r: rewards[s.id] }));
+  view().innerHTML = shell(`
+    <article class="card doc"><p class="eyebrow">Déclassifié</p><h3>${esc(PROLOGUE.title)}</h3><p>${PROLOGUE.text}</p></article>
+    ${entries.map(({ r }, i) => r ? `<article class="card doc"><p class="eyebrow">Déclassifié</p><h3>${esc(r.title || `Dossier ${String(i + 1).padStart(2, '0')}`)}</h3><p>${r.text}</p>${r.legend ? legendTable(new Map(r.legend)) : ''}</article>`
+      : `<article class="card doc classified"><p class="eyebrow">Classifié</p><h3>Dossier ${String(i + 1).padStart(2, '0')}</h3><p class="redacted">████ ███████ ██ ████████ ███ ██████ ████ ██████████ ██ ███</p></article>`).join('')}
+    ${state.me.participant.progress?.finale ? `<article class="card doc"><p class="eyebrow">Épilogue</p><p>${EPILOGUE}</p></article>` : ''}`, { title: 'Le Dossier Hawkins' });
 }
 
 // ---------- Énigmes ----------
@@ -345,7 +364,7 @@ function legendTable(map, highlight = null) {
   return `<div class="legend">${rows.map(([pos, sym]) => `<div class="legend-item ${highlight === sym ? 'hl' : ''}"><span class="glyph">${esc(SYMBOLS[sym]?.glyph || '?')}</span><span>${esc(SYMBOLS[sym]?.name || sym)}</span><b>${pos}</b></div>`).join('')}</div>`;
 }
 function rewardHtml(r) {
-  return `<div class="reward card glow"><p>${r.text}</p>${r.legend ? `<h4>Page de légende</h4>${legendTable(new Map(r.legend))}` : ''}</div>`;
+  return `<div class="reward card glow">${r.title ? `<p class="eyebrow">${esc(r.title)}</p>` : ''}<p>${r.text}</p>${r.legend ? `<h4>Page de légende</h4>${legendTable(new Map(r.legend))}` : ''}</div>`;
 }
 
 async function pageRiddles() {
@@ -413,12 +432,14 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
     try {
       const reward = await solveStep(state.me, step, e.target.a.value, salt);
       if (!reward) {
+        sfx('error');
         e.target.classList.add('shake'); setTimeout(() => e.target.classList.remove('shake'), 500);
         toast('Ce n’est pas ça... les lumières restent éteintes.', 'error');
         btn.disabled = false;
         return;
       }
       toast('Bonne réponse !', 'ok');
+      sfx('success');
       if (step.id === 'act2') { if (location.hash === '#/tirage') render(); else location.hash = '#/tirage'; return; }
       await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? '#/liste' : null });
       bindCommon();
@@ -460,8 +481,8 @@ async function pageDraw() {
     e.preventDefault();
     const btn = e.target.querySelector('button');
     btn.disabled = true; btn.textContent = 'Ouverture du portail...';
-    try { showReveal(await revealMine(state.me.pid, e.target.pin.value), true); bindCommon(); }
-    catch (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Révéler'; }
+    try { const r = await revealMine(state.me.pid, e.target.pin.value); sfx('reveal'); await showReveal(r, true); bindCommon(); }
+    catch (err) { sfx('error'); toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Révéler'; }
   });
 }
 async function showReveal(r, animate = false) {
@@ -470,7 +491,7 @@ async function showReveal(r, animate = false) {
     <section class="reveal ${animate ? 'animate' : ''}">
       <p class="eyebrow">Tu es le Secret Santa de...</p>
       <h1 class="title big name">${esc(to ? fullName(to) : '???')}</h1>
-      <a class="btn primary" href="#/listes/${esc(r.to)}">Voir sa liste d’envies</a>
+      <a class="btn primary" href="#/sa-liste">Voir sa liste d’envies</a>
       ${fragmentHtml(r)}
       <p class="muted small center">Cette page se referme quand tu te déconnectes. Tu pourras la rouvrir avec ton code.</p>
     </section>`, { title: '' });
@@ -514,10 +535,11 @@ async function pageParty() {
     if (!word) return toast('Touche les lettres de la guirlande pour écrire le mot.', 'error');
     try {
       const res = await tryFinal(word);
-      if (!res) { toast('Rien ne se passe... ce n’est pas le bon mot.', 'error'); wall.clear(); return; }
+      if (!res) { sfx('error'); toast('Rien ne se passe... ce n’est pas le bon mot.', 'error'); wall.clear(); return; }
       const p = await backend.get(`participants/${state.me.pid}`);
       if (!(p.progress || {}).finale) await backend.update(`participants/${state.me.pid}`, { progress: { ...(p.progress || {}), finale: new Date().toISOString() } });
       await wall.spell(res.word, { on: 500, off: 150 });
+      sfx('reveal');
       finale(res);
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -529,7 +551,7 @@ function finale(res) {
     <section class="finale center">
       <p class="eyebrow">Le portail se referme...</p>
       <h1 class="title big flicker-text">${esc(res.word)}</h1>
-      <p class="lead">Bravo ! Vous avez sauvé Noël à Hawkins.</p>
+      <div class="card doc"><p>${EPILOGUE}</p></div>
       <div class="card pairs"><h3>Qui était le Secret Santa de qui ?</h3><div id="pair"></div>
       <button class="btn primary big" id="next">Révéler le premier</button></div>
       ${msg ? `<div class="card glow"><p>${esc(msg).replace(/\n/g, '<br>')}</p></div>` : ''}
@@ -557,9 +579,9 @@ async function pageRules() {
       <h3>Le principe</h3>
       <p>Chacun offre un cadeau à une seule personne, tirée au sort en secret. Budget : <b>${esc(event.budget)} €</b>.</p>
       <h3>Le déroulé</h3>
-      <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies.</p>
+      <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies. Seule la personne qui doit te gâter pourra la voir.</p>
       <p><b>Acte II · Le Tirage</b> : quand l’organisateur ouvre le portail, résous l’énigme des lumières pour découvrir qui tu dois gâter. Tu reçois aussi un <b>fragment</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
-      <p><b>Acte III · Les chapitres</b> : en décembre, des énigmes s’ouvrent. Chacune donne une page de la <b>légende</b>.</p>
+      <p><b>Acte III · Les chapitres</b> : en décembre, six chapitres s’ouvrent les uns après les autres. Chacun fait avancer l’histoire (à relire dans le Dossier Hawkins) et donne une page de la <b>légende</b>.</p>
       <p><b>Acte IV · La Soirée</b> : tous les cadeaux réunis, la légende permet de remettre les lettres dans l’ordre. Le mot tapé sur la guirlande déclenche la grande révélation.</p>
       <h3>Anti-triche</h3>
       <p>Le tirage est chiffré pour chaque joueur avec son propre code : même l’organisateur ne peut pas le lire. Les réponses des énigmes ne sont stockées nulle part en clair.</p>
@@ -569,6 +591,7 @@ async function pageRules() {
 // ---------- Démarrage ----------
 async function boot() {
   startSnow();
+  initSound();
   loading();
   try {
     await initBackend();

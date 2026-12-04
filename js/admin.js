@@ -18,7 +18,7 @@ export async function pageAdmin(tab = 'apercu') {
   if (!state.isAdmin) return adminGate();
   const body = await ({ apercu, evenement, participants, tirage, jeu, compte }[tab] || apercu)();
   view().innerHTML = shell(`
-    <nav class="admin-tabs">${TABS.map(([id, l]) => `<a href="#/admin/${id}" class="${id === tab ? 'active' : ''}">${l}</a>`).join('')}</nav>
+    <nav class="admin-tabs">${TABS.map(([id, l]) => `<a href="#/admin/${id}" class="${id === tab ? 'active' : ''}">${l}</a>`).join('')}<a href="${DEMO ? '#/test' : '?demo=1#/test'}" class="test-tab">🧪 Mode test</a></nav>
     ${body}`, { title: 'Tableau de bord', nav: false });
   bind[tab]?.();
   $('#logout')?.addEventListener('click', logout);
@@ -95,6 +95,7 @@ async function apercu() {
     </div>
     <h3 class="section">Prochaines étapes</h3>
     <div class="card checklist">${steps.map(([ok, label, tab]) => `<a href="#/admin/${tab}" class="${ok ? 'ok' : ''}"><span>${ok ? '✓' : '○'}</span>${esc(label)}</a>`).join('')}</div>
+    <a class="card test-card" href="${DEMO ? '#/test' : '?demo=1#/test'}"><b>🧪 Mode test</b><span>Génère une fausse partie complète (faux joueurs, tirage, mini-jeux, soirée) pour tout vérifier avant l’événement, sans toucher à la vraie partie.</span></a>
     <div class="card info"><p>🛡️ <b>Anti-triche</b> : ce tableau ne montre jamais le tirage ni les réponses. Pour jouer, ouvre ton propre lien d’invitation sur ton téléphone.</p></div>`;
 }
 

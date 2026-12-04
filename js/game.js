@@ -50,6 +50,14 @@ export function fullLegend() {
   return new Map(LEGEND.map((s, i) => [i + 1, s]));
 }
 
+// Chaque joueur reçoit sa variante de l'énigme (toujours la même pour lui).
+export function pickVariant(step, pid) {
+  if (!step.variants?.length) return {};
+  let h = 2166136261;
+  for (const c of `${pid}:${step.id}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return step.variants[h % step.variants.length];
+}
+
 // Vérifie une réponse. Renvoie la récompense déchiffrée, ou null.
 export async function tryAnswer(step, answer, salt) {
   const norm = normalize(answer);

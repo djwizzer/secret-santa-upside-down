@@ -95,7 +95,7 @@ export async function pageTest() {
   const fragments = [];
   view().innerHTML = shell(`
     <div class="card info">
-      <p><b>🧪 Mode test.</b> Tout se passe dans ce navigateur, sans toucher à la vraie partie. Les énigmes sont remplacées (réponse : <b>DEMO</b>), mais <b>l’histoire est la vraie</b> : si tu veux la découvrir en jouant, n’y lis pas les dossiers.</p>
+      <p><b>🧪 Mode test.</b> Tout se passe dans ce navigateur, sans toucher à la vraie partie. Les mini-jeux sont les vrais, avec un contenu de démonstration (réponse : <b>DEMO</b>, cadenas : <b>123</b>), mais <b>l’histoire est la vraie</b> : si tu veux la découvrir en jouant, n’y lis pas les dossiers.</p>
       <p class="small">Code secret de tous les faux joueurs : <b>${TEST_PIN}</b></p>
     </div>
     <form id="gen" class="card stack">

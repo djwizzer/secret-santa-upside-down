@@ -1,13 +1,26 @@
-// Histoire du MODE TEST : le vrai lore (récompenses), mais énigmes remplacées (réponse « DEMO »).
-// Généré depuis la vraie source (non publiée) : node tools/build-story.mjs tools/story-demo-source.mjs js/story-demo.js
+// Histoire du MODE TEST : vrai lore et vrais mini-jeux, mais avec des contenus de démonstration.
+// Réponses : DEMO partout, sauf le cadenas (123).
 import { STORY_SOURCE as REAL } from './story-source.mjs';
+const demoGame = (g) => {
+  if (!g) return undefined;
+  if (g.type === 'lock') return { type: 'lock', code: '123' };
+  if (g.type === 'wheel') return { type: 'wheel', word: 'DEMO', shift: 4 };
+  if (g.type === 'simon') return { type: 'simon', word: 'DEMO', rounds: 3 };
+  return { ...g, word: 'DEMO' };
+};
 export const STORY_SOURCE = {
-  steps: REAL.steps.map((s) => ({
-    ...s,
-    intro: 'Mode test : l’introduction et l’énigme de ce passage restent secrètes pour la vraie partie.',
-    question: s.lights ? 'Lis les lettres qui s’allument sur la guirlande (en mode test : <b>DEMO</b>).' : 'Énigme cachée en mode test. Réponds <b>DEMO</b>.',
-    hint: 'En mode test, la réponse est toujours DEMO.',
-    answers: ['DEMO'],
-    ...(s.lights ? { lights: 'DEMO' } : {}),
-  })),
+  steps: REAL.steps.map((s) => {
+    const v = s.variants[0];
+    const game = demoGame(v.game);
+    return {
+      ...s,
+      intro: 'Mode test : le vrai texte de ce passage reste secret. Le mini-jeu est le vrai, avec un contenu de démonstration.',
+      variants: [{
+        question: game ? v.question : 'Énigme cachée en mode test. Réponds <b>DEMO</b>.',
+        hint: game?.type === 'lock' ? 'En mode test, le code est 123.' : 'En mode test, la réponse est toujours DEMO.',
+        answers: [game?.type === 'lock' ? '123' : 'DEMO'],
+        ...(game ? { game } : {}),
+      }],
+    };
+  }),
 };

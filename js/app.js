@@ -7,13 +7,14 @@ import {
 } from './ui.js';
 import {
   loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
-  drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer,
+  drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer, pickVariant,
 } from './game.js';
 import { unhide } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
 import { PROLOGUE, EPILOGUE } from './lore.js';
 import { CHAPTERS } from './game.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
+import { mountGame } from './games.js';
 
 export const state = { user: null, isAdmin: false, me: null, config: null };
 const view = () => $('#view');
@@ -392,14 +393,17 @@ async function pageRiddles() {
 
 async function pageRiddle(id, { onSolvedHref } = {}) {
   const story = await loadStory();
-  let step = story.steps.find((s) => s.id === id);
+  let base = story.steps.find((s) => s.id === id);
   let salt = story.salt;
-  if (!step && id?.startsWith('b_')) {
+  if (!base && id?.startsWith('b_')) {
     const b = await backend.get(`bonus/${id}`);
-    if (b?.open) { step = { ...b, id, kind: 'bonus', intro: '', hint: '' }; salt = b.salt; }
+    if (b?.open) { base = { ...b, id, kind: 'bonus', intro: '', hint: '' }; salt = b.salt; }
   }
-  if (!step) throw new Error('Énigme introuvable.');
-  if (step.kind !== 'bonus' && !state.config.game[step.id]) throw new Error('Ce passage n’est pas encore ouvert.');
+  if (!base) throw new Error('Énigme introuvable.');
+  if (base.kind !== 'bonus' && !state.config.game[base.id]) throw new Error('Ce passage n’est pas encore ouvert.');
+  const step = { ...base, ...pickVariant(base, state.me.pid) };
+  const cfg = step.game ? JSON.parse(unhide(step.game)) : null;
+  const noForm = cfg?.type === 'lock';
   const solvedReward = localRewards(state.me.pid)[step.id];
   view().innerHTML = shell(`
     <a href="${step.kind === 'chapter' || step.kind === 'bonus' ? '#/enigmes' : '#/'}" class="back">‹ Retour</a>
@@ -407,44 +411,46 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
       <p class="eyebrow">${step.kind === 'chapter' ? 'Acte III' : step.kind === 'bonus' ? 'Énigme bonus' : `Acte ${step.act === 1 ? 'I' : 'II'}`}</p>
       <h2>${esc(step.title)}</h2>
       ${step.intro ? `<p class="intro">${step.intro}</p>` : ''}
-      ${step.lights ? '<div id="wall"></div><div class="row center"><button class="btn" id="replay">▶ Regarder la guirlande</button></div>' : ''}
       <div class="question">${step.kind === 'bonus' ? esc(step.question).replace(/\n/g, '<br>') : step.question}</div>
+      ${cfg && !solvedReward ? '<div id="game" class="game"></div>' : ''}
       <div id="answer-zone">
         ${solvedReward ? rewardHtml(solvedReward) : `
-        <form id="ans" class="row">
+        ${noForm ? '' : `<form id="ans" class="row">
           <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
           <button class="btn primary">Valider</button>
-        </form>
+        </form>`}
         ${step.hint ? '<button class="linklike" id="hint">Besoin d’un indice ?</button><p id="hint-text" class="muted" hidden></p>' : ''}`}
       </div>
       ${solvedReward && onSolvedHref ? `<a class="btn primary big" href="${onSolvedHref}">Continuer</a>` : ''}
     </section>`, { nav: true });
-  if (step.lights) {
-    const wall = lightsWall($('#wall'));
-    const word = unhide(step.lights);
-    $('#replay').addEventListener('click', () => wall.spell(word));
-    setTimeout(() => wall.spell(word), 800);
-  }
   $('#hint')?.addEventListener('click', (e) => { e.target.hidden = true; const t = $('#hint-text'); t.hidden = false; t.textContent = step.hint; });
+  let busy = false;
+  const submit = async (answer, formEl) => {
+    if (busy) return false;
+    busy = true;
+    try {
+      const reward = await solveStep(state.me, step, answer, salt);
+      if (!reward) {
+        sfx('error');
+        if (formEl) { formEl.classList.add('shake'); setTimeout(() => formEl.classList.remove('shake'), 500); }
+        toast(noForm ? 'Le cadenas ne bouge pas...' : 'Ce n’est pas ça... les lumières restent éteintes.', 'error');
+        return false;
+      }
+      toast('Bonne réponse !', 'ok');
+      sfx('success');
+      if (step.id === 'act2') { if (location.hash === '#/tirage') render(); else location.hash = '#/tirage'; return true; }
+      await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? '#/liste' : null });
+      bindCommon();
+      return true;
+    } catch (err) { toast(err.message, 'error'); return false; } finally { busy = false; }
+  };
+  if (cfg && $('#game')) mountGame($('#game'), cfg, { submit });
   $('#ans')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button');
     btn.disabled = true;
-    try {
-      const reward = await solveStep(state.me, step, e.target.a.value, salt);
-      if (!reward) {
-        sfx('error');
-        e.target.classList.add('shake'); setTimeout(() => e.target.classList.remove('shake'), 500);
-        toast('Ce n’est pas ça... les lumières restent éteintes.', 'error');
-        btn.disabled = false;
-        return;
-      }
-      toast('Bonne réponse !', 'ok');
-      sfx('success');
-      if (step.id === 'act2') { if (location.hash === '#/tirage') render(); else location.hash = '#/tirage'; return; }
-      await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? '#/liste' : null });
-      bindCommon();
-    } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
+    await submit(e.target.a.value, e.target);
+    if (btn.isConnected) btn.disabled = false;
   });
 }
 

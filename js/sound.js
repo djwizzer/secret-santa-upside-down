@@ -171,3 +171,13 @@ export function initSound() {
     if (e.target.closest('.btn, .act, .tabbar a, .admin-tabs a, .toggle, .person')) sfx('click');
   }, true);
 }
+
+// ---------- Sons des mini-jeux (toujours actifs : ils font partie de l'énigme) ----------
+export function beep(freq, dur, type = 'sine', vol = 0.18) {
+  try { tone({ freq, type, dur, vol, attack: 0.01 }); } catch { /* rien */ }
+}
+const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477], '*': [941, 1209], 0: [941, 1336], '#': [941, 1477] };
+export function dtmf(key, dur = 0.16) {
+  const f = DTMF[key]; if (!f) return;
+  f.forEach((x) => beep(x, dur, 'sine', 0.1));
+}

@@ -454,3 +454,20 @@ details.legend-help { margin-bottom: 10px; }
 .gains li { margin: 6px 0; }
 .note-clue { margin-top: 10px; border-color: var(--gold); }
 .brand-title.long { font-size: .85rem; letter-spacing: .02em; line-height: 1.15; }
+
+/* Tchat (talkie-walkie) */
+.chat-chip { position: relative; text-decoration: none; }
+.chat-chip .badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: .7rem; line-height: 18px; text-align: center; box-shadow: 0 0 8px rgba(255, 43, 43, .8); }
+.chat { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.chat-list { height: calc(100vh - 330px); min-height: 280px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.msg { max-width: 82%; align-self: flex-start; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; padding: 7px 11px; }
+.msg.mine { align-self: flex-end; background: rgba(255, 43, 43, .16); border-color: rgba(255, 43, 43, .4); border-radius: 14px 14px 4px 14px; }
+.msg .who { display: block; font-size: .75rem; color: var(--gold); font-family: 'VT323', monospace; letter-spacing: .05em; font-size: .95rem; }
+.msg p { margin: 2px 0; white-space: pre-wrap; word-break: break-word; }
+.msg small { display: block; text-align: right; opacity: .55; font-size: .68rem; }
+.chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, .25); }
+.chat-form input { flex: 1; min-width: 0; }
+.chat-tabs { margin-bottom: 10px; }
+.chat-tabs a { position: relative; }
+.chat-tabs .badge { margin-left: 4px; display: inline-block; min-width: 16px; height: 16px; line-height: 16px; border-radius: 8px; background: var(--red); color: #fff; font-size: .65rem; padding: 0 4px; }
+.chat-tabs .badge[hidden] { display: none; }

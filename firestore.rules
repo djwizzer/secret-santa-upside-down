@@ -98,5 +98,28 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isAdmin();
     }
+    // Tchat de groupe : chaque joueur écrit en son nom, personne ne modifie, l'admin peut supprimer.
+    match /chat/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['pid', 'name', 'text', 'at'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && request.resource.data.at is string
+        && get(/databases/$(db)/documents/participants/$(request.resource.data.pid)).data.uid == request.auth.uid
+        && request.resource.data.name == get(/databases/$(db)/documents/participants/$(request.resource.data.pid)).data.firstName;
+      allow delete: if isAdmin();
+    }
+    // Messages anonymes Santa ⇄ protégé : le canal n'est connu que par son identifiant secret,
+    // livré chiffré aux deux personnes lors du tirage. Impossible de lister les canaux.
+    match /santa/{cid}/msgs/{id} {
+      allow read: if signedIn() && cid.size() >= 16;
+      allow create: if signedIn() && cid.size() >= 16
+        && request.resource.data.keys().hasOnly(['side', 'text', 'at'])
+        && request.resource.data.side in ['santa', 'kid']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && request.resource.data.at is string;
+    }
   }
 }

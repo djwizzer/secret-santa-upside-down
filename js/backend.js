@@ -61,6 +61,12 @@ async function firebaseImpl() {
       return s.docs.map((d) => ({ id: d.id, ...d.data() }));
     }),
     set: wrap((path, data, merge = false) => fb.setDoc(fb.doc(db, path), data, { merge })),
+    // Écoute en temps réel les n derniers documents d'une collection (triés par « at »).
+    watch: (path, n, cb, onErr) => fb.onSnapshot(
+      fb.query(fb.collection(db, path), fb.orderBy('at', 'desc'), fb.limit(n)),
+      (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })).reverse()),
+      (e) => onErr?.(friendlyError(e)),
+    ),
     update: wrap((path, data) => fb.updateDoc(fb.doc(db, path), data)),
     del: wrap((path) => fb.deleteDoc(fb.doc(db, path))),
     batch: wrap(async (ops) => {
@@ -131,6 +137,19 @@ function demoImpl() {
     del: async (path) => { const s = load(); applyOp(s, { type: 'delete', path }); save(s); },
     batch: async (ops) => { await delay(); const s = load(); ops.forEach((op) => applyOp(s, op)); save(s); },
     reset: () => localStorage.removeItem(KEY),
+    watch: (path, n, cb) => {
+      let last = '';
+      const tick = () => {
+        const s = load();
+        const docs = Object.keys(s.docs).filter((p) => isDirectChild(p, path)).map((p) => ({ id: p.split('/').pop(), ...clone(s.docs[p]) }))
+          .sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-n);
+        const sig = JSON.stringify(docs);
+        if (sig !== last) { last = sig; cb(docs); }
+      };
+      tick();
+      const t = setInterval(tick, 1500);
+      return () => clearInterval(t);
+    },
   };
 }
 

@@ -17,6 +17,7 @@ import { PROLOGUE, EPILOGUE } from './lore.js';
 import { CHAPTERS } from './game.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
+import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
 
 export const state = { user: null, isAdmin: false, me: null, config: null };
@@ -45,6 +46,7 @@ async function loadSession() {
 export async function logout() {
   await backend.signOut();
   clearCachedReveals();
+  stopChat();
   state.user = null; state.me = null; state.isAdmin = false;
   location.hash = '#/';
   await render();
@@ -64,7 +66,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     ${garland(18)}
     <header class="topbar">
       <a href="#/" class="brand"><span class="brand-small">Secret Santa</span><span class="brand-title ${(state.config?.event.name || 'Christmas in the Upside Down').length > 18 ? 'long' : ''}">${esc(state.config?.event.name || 'Christmas in the Upside Down')}</span></a>
-      <span class="row">${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
+      <span class="row">${state.me ? '<a class="chip chat-chip" href="#/tchat" aria-label="Tchat">📻<b id="chat-badge" class="badge" hidden></b></a>' : ''}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
@@ -88,6 +90,7 @@ const routes = {
   enigme: (id) => pageRiddle(id),
   soiree: pageParty,
   regles: pageRules,
+  tchat: pageChat,
   test: async () => (await import('./testmode.js')).pageTest(),
   admin: async (...args) => (await import('./admin.js')).pageAdmin(...args),
 };
@@ -121,7 +124,15 @@ export async function render() {
 }
 function bindCommon() {
   $('#logout')?.addEventListener('click', logout);
+  if (state.me) { startChat(state.me); updateChatBadge(); }
   bindSoundButton();
+}
+
+// ---------- Tchat ----------
+async function pageChat() {
+  if (!state.me) { location.hash = '#/'; return; }
+  view().innerHTML = shell(await chatPage(state.me), { title: '📻 Le talkie-walkie' });
+  bindChatPage();
 }
 
 // ---------- Accueil ----------
@@ -167,6 +178,7 @@ async function pageHome() {
       ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
     </section>
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Le Dossier Hawkins</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document(s) déclassifié(s)</small></span><span>›</span></a>
+    <a class="card dossier-link" href="#/tchat"><span class="glyph">📻</span><span><b>Le talkie-walkie</b><small>Tchat de groupe + messages anonymes avec ton Secret Santa</small></span><span>›</span></a>
     <h3 class="section">Ton aventure</h3>
     <div class="acts">
       ${acts.map((a) => `

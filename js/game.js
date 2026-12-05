@@ -172,11 +172,12 @@ export async function runDraw() {
   for (const [i, [giver, receiver]] of pairs.entries()) {
     const pos = positions[i];
     const frag = pos <= L ? { l: word[pos - 1], s: LEGEND[pos - 1] } : { l: '', s: 'joker' };
-    const ct = await rsaEncrypt(byId[giver].publicKey, JSON.stringify({ to: receiver, lid: invites[receiver]?.listId || '', ...frag }));
+    const cid = randomId(20); // canal secret de messages anonymes entre ce Santa et son protégé
+    const ct = await rsaEncrypt(byId[giver].publicKey, JSON.stringify({ to: receiver, lid: invites[receiver]?.listId || '', cid, ...frag }));
     ops.push({ type: 'set', path: `draw/${giver}`, data: { ct, at: new Date().toISOString() }, merge: true });
     // Indices pour le receveur : qui est SON Secret Santa ? (chiffrés pour lui seul)
     const gs = randomId(8);
-    const clues = await hybridEncrypt(byId[receiver].publicKey, JSON.stringify({ s: gs, h: await hashAnswer(giver, gs), clues: makeClues(byId[giver]) }));
+    const clues = await hybridEncrypt(byId[receiver].publicKey, JSON.stringify({ s: gs, h: await hashAnswer(giver, gs), cid, clues: makeClues(byId[giver]) }));
     ops.push({ type: 'set', path: `draw/${receiver}`, data: { clues }, merge: true });
   }
   const salt = randomId(16);

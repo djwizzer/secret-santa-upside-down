@@ -1,0 +1,144 @@
+// Le talkie-walkie : tchat de groupe + canaux anonymes Secret Santa ⇄ protégé, en temps réel.
+// Les canaux anonymes utilisent un identifiant secret (cid) tiré au sort avec le tirage et livré
+// chiffré aux deux personnes : ni le protégé ni l'organisateur ne savent qui est le Santa.
+import { backend, DEMO, newId } from './backend.js';
+import { $, esc, toast } from './ui.js';
+import { sfx } from './sound.js';
+import { cachedReveal, cachedClues } from './game.js';
+
+const MAX = 80;
+const SEEN = DEMO ? 'hk-chat-seen-demo' : 'hk-chat-seen';
+let me = null;
+const channels = {}; // key -> { path, side, unsub, msgs }
+
+const pid = () => me?.pid;
+const seenKey = (k) => `${SEEN}-${pid()}-${k}`;
+const isMine = (k, m) => (k === 'group' ? m.pid === pid() : m.side === channels[k]?.side);
+const currentKey = () => {
+  if ((location.hash || '').split('?')[0] !== '#/tchat') return null;
+  return new URLSearchParams((location.hash.split('?')[1] || '')).get('c') || 'group';
+};
+
+function unread(k) {
+  const c = channels[k];
+  if (!c) return 0;
+  const seen = localStorage.getItem(seenKey(k)) || '';
+  return c.msgs.filter((m) => !isMine(k, m) && m.at > seen).length;
+}
+function markSeen(k) {
+  const c = channels[k];
+  if (c?.msgs.length) localStorage.setItem(seenKey(k), c.msgs[c.msgs.length - 1].at);
+}
+export function updateChatBadge() {
+  const total = Object.keys(channels).reduce((n, k) => n + unread(k), 0);
+  const b = $('#chat-badge');
+  if (b) { b.hidden = !total; b.textContent = total > 9 ? '9+' : String(total); }
+  for (const k of Object.keys(channels)) {
+    const t = document.querySelector(`[data-tab-badge="${k}"]`);
+    if (t) { const n = unread(k); t.hidden = !n; t.textContent = String(n); }
+  }
+}
+
+function open(k, path, side) {
+  if (channels[k]?.path === path) return;
+  channels[k]?.unsub?.();
+  const c = { path, side, msgs: [], unsub: null };
+  channels[k] = c;
+  let first = true;
+  c.unsub = backend.watch(path, MAX, (list) => {
+    const before = c.msgs.length ? c.msgs[c.msgs.length - 1].at : '';
+    c.msgs = list;
+    const fresh = !first && list.some((m) => m.at > before && !isMine(k, m));
+    first = false;
+    if (currentKey() === k) { drawMessages(); markSeen(k); if (fresh) sfx('walkie'); } else if (fresh) sfx('click');
+    updateChatBadge();
+  }, (err) => console.warn('tchat', k, err.message));
+}
+
+// Ouvre les canaux disponibles. Appelé à chaque page : les canaux anonymes
+// apparaissent dès que les indices (protégé) ou le tirage (Santa) ont été déchiffrés.
+export function startChat(player) {
+  if (me && me.pid !== player.pid) stopChat();
+  me = player;
+  open('group', 'chat', null);
+  const secret = cachedClues(player.pid);
+  if (secret?.cid) open('santa', `santa/${secret.cid}/msgs`, 'kid');
+  const r = cachedReveal(player.pid);
+  if (r?.cid) open('protege', `santa/${r.cid}/msgs`, 'santa');
+}
+export function stopChat() {
+  for (const k of Object.keys(channels)) { channels[k].unsub?.(); delete channels[k]; }
+  me = null;
+}
+
+function time(iso) {
+  const d = new Date(iso);
+  const hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return new Date().toDateString() === d.toDateString() ? hm : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${hm}`;
+}
+let otherLabel = '';
+function drawMessages() {
+  const k = currentKey();
+  const box = $('#chat-list');
+  const c = channels[k];
+  if (!box || !c) return;
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.innerHTML = c.msgs.length ? c.msgs.map((m) => {
+    const mine = isMine(k, m);
+    const who = k === 'group' ? m.name : otherLabel;
+    return `<div class="msg ${mine ? 'mine' : ''}">${mine ? '' : `<b class="who">${esc(who)}</b>`}<p>${esc(m.text)}</p><small>${esc(time(m.at))}</small></div>`;
+  }).join('') : `<p class="muted center">${k === 'group' ? 'Silence radio... Lance la conversation !' : k === 'santa' ? 'Pose une question à ton Secret Santa : ta taille, tes goûts, une envie précise...' : 'Écris à ton protégé : il ne saura pas que c’est toi.'}</p>`;
+  if (atBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = '1'; }
+}
+
+const TABS = [['group', '📻 Groupe'], ['santa', '🎅 Mon Santa'], ['protege', '🎁 Mon protégé']];
+export async function chatPage(player) {
+  startChat(player);
+  const k = currentKey() || 'group';
+  let intro = '';
+  let locked = '';
+  if (k === 'group') {
+    intro = 'Le canal de tous les joueurs : entraide, indices, chambrage... <b>Ne dévoile pas ton tirage !</b>';
+  } else if (k === 'santa') {
+    otherLabel = '🎅 Ton Secret Santa';
+    intro = 'Discussion <b>anonyme</b> avec la personne qui t’a tirée au sort. Tu ne sais pas qui c’est, et l’organisateur non plus.';
+    if (!channels.santa) locked = 'Pour ouvrir ce canal, décode tes indices sur ton Secret Santa au QG (avec ton code secret). Il faut que le tirage ait eu lieu.';
+  } else {
+    intro = 'Discussion avec la personne que tu gâtes. <b>Elle ne sait pas que c’est toi</b> : tes messages arrivent signés « Ton Secret Santa ».';
+    if (!channels.protege) locked = 'Ce canal s’ouvre quand tu as découvert ton tirage (après la révélation).';
+    else {
+      const r = cachedReveal(player.pid);
+      const to = await backend.get(`participants/${r.to}`).catch(() => null);
+      otherLabel = to?.firstName || 'Ton protégé';
+      intro = `Discussion avec <b>${esc(otherLabel)}</b>, la personne que tu gâtes. Elle ne sait pas que c’est toi : tes messages arrivent signés « Ton Secret Santa ».`;
+    }
+  }
+  return `
+    <div class="seg chat-tabs">${TABS.map(([id, l]) => `<a href="#/tchat?c=${id}" class="${id === k ? 'active' : ''}">${l}<b class="badge" data-tab-badge="${id}" hidden></b></a>`).join('')}</div>
+    <p class="lead small">${intro}</p>
+    ${locked ? `<div class="card center"><p>🔒 ${locked}</p><a class="btn" href="${k === 'santa' ? '#/' : '#/tirage'}">${k === 'santa' ? 'Aller au QG' : 'Mon tirage'}</a></div>` : `
+    <div class="card chat">
+      <div id="chat-list" class="chat-list"></div>
+      <form id="chat-form" class="chat-form">
+        <input name="t" maxlength="500" autocomplete="off" placeholder="Ton message..." required>
+        <button class="btn primary" aria-label="Envoyer">📻</button>
+      </form>
+    </div>`}`;
+}
+export function bindChatPage() {
+  const k = currentKey() || 'group';
+  drawMessages();
+  markSeen(k);
+  updateChatBadge();
+  $('#chat-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = e.target.t;
+    const text = input.value.trim().slice(0, 500);
+    const c = channels[k];
+    if (!text || !me || !c) return;
+    input.value = '';
+    const at = new Date().toISOString();
+    const data = k === 'group' ? { pid: me.pid, name: me.participant.firstName, text, at } : { side: c.side, text, at };
+    try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); } catch (err) { input.value = text; toast(err.message, 'error'); }
+  });
+}

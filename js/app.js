@@ -330,7 +330,7 @@ async function pageLanding() {
   $('#login').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button');
-    btn.disabled = true; btn.textContent = 'Connexion au monde à l’envers...';
+    btn.disabled = true; btn.textContent = 'Connexion à l’Upside Down...';
     try {
       const id = normalize(e.target.who.value);
       const entry = id ? await backend.get(`logins/${id}`) : null;
@@ -390,7 +390,7 @@ async function pageJoin() {
     const pin = e.target.pin.value;
     if (firstTime && pin !== e.target.pin2.value) return toast('Les deux codes ne correspondent pas.', 'error');
     if (pin.length < 6) return toast('6 caractères minimum.', 'error');
-    btn.disabled = true; btn.textContent = 'Connexion au monde à l’envers...';
+    btn.disabled = true; btn.textContent = 'Connexion à l’Upside Down...';
     try {
       if (state.user) await backend.signOut();
       if (firstTime) {

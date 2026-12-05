@@ -416,7 +416,7 @@ const bind = {
   tirage() {
     $('#go')?.addEventListener('click', async (e) => {
       if (!await modal({ title: 'Lancer le tirage ?', body: '<p>Le résultat sera chiffré immédiatement. <b>Rien ne s’affichera</b>, même pour toi. Les inscriptions seront figées (plus de suppression ni de réinitialisation).</p>', confirm: 'Lancer' })) return;
-      e.target.disabled = true; e.target.textContent = 'Les dés roulent dans le monde à l’envers...';
+      e.target.disabled = true; e.target.textContent = 'Les dés roulent dans l’Upside Down...';
       try { const r = await runDraw(); toast(`Tirage effectué pour ${r.count} joueurs !`, 'ok'); render(); }
       catch (err) { toast(err.message, 'error'); e.target.disabled = false; e.target.textContent = '🎲 Lancer le tirage'; }
     });

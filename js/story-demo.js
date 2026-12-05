@@ -156,7 +156,7 @@ export const STORY = {
    "id": "ch4",
    "act": 3,
    "kind": "chapter",
-   "title": "Chapitre IV · Le Mur à l’envers",
+   "title": "Chapitre IV · Le Mur de l’Upside Down",
    "intro": "Mode test : le vrai texte de ce passage reste secret. Le mini-jeu est le vrai, avec un contenu de démonstration.",
    "variants": [
     {

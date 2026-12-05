@@ -206,7 +206,7 @@ async function slide(el, cfg) {
     if (!neighbors(empty).includes(i)) return;
     [tiles[empty], tiles[i]] = [tiles[i], tiles[empty]];
     beep(220 + Math.random() * 60, 0.05, 'square', 0.05);
-    if (solved()) { draw(true); sfx('success'); $('.slide-status', el).textContent = 'Le mur est reconstitué ! Mais... tout est à l’envers.'; $('#sl-flip', el).hidden = false; } else draw();
+    if (solved()) { draw(true); sfx('success'); $('.slide-status', el).textContent = 'Le mur est reconstitué ! Mais... tout est la tête en bas.'; $('#sl-flip', el).hidden = false; } else draw();
   });
   $('#sl-flip', el).addEventListener('click', () => board.classList.toggle('flipped'));
   $('#sl-shuffle', el).addEventListener('click', () => { shuffleTiles(); board.classList.remove('flipped'); $('#sl-flip', el).hidden = true; draw(); $('.slide-status', el).textContent = 'Remets les morceaux du mur dans l’ordre.'; });

@@ -38,7 +38,7 @@ export async function bootIntro(title) {
   box.className = 'boot';
   box.innerHTML = `
     <div class="boot-term"></div>
-    <div class="boot-title" hidden><span class="bt-line"></span><h1>${title}</h1><span class="bt-line"></span><p>Un Secret Santa venu de l’Envers</p></div>
+    <div class="boot-title" hidden><span class="bt-line"></span><h1>${title}</h1><span class="bt-line"></span><p>Un Secret Santa venu de l’Upside Down</p></div>
     <button class="btn primary big boot-go" hidden>▶ Entrer à Hawkins</button>
     <button class="linklike boot-skip">Passer</button>`;
   document.body.append(box);
@@ -50,7 +50,7 @@ export async function bootIntro(title) {
     'HAWKINS NATIONAL LABORATORY · TERMINAL 11',
     '> Connexion au réseau............ OK',
     '> Analyse des guirlandes......... ANORMAL',
-    '> Activité détectée dans l’Envers : KRAMPUS',
+    '> Activité détectée dans l’Upside Down : KRAMPUS',
     '> Protocole Guirlande............ ACTIVÉ',
   ];
   for (const line of lines) {

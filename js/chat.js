@@ -5,6 +5,8 @@ import { backend, DEMO, newId } from './backend.js';
 import { $, esc, toast } from './ui.js';
 import { sfx } from './sound.js';
 import { cachedReveal, cachedClues } from './game.js';
+import { avatarHtml } from './profile.js';
+let peopleById = {};
 
 const MAX = 80;
 const SEEN = DEMO ? 'hk-chat-seen-demo' : 'hk-chat-seen';
@@ -86,7 +88,8 @@ function drawMessages() {
   box.innerHTML = c.msgs.length ? c.msgs.map((m) => {
     const mine = isMine(k, m);
     const who = k === 'group' ? m.name : otherLabel;
-    return `<div class="msg ${mine ? 'mine' : ''}">${mine ? '' : `<b class="who">${esc(who)}</b>`}<p>${esc(m.text)}</p><small>${esc(time(m.at))}</small></div>`;
+    const av = k === 'group' && !mine ? `<span class="msg-av">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}</span>` : '';
+    return `<div class="msg-row ${mine ? 'mine' : ''}">${av}<div class="msg ${mine ? 'mine' : ''}">${mine ? '' : `<b class="who">${esc(who)}</b>`}<p>${esc(m.text)}</p><small>${esc(time(m.at))}</small></div></div>`;
   }).join('') : `<p class="muted center">${k === 'group' ? 'Silence radio... Lance la conversation !' : k === 'santa' ? 'Pose une question à ton Secret Santa : ta taille, tes goûts, une envie précise...' : 'Écris à ton protégé : il ne saura pas que c’est toi.'}</p>`;
   if (atBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = '1'; }
 }
@@ -94,6 +97,7 @@ function drawMessages() {
 const TABS = [['group', '📻 Groupe'], ['santa', '🎅 Mon Santa'], ['protege', '🎁 Mon protégé']];
 export async function chatPage(player, namesOpen = true) {
   startChat(player);
+  try { peopleById = Object.fromEntries((await backend.list('participants')).map((p) => [p.id, p])); } catch { /* sans avatars */ }
   const k = currentKey() || 'group';
   let intro = '';
   let locked = '';

@@ -2,6 +2,7 @@
 import { backend, DEMO, newId } from './backend.js';
 import { state, shell, render, logout, fullName } from './app.js';
 import { $, esc, toast, modal, copyText, formatDate } from './ui.js';
+import { avatarHtml } from './profile.js';
 import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, CLUE_CHAPTERS, NAME_CHAPTERS, revealState, nameState, scoreBoard, launchSurprise } from './game.js';
 import { randomId } from './crypto.js';
 import { MAX_WORD } from './words.js';
@@ -169,7 +170,7 @@ async function participants() {
       ${people.map((p) => `
         <div class="card prow" data-id="${esc(p.id)}">
           <div class="prow-head">
-            <span class="avatar">${esc(p.firstName[0] || '?')}</span>
+            ${avatarHtml(p, 40)}
             <div><b>${esc(fullName(p))}</b><small>${p.kid && p.parent ? `🧒 Géré par ${esc(name(p.parent))} · ${p.minis} idée(s) · ${Object.keys(p.progress || {}).length} énigme(s)${p.uid ? ' · a aussi son compte' : ''}` : p.uid ? `✓ Inscrit · ${p.wishes} envie${p.wishes > 1 ? 's' : ''} · ${p.minis} mini · ${Object.keys(p.progress || {}).length} énigme(s)` : '✉️ Invitation pas encore ouverte'}</small></div>
           </div>
           <div class="row wrap">
@@ -235,7 +236,7 @@ async function jeu() {
   const sb = scoreBoard(people, state.config);
   const items = [
     ['act1', 'Acte I · ' + story.steps.find((s) => s.id === 'act1').title, 'Énigme d’entrée. Ouvert par défaut.'],
-    ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, CLUE_CHAPTERS.includes(s.id) ? 'Page de légende + 2 indices sur la personne à gâter.' : 'Donne une page de légende.']),
+    ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, CLUE_CHAPTERS.includes(s.id) ? 'Page de légende + 2 caractères du matricule de son protégé.' : 'Donne une page de légende.']),
     ['act2', 'Forcer la révélation du tirage maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${rv.at ? `le ${formatDate(rv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les 3 premiers chapitres (${rv.finished}/${rv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
     ['names', 'Forcer la révélation des prénoms maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${nv.at ? `le ${formatDate(nv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les chapitres 4 à 6 (${nv.finished}/${nv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
     ['act4', 'Acte IV · La Soirée', 'À ouvrir le soir même, cadeaux réunis.'],

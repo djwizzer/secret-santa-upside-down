@@ -492,3 +492,25 @@ button.dossier-link { width: 100%; font: inherit; text-align: left; cursor: poin
 .signup-count .big-count { font-size: 1.15rem; }
 .signup-count .bar { height: 8px; background: rgba(255,255,255,.08); border-radius: 6px; overflow: hidden; margin: 10px 0; }
 .signup-count .bar i { display: block; height: 100%; background: linear-gradient(90deg, #3bff7a, #ffd23b); }
+/* Avatars & profil */
+.av { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; flex: none; background: #2a2340; border: 2px solid rgba(255, 210, 59, .35); line-height: 1; vertical-align: middle; }
+.av img { width: 100%; height: 100%; object-fit: cover; }
+.av.letter { background: radial-gradient(circle at 30% 30%, #c4162e, #5a0a14); color: #fff; font-family: 'Special Elite', serif; }
+.msg-row { display: flex; align-items: flex-end; gap: 6px; max-width: 90%; align-self: flex-start; }
+.msg-row.mine { align-self: flex-end; }
+.msg-row .msg { max-width: 100%; }
+.av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.av-pick { aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; font-size: 2rem; cursor: pointer; transition: transform .15s; }
+.av-pick:hover { transform: scale(1.06); }
+.av-pick.on { border-color: var(--gold); box-shadow: 0 0 14px rgba(255, 210, 59, .6); }
+.profile-card #av-preview { margin-bottom: 6px; }
+.hero-top { display: flex; align-items: center; gap: 14px; }
+.hero-top .edit-profile { font-size: .8rem; }
+.facts-list { list-style: none; padding: 0; margin: 6px 0; }
+.facts-list li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.facts-list li b { text-align: right; }
+.board-row > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.matricule { display: flex; gap: 6px; justify-content: center; margin: 10px 0; }
+.matricule span { width: 38px; height: 46px; display: inline-flex; align-items: center; justify-content: center; font-family: 'VT323', monospace; font-size: 1.9rem; border: 2px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, .35); color: var(--gold); }
+.matricule span.empty { color: var(--muted); }
+.my-code { font-family: 'VT323', monospace; font-size: 1.7rem; letter-spacing: .25em; color: var(--gold); }

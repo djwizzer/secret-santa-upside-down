@@ -17,6 +17,7 @@ import { PROLOGUE, EPILOGUE } from './lore.js';
 import { CHAPTERS } from './game.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
+import { avatarHtml, profilePage, bindProfilePage, profileFacts } from './profile.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
 
@@ -112,6 +113,7 @@ const routes = {
   enigme: (id) => pageRiddle(id),
   soiree: pageParty,
   regles: pageRules,
+  profil: pageProfile,
   tchat: pageChat,
   test: async () => (await import('./testmode.js')).pageTest(),
   admin: async (...args) => (await import('./admin.js')).pageAdmin(...args),
@@ -129,7 +131,7 @@ export async function render() {
   const fn = routes[name] || pageHome;
   try {
     state.config = await loadConfig();
-    const needsPlayer = ['liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    const needsPlayer = ['profil', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       if (token === rendering) { location.hash = '#/'; }
       return;
@@ -150,6 +152,12 @@ function bindCommon() {
   document.querySelectorAll('.play-kid').forEach((b) => b.addEventListener('click', () => playAsKid(b.dataset.kid)));
   if (state.me) { startChat(state.me); updateChatBadge(); }
   bindSoundButton();
+}
+
+// ---------- Profil ----------
+async function pageProfile() {
+  view().innerHTML = shell(profilePage(state.me), { title: 'Mon profil' });
+  bindProfilePage(state.me, () => { render(); });
 }
 
 // ---------- Tchat ----------
@@ -201,7 +209,7 @@ async function pageHome() {
   ];
   const sb = scoreBoard(people, state.config);
   const myLines = sb.get(state.me.pid)?.lines || [];
-  const board = people.filter((x) => x.uid || (isKid(x) && x.parent)).map((x) => ({ name: x.firstName, pts: sb.get(x.id)?.pts || 0, me: x.id === state.me.pid, kid: isKid(x), guest: isGuest(x) }))
+  const board = people.filter((x) => x.uid || (isKid(x) && x.parent)).map((x) => ({ name: x.firstName, pts: sb.get(x.id)?.pts || 0, me: x.id === state.me.pid, kid: isKid(x), guest: isGuest(x), p: x }))
     .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
   // Les enfants ont leur propre ligne (🧒) : ils ne prennent pas de place sur le podium des adultes.
   let rank = 0;
@@ -210,7 +218,7 @@ async function pageHome() {
   view().innerHTML = shell(`
     <section class="hero card">
       <p class="eyebrow">Bienvenue à Hawkins</p>
-      <h2>Salut ${esc(p.firstName)} !</h2>
+      <div class="hero-top"><a href="#/profil">${avatarHtml(p, 56)}</a><div><h2>Salut ${esc(p.firstName)} !</h2><a class="edit-profile" href="#/profil">✏️ Mon profil (avatar, tailles, goûts)</a></div></div>
       <div class="facts">
         ${event.date ? `<div><b>📅</b> ${esc(formatDate(event.date))}</div>` : '<div><b>📅</b> Date à venir</div>'}
         ${event.place ? `<div><b>📍</b> ${esc(event.place)}</div>` : ''}
@@ -234,12 +242,12 @@ async function pageHome() {
         </a>`).join('')}
     </div>
     ${solo ? '' : revealCard(rv, draw)}
-    ${solo ? '' : santaCard(p, draw, nv)}
+    ${solo ? '' : santaCard(p, draw)}
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}
       ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner (top 3) :</b> ${esc(event.boardPrize)}</p>` : ''}
-      ${board.length ? board.map((b) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(b)} ${esc(b.name)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
+      ${board.length ? board.map((b) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(b)} ${avatarHtml(b.p, 26)} ${esc(b.name)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
       ${kid ? '' : POINTS_HELP}
       ${myLines.length ? `<details class="how"><summary>Le détail de mes points</summary><ul class="pts-lines">${myLines.map(([l, n]) => `<li><span>${esc(l)}</span><b class="${n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</b></li>`).join('')}</ul></details>` : ''}
     </div>`);
@@ -259,7 +267,7 @@ const POINTS_HELP = `<details class="how"><summary>Comment gagner des points ?</
   Avec un joker : +${POINTS.joker} seulement.<br>
   ⏰ Pas fini quand la révélation s’ouvre : <b>${POINTS.missed}</b> par chapitre manquant (et seulement +${POINTS.late} si tu le finis après).<br>
   🎲 Énigmes surprises : +${POINTS.bonusRank[0]} / +${POINTS.bonusRank[1]} / +${POINTS.bonusRank[2]} pour les 3 premiers, +${POINTS.bonus} ensuite.<br>
-  🎯 Deviner qui tu vas gâter : <b>+${POINTS.guess}</b> (un seul pari, verdict quand les prénoms se dévoilent). 🎄 Mot final à la fête : <b>+${POINTS.finale}</b>.</p>
+  🎯 Décoder le matricule de ton protégé : <b>+${POINTS.guess}</b>. 🎄 Mot final à la fête : <b>+${POINTS.finale}</b>.</p>
 </details>`;
 
 // ---------- À qui vas-tu offrir ? (indices des chapitres 1 à 3) ----------
@@ -278,48 +286,39 @@ function revealCard(rv, draw) {
     <div class="progress-mini"><b>${rv.finished} / ${rv.total}</b> joueurs prêts<div class="bar"><i style="width:${rv.total ? (rv.finished / rv.total) * 100 : 0}%"></i></div></div>
   </div>`;
 }
-function santaCard(p, draw, nv) {
+function santaCard(p, draw) {
   if (!draw) return '';
   const prog = p.progress || {};
   const secret = cachedClues(state.me.pid);
-  const head = '<h3 class="section">🎯 À qui vas-tu offrir ton cadeau ?</h3>';
-  const intro = `<p>Le tirage t’a désigné quelqu’un à gâter... mais qui ? Chacun des <b>3 premiers chapitres</b> te donne <b>${CLUES_PER_CHAPTER} indices</b> sur cette personne. (Ton propre Secret Santa, lui, reste secret jusqu’à la soirée !)</p>`;
+  const head = '<h3 class="section">🎯 Le matricule secret de ton protégé</h3>';
+  const intro = `<p>Chaque joueur a un <b>matricule secret</b> de 6 caractères. Les <b>chapitres 1 à 3</b> te donnent chacun ${CLUES_PER_CHAPTER} caractères du matricule de la personne que tu vas gâter, sous forme de mini-énigmes. Pas de prénom : impossible de deviner, il faut décoder !</p>
+    <p class="muted small">Ton propre Secret Santa, lui, reste secret jusqu’à la soirée.</p>`;
   if (!secret) return `${head}<div class="card santa">${intro}
     <form id="clues-pin" class="row"><input type="password" name="pin" placeholder="Ton code secret" required autocomplete="current-password"><button class="btn primary">Décoder</button></form>
     <p class="muted small">Tes indices sont chiffrés : seul ton code peut les lire.</p></div>`;
   const n = clueChaptersSolved(p) * CLUES_PER_CHAPTER;
   const clues = secret.clues.slice(0, n);
-  const done = prog.guess_ok || prog.guess_ko;
-  const people = (state.people || []).filter((x) => x.id !== state.me.pid && x.firstName && !outOfDraw(x));
-  const verdict = !!nv?.open;
   return `${head}<div class="card santa">
-    <p class="muted small">${CLUES_PER_CHAPTER} indices par chapitre, sur les chapitres 1 à 3 (${clues.length}/${secret.clues.length}).</p>
-    ${clues.length ? `<ol class="clues">${clues.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : '<p class="muted">Résous le chapitre 1 pour recevoir tes premiers indices.</p>'}
-    ${done ? (verdict
-      ? `<p class="${prog.guess_ok ? 'ok' : 'muted'}">${prog.guess_ok ? `✅ Bien vu ! Tu avais deviné qui tu gâtes (+${POINTS.guess} pts).` : '❌ Raté... ce n’était pas la bonne personne !'}</p>`
-      : `<p class="muted">🔒 Pari enregistré${guessName(prog.guess_who)}. Verdict quand les <b>prénoms se dévoilent</b> (après les chapitres 4 à 6).</p>`) : `
+    ${secret.me ? `<p>🪪 <b>Ton</b> matricule : <span class="my-code">${esc(secret.me)}</span><br><span class="muted small">Garde-le pour toi : le soir de la fête, il sera écrit sur ton cadeau !</span></p>` : ''}
+    <p class="muted small">Matricule de ton protégé : ${clues.length}/${secret.clues.length} caractères à décoder (${CLUES_PER_CHAPTER} par chapitre, chapitres 1 à 3).</p>
+    ${clues.length ? `<ol class="clues">${clues.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : '<p class="muted">Résous le chapitre 1 pour recevoir les 2 premiers caractères.</p>'}
+    ${prog.guess_ok ? `<p class="ok">✅ Matricule décodé (+${POINTS.guess} pts) ! Écris-le sur ton paquet, à la place du prénom.</p>` : `
     <form id="guess" class="row">
-      <select name="who" required><option value="">Je pense que je gâte...</option>${people.map((x) => `<option value="${esc(x.id)}">${esc(x.firstName)} ${esc(x.lastName || '')}</option>`).join('')}</select>
-      <button class="btn primary">Deviner</button>
+      <input name="code" placeholder="Matricule (6 caractères)" maxlength="12" autocomplete="off" autocapitalize="characters" required>
+      <button class="btn primary">Valider</button>
     </form>
-    <p class="muted small">Un seul pari ! Verdict quand les prénoms se dévoilent : bonne réponse = +${POINTS.guess} pts. Plus tu attends, plus tu as d’indices.</p>`}
+    <p class="muted small">Quand tu as les 6 caractères, valide-les : +${POINTS.guess} pts au tableau.</p>`}
   </div>`;
-}
-function guessName(pid) {
-  const x = pid && (state.people || []).find((q) => q.id === pid);
-  return x ? ` : <b>${esc(x.firstName)}</b>` : '';
 }
 function bindGuess() {
   $('#guess')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const who = e.target.who.value;
-    if (!who) return;
-    const name = e.target.who.selectedOptions[0].textContent.trim();
-    if (!await modal({ title: 'Dernier mot ?', body: `<p>Tu paries que tu vas gâter <b>${esc(name)}</b> ? Un seul pari : le verdict tombera quand les prénoms se dévoileront.</p>`, confirm: 'Je suis sûr·e' })) return;
+    const code = e.target.code.value;
     try {
-      const ok = await checkGuess(cachedClues(state.me.pid), who);
-      await recordGuess(state.me, ok, who);
-      sfx('walkie'); toast('Pari enregistré ! Verdict à la révélation des prénoms 🤫', 'ok');
+      const ok = await checkGuess(cachedClues(state.me.pid), code);
+      if (!ok) { sfx('error'); toast('Ce n’est pas le bon matricule... vérifie tes indices !', 'error'); return; }
+      await recordGuess(state.me, true);
+      sfx('success'); toast(`Matricule décodé ! +${POINTS.guess} points`, 'ok');
       render();
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -519,8 +518,9 @@ async function pageMinis() {
     ${people.length ? `<div class="card progress-mini"><b>${done} / ${people.length}</b> cadeaux trouvés<div class="bar"><i style="width:${(done / people.length) * 100}%"></i></div></div>` : ''}
     ${people.map((p, i) => `
       <details class="card mini-person ${bought.includes(p.id) ? 'bought' : ''}">
-        <summary><span class="avatar">${isKid(p) ? '🧒' : isGuest(p) ? '🎟️' : esc(p.firstName[0])}</span><span class="mp-name"><b>${esc(fullName(p))}</b><small>${isKid(p) ? 'Junior · ' : isGuest(p) ? 'Invité · ' : ''}${lists[i].length} idée${lists[i].length > 1 ? 's' : ''}</small></span>
+        <summary>${avatarHtml(p, 40)}<span class="mp-name"><b>${esc(fullName(p))}</b><small>${isKid(p) ? 'Junior · ' : isGuest(p) ? 'Invité · ' : ''}${lists[i].length} idée${lists[i].length > 1 ? 's' : ''}</small></span>
           <label class="check" onclick="event.stopPropagation()"><input type="checkbox" data-pid="${esc(p.id)}" ${bought.includes(p.id) ? 'checked' : ''}><span>Acheté</span></label></summary>
+        ${profileFacts(p)}
         <div class="wishes">${lists[i].map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien mis dans sa liste.</p>`}</div>
       </details>`).join('')}
     ${secret}
@@ -648,9 +648,11 @@ async function pageTheirList() {
   const nv = await namesInfo();
   const to = nv.open ? await backend.get(`participants/${r.to}`) : null;
   const wishes = r.lid ? sortWishes(await backend.list(`wishlists/${r.lid}/wishes`)) : [];
+  r.profile = to || await backend.get(`participants/${r.to}`).catch(() => null);
   view().innerHTML = shell(`
     ${nv.open ? `<p class="lead">Tu es le Secret Santa de <b>${esc(to ? fullName(to) : '???')}</b>. Budget : ${esc(state.config.event.budget)} €.</p>`
     : `<p class="lead">Tu gâtes une <b>personne mystère</b> 🕵️ Budget : ${esc(state.config.event.budget)} €.</p><p class="muted small">${namesWaitText(nv)} Une question ? <a href="#/tchat?c=protege">Écris-lui anonymement</a>.</p>`}
+    ${(() => { const f = profileFacts(r.profile); return f ? `<div class="card"><p class="eyebrow">Ses tailles et ses goûts</p>${f}</div>` : ''; })()}
     <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(to?.firstName || 'Cette personne')} n’a encore rien ajouté. Repasse plus tard, ou <a href="#/tchat?c=protege">demande-lui</a> !</p>`}</div>`, { title: 'Sa liste d’envies' });
 }
 
@@ -694,7 +696,7 @@ async function pageRiddles() {
       <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
       <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li></ul></div>` : `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
       <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
-      <li>🎯 Chapitres 1 à 3 : <b>${CLUES_PER_CHAPTER} indices</b> sur la personne <b>que tu vas gâter</b> (au QG), et ils ouvrent la <b>révélation du tirage</b></li>
+      <li>🎯 Chapitres 1 à 3 : <b>${CLUES_PER_CHAPTER} caractères</b> du matricule secret de la personne <b>que tu vas gâter</b> (au QG), et ils ouvrent la <b>révélation du tirage</b></li>
       <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li>
       <li>🔓 Chapitres 4 à 6 : ils dévoilent le <b>prénom</b> de la personne que tu gâtes</li></ul></div>`}
     <div class="acts">
@@ -744,7 +746,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
       <div class="question">${step.kind === 'bonus' ? esc(step.question).replace(/\n/g, '<br>') : step.question}</div>
       ${cfg && !solvedReward ? '<div id="game" class="game"></div>' : ''}
       <div id="answer-zone">
-        ${solvedReward ? rewardHtml(solvedReward) + (!solo && (gain || CLUE_CHAPTERS.includes(step.id)) ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? `🎯 <b>${CLUES_PER_CHAPTER} nouveaux indices</b> sur la personne que tu vas gâter. ` : ''}${NAME_CHAPTERS.includes(step.id) ? '🔓 Un pas de plus vers le <b>prénom</b> de ton protégé. ' : ''}${gain ? `🏆 <b>${gain[1] > 0 ? '+' : ''}${gain[1]} pts</b> · ${esc(gain[0])}` : ''} <a href="#/">Voir au QG ›</a></p>` : '') : `
+        ${solvedReward ? rewardHtml(solvedReward) + (!solo && (gain || CLUE_CHAPTERS.includes(step.id)) ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? `🎯 <b>${CLUES_PER_CHAPTER} nouveaux caractères</b> du matricule de ton protégé. ` : ''}${NAME_CHAPTERS.includes(step.id) ? '🔓 Un pas de plus vers le <b>prénom</b> de ton protégé. ' : ''}${gain ? `🏆 <b>${gain[1] > 0 ? '+' : ''}${gain[1]} pts</b> · ${esc(gain[0])}` : ''} <a href="#/">Voir au QG ›</a></p>` : '') : `
         ${noForm ? '' : `<form id="ans" class="row">
           <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
           <button class="btn primary">Valider</button>
@@ -817,6 +819,7 @@ function fragmentHtml(r) {
       <p class="eyebrow">Ton fragment secret</p>
       <div class="frag-big"><span class="glyph">${esc(sym.glyph)}</span>${r.l ? `<span class="letter">${esc(r.l)}</span>` : ''}</div>
       <p>Dessine ce <b>symbole (${esc(sym.name)})</b>${r.l ? ` et la <b>lettre ${esc(r.l)}</b>` : ''} bien visibles sur le papier cadeau.</p>
+      <p>Écris aussi le <b>matricule de ton protégé</b> (décodé au QG) sur le paquet, à la place de son prénom.</p>
       <p class="muted small">Ne le montre à personne avant la soirée : c’est une pièce du puzzle final.</p>
     </div>`;
 }
@@ -957,7 +960,7 @@ async function pageRules() {
       <h3>Le déroulé</h3>
       ${event.miniEnabled ? `<p><b>🍬 Les mini-cadeaux</b> : en plus, chacun remplit une mini-liste (${esc(event.miniBudget)} € max par objet), dévoilée à tous au moment de la révélation du tirage. Tout le monde offre un petit cadeau à tout le monde.</p>` : ''}
       <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies. Seule la personne qui doit te gâter pourra la voir.</p>
-      <p><b>Acte II · Les chapitres 1 à 3</b> : chacun fait avancer l’histoire (Dossier Hawkins), donne une page de la <b>légende</b>, des points, et <b>2 indices sur la personne que tu vas gâter</b> : fais ton pari (un seul, +${POINTS.guess} pts si tu as vu juste, verdict quand les prénoms se dévoilent). <b>Ton propre Secret Santa reste secret jusqu’à la soirée</b> : c’est le mot final, trouvé ensemble avec les sceaux et la légende, qui révèle qui a offert à qui.</p>
+      <p><b>Acte II · Les chapitres 1 à 3</b> : chacun fait avancer l’histoire (Dossier Hawkins), donne une page de la <b>légende</b>, des points, et <b>2 caractères du matricule secret</b> de la personne que tu vas gâter (+${POINTS.guess} pts quand tu l’as entièrement décodé). Chacun a son matricule : c’est lui qu’on écrit sur le paquet, à la place du prénom. <b>Ton propre Secret Santa reste secret jusqu’à la soirée</b> : c’est le mot final, trouvé ensemble avec les sceaux et la légende, qui révèle qui a offert à qui.</p>
       <p><b>Acte III · Le Tirage</b> : ${event.revealAt ? `le <b>${esc(formatDate(event.revealAt))}</b>` : 'à la date fixée par l’organisateur'}, si tout le groupe a fini les chapitres 1 à 3, chacun découvre la <b>liste d’envies</b> de la personne qu’il gâte (mais pas encore son prénom !), peut lui <b>écrire anonymement</b>, et les mini-listes se dévoilent. Tu reçois aussi ton <b>sceau</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
       <p><b>Les chapitres 4 à 6</b> : encore des pages de légende et des points. ${event.nameRevealAt ? `Le <b>${esc(formatDate(event.nameRevealAt))}</b>` : 'À la 2e date'}, si tout le groupe les a finis, le <b>prénom</b> de la personne que tu gâtes se dévoile.</p>
       <p><b>Acte IV · La Soirée</b> : les cadeaux ne portent <b>pas de prénom</b>, seulement les sceaux. La légende dit à quelle place va chaque symbole : on remet les lettres dans l’ordre, on tape le mot sur la guirlande... et la grande révélation affiche qui a offert quoi à qui.</p>

@@ -206,7 +206,9 @@ export async function runDraw() {
   // Paquet privé de chaque joueur (chiffré pour lui seul) :
   //  - en tant que donneur : les indices sur la personne qu'il va gâter (+ de quoi vérifier son pari) ;
   //  - en tant que receveur : le canal anonyme pour parler à son Secret Santa (qui reste secret jusqu'à la soirée).
-  const pack = Object.fromEntries(people.map((p) => [p.id, {}]));
+  // Chaque joueur reçoit un matricule secret (6 caractères) : il le voit, et la personne qui le gâte doit le décoder.
+  const codes = Object.fromEntries(people.map((p) => [p.id, makeCode()]));
+  const pack = Object.fromEntries(people.map((p) => [p.id, { me: codes[p.id] }]));
   for (const [i, [giver, receiver]] of pairs.entries()) {
     const pos = positions[i];
     const frag = pos <= L ? { l: word[pos - 1], s: LEGEND[pos - 1] } : { l: '', s: 'joker' };
@@ -214,7 +216,7 @@ export async function runDraw() {
     const ct = await rsaEncrypt(byId[giver].publicKey, JSON.stringify({ to: receiver, lid: invites[receiver]?.listId || '', cid, ...frag }));
     ops.push({ type: 'set', path: `draw/${giver}`, data: { ct, at: new Date().toISOString() }, merge: true });
     const gs = randomId(8);
-    Object.assign(pack[giver], { s: gs, h: await hashAnswer(receiver, gs), clues: makeClues(byId[receiver]) });
+    Object.assign(pack[giver], { s: gs, h: await hashAnswer(codes[receiver], gs), clues: makeClues(codes[receiver]) });
     pack[receiver].cid = cid;
   }
   for (const p of people) {
@@ -235,19 +237,28 @@ export async function runDraw() {
   return { count: people.length, length: L };
 }
 
-// Six indices, du plus flou au plus précis, sur le prénom de la personne à gâter.
-export function makeClues(p) {
-  const first = norm(p.firstName) || '?';
-  const last = norm(p.lastName || '');
-  const middle = first.length > 2 ? first[1 + randomInt(first.length - 2)] : first[first.length - 1];
-  return [
-    `Son prénom compte ${first.length} lettres.`,
-    `Son prénom contient la lettre « ${middle} ».`,
-    last ? `Son nom de famille commence par « ${last[0]} ».` : `Son prénom contient ${[...first].filter((c) => 'AEIOUY'.includes(c)).length} voyelle(s).`,
-    `Son prénom se termine par « ${first[first.length - 1]} ».`,
-    `Son prénom commence par « ${first[0]} ».`,
-    `Ses initiales : ${first[0]}.${last ? ` ${last[0]}.` : ''} Tu as trouvé ?`,
-  ];
+// Matricule secret : 6 caractères sans ambiguïté (pas de O/0, I/1...).
+const CODE_ABC = 'ACEFHJKLMNPRTUVWXY34679';
+export function makeCode() { return Array.from({ length: 6 }, () => CODE_ABC[randomInt(CODE_ABC.length)]).join(''); }
+const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+// Six mini-énigmes, une par caractère du matricule de la personne à gâter.
+export function makeClues(code) {
+  return [...code].map((c, i) => {
+    let riddle;
+    if (/\d/.test(c)) {
+      const d = +c;
+      const a = randomInt(d + 1);
+      const b = 1 + randomInt(5);
+      riddle = [`le résultat de ${a} + ${d - a}`, `le résultat de ${d + b} − ${b}`, d % 2 === 0 && d ? `la moitié de ${d * 2}` : `le résultat de ${d + b} − ${b}`][randomInt(3)];
+    } else {
+      const n = ALPHA.indexOf(c);
+      const opts = [`la ${n + 1}e lettre de l’alphabet`];
+      if (n > 0) opts.push(`la lettre juste après « ${ALPHA[n - 1]} »`);
+      if (n < 25) opts.push(`la lettre juste avant « ${ALPHA[n + 1]} »`);
+      riddle = opts[randomInt(opts.length)];
+    }
+    return `Caractère n°${i + 1} : ${riddle}.`;
+  });
 }
 
 // ---------- Points du Tableau de Hawkins ----------
@@ -300,7 +311,6 @@ export function scoreBoard(people, cfg) {
   const deadline = {};
   const d1 = revealState(cfg, people, '').openedAt;
   const d2 = nameState(cfg, people, '').openedAt;
-  const namesOpen = !!d2;
   CLUE_CHAPTERS.forEach((c) => { deadline[c] = d1; });
   NAME_CHAPTERS.forEach((c) => { deadline[c] = d2; });
   // Classement d'arrivée par étape (hors jokers et hors retard)
@@ -340,7 +350,7 @@ export function scoreBoard(people, cfg) {
     }
     // Le verdict du pari reste secret jusqu'à la soirée (Acte IV).
     // Le pari sur son protégé se vérifie quand les prénoms sont révélés.
-    if (prog.guess_ok && namesOpen) add(POINTS.guess, 'Protégé deviné');
+    if (prog.guess_ok) add(POINTS.guess, 'Matricule décodé');
     if (prog.finale) add(POINTS.finale, 'Mot final');
     out.set(p.id, { pts, lines });
   }
@@ -355,9 +365,8 @@ export async function checkGuess(secret, pid) { return (await hashAnswer(pid, se
 export async function recordGuess(me, ok, who = '') {
   const p = await backend.get(`participants/${me.pid}`);
   const progress = { ...(p.progress || {}) };
-  if (progress.guess_ok || progress.guess_ko) return;
-  progress[ok ? 'guess_ok' : 'guess_ko'] = new Date().toISOString();
-  if (who) progress.guess_who = who;
+  if (progress.guess_ok || !ok) return; // seule la bonne réponse est enregistrée : on peut réessayer
+  progress.guess_ok = new Date().toISOString();
   await backend.update(`participants/${me.pid}`, { progress });
   me.participant.progress = progress;
 }

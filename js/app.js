@@ -93,7 +93,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
     ${nav && state.me ? `<nav class="tabbar">${tabs.map(([h, i, l, act]) => `<a href="${h}" class="${act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)) ? 'active' : ''}"><span>${i}</span>${l}${h === '#/tchat' ? '<b id="chat-badge" class="badge" hidden></b>' : ''}</a>`).join('')}</nav>` : ''}
-    <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${DEMO ? '' : ' · <a href="?demo=1#/test">Mode test</a>'}${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
+    <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${DEMO || !state.isAdmin ? '' : ' · <a href="?demo=1#/test">Mode test</a>'}${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
 }
 function loading() { view().innerHTML = shell('<div class="spinner"></div>'); }
 

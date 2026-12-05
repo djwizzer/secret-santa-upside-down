@@ -47,7 +47,12 @@ async function adminGate() {
       if (backend.user()) await backend.signOut();
       if (creating) {
         if (pw.value.length < 8) throw new Error('8 caractères minimum.');
-        const u = await backend.signUp(email.value.trim(), pw.value);
+        let u;
+        try { u = await backend.signUp(email.value.trim(), pw.value); } catch (err) {
+          // Compte créé lors d'un essai précédent interrompu : on s'y connecte et on termine la création.
+          if (err.code !== 'auth/email-already-in-use') throw err;
+          u = await backend.signIn(email.value.trim(), pw.value);
+        }
         await backend.batch([
           { type: 'set', path: `admins/${u.uid}`, data: { email: email.value.trim(), at: new Date().toISOString() } },
           { type: 'set', path: 'meta/adminLock', data: { uid: u.uid } },

@@ -111,3 +111,17 @@ export async function rsaDecrypt(privateKey, b64) {
 // Légère obfuscation (pas de la sécurité, juste pour ne pas lire par accident).
 export function hide(str) { return btoa(unescape(encodeURIComponent([...str].reverse().join('')))); }
 export function unhide(str) { return [...decodeURIComponent(escape(atob(str)))].reverse().join(''); }
+
+// Chiffrement hybride (RSA + AES) pour les messages plus longs qu'une clé RSA ne peut porter.
+export async function hybridEncrypt(publicKeyJson, text) {
+  const raw = randomBytes(32);
+  const key = await subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+  const iv = randomBytes(12);
+  const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(text));
+  return { k: await rsaEncrypt(publicKeyJson, toB64(raw)), iv: toB64(iv), ct: toB64(ct) };
+}
+export async function hybridDecrypt(privateKey, blob) {
+  const raw = fromB64(await rsaDecrypt(privateKey, blob.k));
+  const key = await subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  return dec.decode(await subtle.decrypt({ name: 'AES-GCM', iv: fromB64(blob.iv) }, key, fromB64(blob.ct)));
+}

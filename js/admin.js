@@ -114,6 +114,7 @@ async function evenement() {
       <label class="toggle"><span><b>🍬 Mini-cadeaux</b><small>Chacun a aussi une mini-liste visible par tous, et offre un petit cadeau à tout le monde.</small></span><input type="checkbox" name="miniEnabled" ${e.miniEnabled ? 'checked' : ''}><i></i></label>
       <label class="field"><span>Budget max d’un mini-cadeau (€)</span><input type="number" min="1" name="miniBudget" value="${esc(e.miniBudget)}"></label>
       <label class="field"><span>Nombre maximum de participants</span><input type="number" min="3" max="40" name="max" value="${esc(e.max)}"></label>
+      <label class="field"><span>🏆 Récompense du n°1 au tableau de Hawkins</span><input name="boardPrize" maxlength="200" value="${esc(e.boardPrize || '')}" placeholder="Ex. : ouvre son cadeau en premier"></label>
       <label class="field"><span>Message final (affiché après la grande révélation)</span><textarea name="finalMessage" rows="4" maxlength="1000">${esc(e.finalMessage)}</textarea></label>
       <button class="btn primary">Enregistrer</button>
     </form>
@@ -267,6 +268,7 @@ const bind = {
         miniBudget: Math.max(1, Number(f.miniBudget.value) || 20),
         max: Math.max(3, Number(f.max.value) || 10),
         finalMessage: f.finalMessage.value.trim(),
+        boardPrize: f.boardPrize.value.trim(),
       };
       try { await backend.set('config/event', data, true); toast('Enregistré', 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
     });

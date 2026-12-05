@@ -8,6 +8,7 @@ import {
 import {
   loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
   drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
+  score, chaptersSolved, recordGuess, checkGuess, POINTS,
 } from './game.js';
 import { unhide } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
@@ -132,6 +133,7 @@ async function pageHome() {
   const story = await loadStory();
   const step = (id) => story.steps.find((s) => s.id === id);
   const people = await backend.list('participants');
+  state.people = people;
   const myWishes = state.me.listId ? await backend.list(`wishlists/${state.me.listId}/wishes`) : [];
   const myMinis = event.miniEnabled ? await backend.list(`minilists/${state.me.pid}/items`).catch(() => []) : [];
   let miniDone = 0;
@@ -147,8 +149,9 @@ async function pageHome() {
     { n: 'III', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
     { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
   ];
-  const board = people.filter((x) => x.uid).map((x) => ({ name: x.firstName, n: Object.keys(x.progress || {}).length }))
-    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const board = people.filter((x) => x.uid).map((x) => ({ name: x.firstName, pts: score(x), me: x.id === state.me.pid }))
+    .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
+  const medal = (i) => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
   view().innerHTML = shell(`
     <section class="hero card">
       <p class="eyebrow">Bienvenue à Hawkins</p>
@@ -171,13 +174,61 @@ async function pageHome() {
           <span class="act-state">${a.done ? '✓' : a.open ? '›' : '🔒'}</span>
         </a>`).join('')}
     </div>
+    ${santaCard(p, draw)}
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
-      ${board.length ? board.map((b, i) => `<div class="board-row"><span>${i + 1}. ${esc(b.name)}</span><span class="dots">${'●'.repeat(Math.min(b.n, total))}${'○'.repeat(Math.max(0, total - b.n))}</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
+      ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner :</b> ${esc(event.boardPrize)}</p>` : ''}
+      ${board.length ? board.map((b, i) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(i)} ${esc(b.name)}</span><span class="pts">${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
+      <details class="how"><summary>Comment gagner des points ?</summary>
+        <p>Chaque énigme résolue : <b>+${POINTS.step}</b> (avec un joker : +${POINTS.joker} seulement).<br>
+        Deviner qui est ton Secret Santa : <b>+${POINTS.guess}</b> (un seul essai !).<br>
+        Trouver le mot final le soir de la fête : <b>+${POINTS.finale}</b>.</p>
+      </details>
     </div>`);
+  bindGuess();
   $$('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Pas encore... l’organisateur ouvrira ce passage.'); }));
 }
 const $$ = (s) => [...document.querySelectorAll(s)];
+
+// ---------- Qui est ton Secret Santa ? ----------
+function santaCard(p, draw) {
+  if (!draw) return '';
+  const prog = p.progress || {};
+  const r = cachedReveal(state.me.pid);
+  const head = '<h3 class="section">🕵️ Qui est ton Secret Santa ?</h3>';
+  if (!r) return `${head}<div class="card"><p>Quelqu’un t’a tiré au sort... Chaque chapitre résolu te donne <b>un indice</b> sur son identité.</p><a class="btn" href="#/tirage">Ouvre ton tirage pour voir tes indices</a></div>`;
+  if (!r.secret) return '';
+  const n = chaptersSolved(p);
+  const clues = r.secret.clues.slice(0, n);
+  const done = prog.guess_ok || prog.guess_ko;
+  const people = (state.people || []).filter((x) => x.id !== state.me.pid && x.firstName);
+  return `${head}<div class="card santa">
+    <p class="muted small">Un indice par chapitre résolu (${n}/${r.secret.clues.length}).</p>
+    ${clues.length ? `<ol class="clues">${clues.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : '<p class="muted">Résous le chapitre 1 pour recevoir ton premier indice.</p>'}
+    ${done ? `<p class="${prog.guess_ok ? 'ok' : 'muted'}">${prog.guess_ok ? `✅ Bien vu ! Tu as deviné ton Secret Santa (+${POINTS.guess} pts).` : '❌ Raté... tu le découvriras le soir de la fête.'}</p>` : `
+    <form id="guess" class="row">
+      <select name="who" required><option value="">Je pense que c’est...</option>${people.map((x) => `<option value="${esc(x.id)}">${esc(x.firstName)} ${esc(x.lastName || '')}</option>`).join('')}</select>
+      <button class="btn primary">Deviner</button>
+    </form>
+    <p class="muted small">Un seul essai ! Bonne réponse = +${POINTS.guess} pts au tableau. Plus tu attends, plus tu as d’indices.</p>`}
+  </div>`;
+}
+function bindGuess() {
+  $('#guess')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const who = e.target.who.value;
+    if (!who) return;
+    const name = e.target.who.selectedOptions[0].textContent.trim();
+    if (!await modal({ title: 'Dernier mot ?', body: `<p>Tu penses que ton Secret Santa est <b>${esc(name)}</b> ? Tu n’as qu’un seul essai.</p>`, confirm: 'Je suis sûr·e' })) return;
+    try {
+      const r = cachedReveal(state.me.pid);
+      const ok = await checkGuess(r.secret, who);
+      await recordGuess(state.me, ok);
+      if (ok) { sfx('success'); toast(`Bien vu ! +${POINTS.guess} points`, 'ok'); } else { sfx('error'); toast('Raté... ce n’est pas ça !', 'error'); }
+      render();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}
 
 async function pageLanding() {
   let saved = null;
@@ -338,14 +389,40 @@ async function pageMinis() {
   }));
 }
 
+// Ajoute « https:// » quand on colle un lien sans.
+function fixUrl(v) {
+  const t = String(v || '').trim();
+  if (!t || /^data:/i.test(t)) return t;
+  if (/^https?:\/\//i.test(t)) return t;
+  if (/^\/\//.test(t)) return 'https:' + t;
+  return /^[\w-]+(\.[\w-]+)+/.test(t) ? 'https://' + t : t;
+}
+// Aperçu d'un lien (titre, image) via un service public compatible navigateur.
+async function fetchPreview(url) {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9000);
+    const r = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`, { signal: ctrl.signal });
+    clearTimeout(timer);
+    const j = await r.json();
+    if (j.status !== 'success' || !j.data) return null;
+    const d = j.data;
+    const image = safeUrl(d.image?.url || d.logo?.url || '');
+    const title = (d.title || '').replace(/\s+/g, ' ').trim();
+    const m = /(\d+[.,]\d{2})\s?€|€\s?(\d+[.,]\d{2})/.exec(`${d.description || ''} ${title}`);
+    return { title, image, price: m ? (m[1] || m[2]).replace('.', ',') : '' };
+  } catch { return null; }
+}
+
 function wishForm(base, w = {}, { max = null } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap';
   wrap.innerHTML = `
     <form class="modal card stack" id="wf">
       <h3>${w.id ? 'Modifier' : 'Nouvelle envie'}</h3>
+      <label class="field"><span>Lien du produit</span><input name="url" inputmode="url" autocomplete="off" value="${esc(w.url || '')}" placeholder="Colle le lien : on récupère le titre et l’image"></label>
+      <p class="small muted" id="fetch-status"></p>
       <label class="field"><span>Titre *</span><input name="title" required maxlength="120" value="${esc(w.title || '')}" placeholder="Ex : Casque audio rétro"></label>
-      <label class="field"><span>Lien</span><input name="url" type="url" inputmode="url" value="${esc(w.url || '')}" placeholder="https://..."></label>
       <label class="field"><span>${max ? `Prix (€, ${max} € maximum) *` : 'Prix indicatif (€)'}</span><input name="price" inputmode="decimal" maxlength="12" value="${esc(w.price || '')}" ${max ? 'required' : ''}></label>
       <label class="field"><span>Précisions (taille, couleur...)</span><input name="note" maxlength="200" value="${esc(w.note || '')}"></label>
       <div class="field"><span>Image</span>
@@ -353,7 +430,7 @@ function wishForm(base, w = {}, { max = null } = {}) {
           <div class="wish-img" id="prev">${safeImg(w.image) ? `<img src="${esc(safeImg(w.image))}" alt="">` : '<span>🎁</span>'}</div>
           <div class="stack">
             <label class="btn small">📷 Choisir une photo<input type="file" accept="image/*" id="file" hidden></label>
-            <input name="imageUrl" type="url" placeholder="...ou colle l’adresse d’une image" value="${esc(w.image && !w.image.startsWith('data:') ? w.image : '')}">
+            <input name="imageUrl" inputmode="url" placeholder="...ou colle l’adresse d’une image" value=""${esc(w.image && !w.image.startsWith('data:') ? w.image : '')}">
           </div>
         </div>
       </div>
@@ -367,13 +444,34 @@ function wishForm(base, w = {}, { max = null } = {}) {
     const f = e.target.files[0]; if (!f) return;
     try { image = await resizeImage(f); showPrev(image); $('[name=imageUrl]', wrap).value = ''; } catch (err) { toast(err.message, 'error'); }
   });
-  $('[name=imageUrl]', wrap).addEventListener('input', (e) => { image = e.target.value.trim(); showPrev(image); });
+  $('[name=imageUrl]', wrap).addEventListener('input', (e) => { image = fixUrl(e.target.value); showPrev(image); });
+  // Lien : ajoute https:// tout seul, puis récupère titre et image automatiquement.
+  const urlInput = $('[name=url]', wrap);
+  const status = $('#fetch-status', wrap);
+  let lastFetched = '';
+  const onUrl = async () => {
+    const u = fixUrl(urlInput.value);
+    if (u !== urlInput.value.trim()) urlInput.value = u;
+    if (!safeUrl(u) || u === lastFetched) return;
+    lastFetched = u;
+    status.textContent = '🔍 Recherche du titre et de l’image...';
+    const info = await fetchPreview(u);
+    if (!info) { status.textContent = 'Pas pu récupérer les infos automatiquement : ajoute le titre et l’image à la main.'; return; }
+    const got = [];
+    if (info.title && !$('[name=title]', wrap).value.trim()) { $('[name=title]', wrap).value = info.title.slice(0, 120); got.push('titre'); }
+    if (info.image && !image) { image = info.image; showPrev(image); $('[name=imageUrl]', wrap).value = info.image; got.push('image'); }
+    if (info.price && !$('[name=price]', wrap).value.trim()) { $('[name=price]', wrap).value = info.price; got.push('prix'); }
+    status.textContent = got.length ? `✓ Récupéré : ${got.join(', ')}. Tu peux modifier si besoin.` : 'Lien vérifié.';
+  };
+  urlInput.addEventListener('change', onUrl);
+  urlInput.addEventListener('blur', onUrl);
+  urlInput.addEventListener('paste', () => setTimeout(onUrl, 50));
   $('#wcancel', wrap).addEventListener('click', () => wrap.remove());
   $('#wf', wrap).addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
-    const url = f.url.value.trim();
-    if (url && !safeUrl(url)) return toast('Le lien doit commencer par https://', 'error');
+    const url = fixUrl(f.url.value);
+    if (url && !safeUrl(url)) return toast('Ce lien ne semble pas valide.', 'error');
     if (max) {
       const price = Number(f.price.value.replace(',', '.').replace(/[^0-9.]/g, ''));
       if (!price) return toast('Indique le prix.', 'error');
@@ -418,6 +516,11 @@ async function pageDossier() {
 }
 
 // ---------- Énigmes ----------
+const LEGEND_HELP = `<details class="card how legend-help"><summary>❓ À quoi sert la légende ?</summary>
+  <p>Le soir de la fête, chaque cadeau porte un <b>symbole</b> et une <b>lettre</b> (ceux que le tirage t’a donnés). Mises dans le bon ordre, toutes les lettres forment le <b>mot final</b> qui déclenche la grande révélation : qui a offert quoi à qui.</p>
+  <p>La légende dit <b>à quelle place</b> va chaque symbole. Exemple : si la légende dit <b>❄ = 1</b> et que le paquet avec un flocon porte la lettre <b>S</b>, le mot commence par S.</p>
+  <p>Chacun ne récupère que quelques pages : il faudra mettre vos légendes en commun le soir J !</p>
+</details>`;
 function legendTable(map, highlight = null) {
   const rows = [...map.entries()].sort((a, b) => a[0] - b[0]);
   if (!rows.length) return '<p class="muted">Aucune page de légende pour l’instant.</p>';
@@ -434,7 +537,10 @@ async function pageRiddles() {
   const bonus = (await backend.list('bonus')).filter((b) => b.open);
   const chapters = story.steps.filter((s) => s.kind === 'chapter');
   view().innerHTML = shell(`
-    <p class="lead">Chaque chapitre résolu te donne une page de la <b>légende</b>. Le soir de la fête, elle sera indispensable.</p>
+    <div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
+      <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
+      <li>🕵️ <b>1 indice</b> sur l’identité de <b>ton</b> Secret Santa (à voir au QG)</li>
+      <li>🏆 <b>+${POINTS.step} points</b> au tableau de Hawkins</li></ul></div>
     <div class="acts">
       ${chapters.map((c) => `
         <a class="act card ${game[c.id] ? '' : 'locked'} ${progress[c.id] ? 'done' : ''}" href="${game[c.id] ? `#/enigme/${c.id}` : '#/enigmes'}">
@@ -445,6 +551,7 @@ async function pageRiddles() {
     ${bonus.length ? `<h3 class="section">Énigmes bonus</h3><div class="acts">${bonus.map((b) => `
       <a class="act card ${progress[b.id] ? 'done' : ''}" href="#/enigme/${esc(b.id)}"><span class="act-n">✦</span><span class="act-body"><b>${esc(b.title)}</b><small>${progress[b.id] ? 'Résolue' : 'Disponible'}</small></span><span class="act-state">${progress[b.id] ? '✓' : '›'}</span></a>`).join('')}</div>` : ''}
     <h3 class="section">Ta légende</h3>
+    ${LEGEND_HELP}
     <div class="card">${legendTable(state.config.game.legendFull ? fullLegend() : collectedLegend(state.me.pid))}</div>`, { title: 'Les chapitres' });
   document.querySelectorAll('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Ce chapitre n’est pas encore ouvert.'); }));
 }
@@ -474,7 +581,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
       <div class="question">${step.kind === 'bonus' ? esc(step.question).replace(/\n/g, '<br>') : step.question}</div>
       ${cfg && !solvedReward ? '<div id="game" class="game"></div>' : ''}
       <div id="answer-zone">
-        ${solvedReward ? rewardHtml(solvedReward) : `
+        ${solvedReward ? rewardHtml(solvedReward) + (step.kind === 'chapter' ? `<p class="card note-clue">🕵️ <b>Nouvel indice débloqué</b> sur ton Secret Santa, et <b>+${POINTS.step} pts</b> au tableau. <a href="#/">Voir au QG ›</a></p>` : '') : `
         ${noForm ? '' : `<form id="ans" class="row">
           <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
           <button class="btn primary">Valider</button>
@@ -616,6 +723,7 @@ async function pageParty() {
       </ol>
     </section>
     <h3 class="section">Ta légende</h3>
+    ${LEGEND_HELP}
     <div class="card">${legendTable(legend)}</div>
     <h3 class="section">La guirlande</h3>
     <div id="wall"></div>

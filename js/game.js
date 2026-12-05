@@ -2,7 +2,7 @@
 import { backend, DEMO, newId } from './backend.js';
 import {
   normalize, hashAnswer, decryptWithSecret, encryptWithSecret, randomId, randomInt, shuffle,
-  generateKeyPair, wrapPrivateKey, unwrapPrivateKey, rsaEncrypt, rsaDecrypt, unhide,
+  generateKeyPair, wrapPrivateKey, unwrapPrivateKey, rsaEncrypt, rsaDecrypt, unhide, hybridEncrypt, hybridDecrypt, normalize as norm,
 } from './crypto.js';
 import { FINAL_WORDS, MAX_WORD } from './words.js';
 import { LEGEND } from './symbols.js';
@@ -19,7 +19,7 @@ export async function getStep(id) {
 
 export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
 export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, act4: false, legendFull: false };
-export const DEFAULT_EVENT = { name: 'Noël à l’envers', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', exclusions: [] };
+export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Noël à l’envers', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', exclusions: [] };
 
 export async function loadConfig() {
   const [ev, game] = await Promise.all([backend.get('config/event'), backend.get('config/game')]);
@@ -173,7 +173,11 @@ export async function runDraw() {
     const pos = positions[i];
     const frag = pos <= L ? { l: word[pos - 1], s: LEGEND[pos - 1] } : { l: '', s: 'joker' };
     const ct = await rsaEncrypt(byId[giver].publicKey, JSON.stringify({ to: receiver, lid: invites[receiver]?.listId || '', ...frag }));
-    ops.push({ type: 'set', path: `draw/${giver}`, data: { ct, at: new Date().toISOString() } });
+    ops.push({ type: 'set', path: `draw/${giver}`, data: { ct, at: new Date().toISOString() }, merge: true });
+    // Indices pour le receveur : qui est SON Secret Santa ? (chiffrés pour lui seul)
+    const gs = randomId(8);
+    const clues = await hybridEncrypt(byId[receiver].publicKey, JSON.stringify({ s: gs, h: await hashAnswer(giver, gs), clues: makeClues(byId[giver]) }));
+    ops.push({ type: 'set', path: `draw/${receiver}`, data: { clues }, merge: true });
   }
   const salt = randomId(16);
   const name = (id) => `${byId[id].firstName} ${byId[id].lastName || ''}`.trim();
@@ -187,6 +191,47 @@ export async function runDraw() {
   await backend.batch(ops);
   if (DEMO) localStorage.setItem('hk-demo-word', word); // mode test uniquement
   return { count: people.length, length: L };
+}
+
+// Six indices, du plus flou au plus précis, sur le prénom du Secret Santa.
+export function makeClues(p) {
+  const first = norm(p.firstName) || '?';
+  const last = norm(p.lastName || '');
+  const middle = first.length > 2 ? first[1 + randomInt(first.length - 2)] : first[first.length - 1];
+  return [
+    `Son prénom compte ${first.length} lettres.`,
+    `Son prénom contient la lettre « ${middle} ».`,
+    last ? `Son nom de famille commence par « ${last[0]} ».` : `Son prénom contient ${[...first].filter((c) => 'AEIOUY'.includes(c)).length} voyelle(s).`,
+    `Son prénom se termine par « ${first[first.length - 1]} ».`,
+    `Son prénom commence par « ${first[0]} ».`,
+    `Ses initiales : ${first[0]}.${last ? ` ${last[0]}.` : ''} Tu as trouvé ?`,
+  ];
+}
+
+// ---------- Points du Tableau de Hawkins ----------
+export const POINTS = { step: 10, joker: 4, guess: 15, finale: 10 };
+export function score(p) {
+  const prog = p.progress || {};
+  const jokers = new Set(p.jokers || []);
+  let pts = 0;
+  for (const k of Object.keys(prog)) {
+    if (k === 'guess_ok') pts += POINTS.guess;
+    else if (k === 'guess_ko') pts += 0;
+    else if (k === 'finale') pts += POINTS.finale;
+    else pts += jokers.has(k) ? POINTS.joker : POINTS.step;
+  }
+  return pts;
+}
+export function chaptersSolved(p) { return CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
+
+export async function checkGuess(secret, pid) { return (await hashAnswer(pid, secret.s)) === secret.h; }
+export async function recordGuess(me, ok) {
+  const p = await backend.get(`participants/${me.pid}`);
+  const progress = { ...(p.progress || {}) };
+  if (progress.guess_ok || progress.guess_ko) return;
+  progress[ok ? 'guess_ok' : 'guess_ko'] = new Date().toISOString();
+  await backend.update(`participants/${me.pid}`, { progress });
+  me.participant.progress = progress;
 }
 
 export async function resetDraw() {
@@ -209,6 +254,7 @@ export async function revealMine(pid, pin) {
   try { priv = await unwrapPrivateKey(p.encPrivKey, keySecret(pin, pid)); } catch { throw new Error('Code secret incorrect.'); }
   let data;
   try { data = JSON.parse(await rsaDecrypt(priv, d.ct)); } catch { throw new Error('Ce tirage n’a pas été fait avec ta clé actuelle. Préviens l’organisateur.'); }
+  if (d.clues) { try { data.secret = JSON.parse(await hybridDecrypt(priv, d.clues)); } catch { /* pas d'indices */ } }
   sessionStorage.setItem(revealKey(pid), JSON.stringify(data));
   return data;
 }

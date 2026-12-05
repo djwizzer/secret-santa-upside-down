@@ -438,3 +438,18 @@ hr { border: 0; border-top: 1px solid var(--line); width: 100%; }
 .mini-person.bought .mp-name b { text-decoration: line-through; text-decoration-color: rgba(59, 255, 122, .7); }
 .mini-person .wishes { margin-top: 12px; }
 .doc > :first-child, .reward > :first-child { padding-right: 112px; }
+
+/* v6 : points, indices Secret Santa, légende */
+.board-row.me { color: var(--gold); font-weight: 700; }
+.board .pts { font-family: 'VT323', monospace; font-size: 1.2rem; color: var(--gold); }
+.board .prize { margin: 0 0 10px; padding: 8px 10px; border: 1px dashed var(--gold); border-radius: 8px; font-size: .92rem; }
+details.how { margin-top: 10px; font-size: .9rem; }
+details.how summary { cursor: pointer; color: var(--gold); font-weight: 600; }
+details.legend-help { margin-bottom: 10px; }
+.santa .clues { margin: 6px 0 10px; padding-left: 1.3em; }
+.santa .clues li { margin: 4px 0; font-family: 'Special Elite', monospace; }
+.santa select { flex: 1; min-width: 0; }
+.santa .ok { color: #7dffb0; }
+.gains ul { list-style: none; padding: 0; margin: 6px 0 0; }
+.gains li { margin: 6px 0; }
+.note-clue { margin-top: 10px; border-color: var(--gold); }

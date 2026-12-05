@@ -17,7 +17,7 @@ import { PROLOGUE, EPILOGUE } from './lore.js';
 import { CHAPTERS } from './game.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
-import { avatarHtml, profilePage, bindProfilePage, profileFacts } from './profile.js';
+import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
 
@@ -229,6 +229,7 @@ async function pageHome() {
       ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
+    ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Le Dossier Hawkins</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document(s) déclassifié(s)</small></span><span>›</span></a>
     ${openBonus.length ? `<a class="card dossier-link surprise-link" href="#/enigme/${esc(openBonus[0].id)}"><span class="glyph">🎲</span><span><b>${openBonus.length > 1 ? `${openBonus.length} énigmes bonus t’attendent !` : esc(openBonus[0].title)}</b><small>Fonce : les 3 premiers gagnent le plus de points</small></span><span>›</span></a>` : ''}
     <a class="card dossier-link" href="#/tchat"><span class="glyph">📻</span><span><b>Le talkie-walkie</b><small>${solo ? 'Le tchat de tout le groupe' : 'Tchat de groupe + messages anonymes avec ton Secret Santa'}</small></span><span>›</span></a>
@@ -421,7 +422,7 @@ function wishCard(w, editable) {
       <div class="wish-body">
         <b>${esc(w.title)}</b>
         ${w.price ? `<span class="price">${esc(w.price)} €</span>` : ''}
-        ${w.note ? `<p class="small">${esc(w.note)}</p>` : ''}
+        ${w.note ? `<p class="small wish-note">💬 ${esc(w.note).replace(/\n/g, '<br>')}</p>` : ''}
         <div class="row">
           ${url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Voir le lien ↗</a>` : ''}
           ${editable ? '<button class="btn small ghost w-edit">Modifier</button><button class="btn small ghost w-del">Supprimer</button>' : ''}
@@ -450,10 +451,21 @@ async function pageMyList(kind = 'big') {
     <p class="lead">${kid ? 'Ta liste de cadeaux. <b>Tout le monde peut la voir</b> : ajoute plein d’idées (avec un lien ou une photo si tu peux) !' : mini
       ? `Des petits plaisirs à <b>${esc(event.miniBudget)} € maximum</b>. Tout le monde voit cette liste : chacun t’offrira un mini-cadeau.`
       : `Le gros cadeau (budget : <b>${esc(event.budget)} €</b>). Seul ton Secret Santa pourra voir cette liste.`}</p>
+    <form id="list-note" class="card stack">
+      <label class="field"><span>📝 ${mini ? 'Un mot pour tout le monde (directives, précisions...)' : 'Un mot pour ton Secret Santa (directives, précisions...)'}</span>
+      <textarea name="note" rows="2" maxlength="300" placeholder="${mini ? 'Ex. : pas de chocolat au lait, je suis plutôt salé !' : 'Ex. : n’importe quelle idée de la liste me fera plaisir, la n°1 est ma préférée.'}">${esc((state.me.participant.profile || {})[mini ? 'miniNote' : 'santaNote'] || '')}</textarea></label>
+      <button class="btn small">Enregistrer le mot</button>
+    </form>
     <button class="btn primary" id="add">+ Ajouter ${kid ? 'une idée' : mini ? 'un mini-cadeau' : 'une envie'}</button>
     <div class="wishes">${wishes.map((w) => wishCard(w, true)).join('') || `<p class="muted">${mini ? 'Ta mini-liste est vide. Pense à plusieurs petites idées : chacun en choisira une !' : 'Ta liste est vide pour l’instant.'}</p>`}</div>`, { title: kid ? 'Ma liste de cadeaux' : mini ? 'Ma mini-liste' : 'Ma liste d’envies' });
   const opts = mini && !kid ? { max: Number(event.miniBudget) || 20 } : {};
   $('#add').addEventListener('click', () => wishForm(base, {}, opts));
+  $('#list-note').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const profile = { ...(state.me.participant.profile || {}), [mini ? 'miniNote' : 'santaNote']: e.target.note.value.trim().slice(0, 300) };
+    try { await backend.update(`participants/${state.me.pid}`, { profile }); state.me.participant.profile = profile; sfx('success'); toast('Mot enregistré !', 'ok'); }
+    catch (err) { toast(err.message, 'error'); }
+  });
   document.querySelectorAll('.w-edit').forEach((b) => b.addEventListener('click', () => {
     const id = b.closest('.wish').dataset.id;
     wishForm(base, wishes.find((w) => w.id === id), opts);
@@ -492,6 +504,7 @@ async function pageMinis() {
       <details class="card mini-person ${bought.includes(p.id) ? 'bought' : ''}">
         <summary>${avatarHtml(p, 40)}<span class="mp-name"><b>${esc(fullName(p))}</b><small>${isKid(p) ? 'Junior · ' : isGuest(p) ? 'Invité · ' : ''}${lists[i].length} idée${lists[i].length > 1 ? 's' : ''}</small></span>
           <label class="check" onclick="event.stopPropagation()"><input type="checkbox" data-pid="${esc(p.id)}" ${bought.includes(p.id) ? 'checked' : ''}><span>Acheté</span></label></summary>
+        ${listNoteHtml(p.profile?.miniNote)}
         ${profileFacts(p)}
         <div class="wishes">${lists[i].map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien mis dans sa liste.</p>`}</div>
       </details>`).join('')}
@@ -542,7 +555,7 @@ function wishForm(base, w = {}, { max = null } = {}) {
       <p class="small muted" id="fetch-status"></p>
       <label class="field"><span>Titre *</span><input name="title" required maxlength="120" value="${esc(w.title || '')}" placeholder="Ex : Casque audio rétro"></label>
       <label class="field"><span>${max ? `Prix (€, ${max} € maximum) *` : 'Prix indicatif (€)'}</span><input name="price" inputmode="decimal" maxlength="12" value="${esc(w.price || '')}" ${max ? 'required' : ''}></label>
-      <label class="field"><span>Précisions (taille, couleur...)</span><input name="note" maxlength="200" value="${esc(w.note || '')}"></label>
+      <label class="field"><span>💬 Commentaire / directives</span><textarea name="note" rows="3" maxlength="500" placeholder="Taille, couleur, où l’acheter, alternative si épuisé...">${esc(w.note || '')}</textarea></label>
       <div class="field"><span>Image</span>
         <div class="img-pick">
           <div class="wish-img" id="prev">${safeImg(w.image) ? `<img src="${esc(safeImg(w.image))}" alt="">` : '<span>🎁</span>'}</div>
@@ -624,6 +637,7 @@ async function pageTheirList() {
   view().innerHTML = shell(`
     ${nv.open ? `<p class="lead">Tu es le Secret Santa de <b>${esc(to ? fullName(to) : '???')}</b>. Budget : ${esc(state.config.event.budget)} €.</p>`
     : `<p class="lead">Tu gâtes une <b>personne mystère</b> 🕵️ Budget : ${esc(state.config.event.budget)} €.</p><p class="muted small">${namesWaitText(nv)} Une question ? <a href="#/tchat?c=protege">Écris-lui anonymement</a>.</p>`}
+    ${listNoteHtml(r.profile?.profile?.santaNote, '📝 Son mot pour toi')}
     ${(() => { const f = profileFacts(r.profile); return f ? `<div class="card"><p class="eyebrow">Ses tailles et ses goûts</p>${f}</div>` : ''; })()}
     <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(to?.firstName || 'Cette personne')} n’a encore rien ajouté. Repasse plus tard, ou <a href="#/tchat?c=protege">demande-lui</a> !</p>`}</div>`, { title: 'Sa liste d’envies' });
 }

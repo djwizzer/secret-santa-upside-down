@@ -109,7 +109,12 @@ export function bindProfilePage(me, rerender) {
   $('#profile-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = e.target;
-    const profile = Object.fromEntries(PROFILE_FIELDS.map(([k]) => [k, f[k].value.trim().slice(0, MAXLEN[k] || 30)]));
+    const profile = { ...(me.participant.profile || {}), ...Object.fromEntries(PROFILE_FIELDS.map(([k]) => [k, f[k].value.trim().slice(0, MAXLEN[k] || 30)])) };
     save({ profile }, 'Profil enregistré !');
   });
+}
+
+// Petit mot laissé en haut d'une liste (directives pour son Secret Santa, ou pour tous sur la mini-liste).
+export function listNoteHtml(note, title = '📝 Son mot') {
+  return note ? `<div class="card list-note"><p class="eyebrow">${title}</p><p>${esc(note).replace(/\n/g, '<br>')}</p></div>` : '';
 }

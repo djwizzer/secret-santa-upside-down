@@ -128,6 +128,7 @@ async function evenement() {
       <label class="field"><span>Budget max d’un mini-cadeau (€)</span><input type="number" min="1" name="miniBudget" value="${esc(e.miniBudget)}"></label>
       <label class="field"><span>Nombre maximum de participants</span><input type="number" min="3" max="40" name="max" value="${esc(e.max)}"></label>
       <label class="field"><span>🏆 Récompenses du top 3 au tableau de Hawkins</span><input name="boardPrize" maxlength="200" value="${esc(e.boardPrize || '')}" placeholder="Ex. : 🥇 mug Stranger Things · 🥈 chaussettes moches · 🥉 guirlande"></label>
+      <label class="field"><span>📣 Message de l’organisateur (directives affichées sur l’accueil de tous les joueurs)</span><textarea name="announce" rows="3" maxlength="800" placeholder="Ex. : Pensez à remplir vos listes avant dimanche ! Rendez-vous à 19h, tenue de Noël exigée 🎄">${esc(e.announce || '')}</textarea></label>
       <label class="field"><span>Message final (affiché après la grande révélation)</span><textarea name="finalMessage" rows="4" maxlength="1000">${esc(e.finalMessage)}</textarea></label>
       <button class="btn primary">Enregistrer</button>
     </form>
@@ -304,6 +305,7 @@ const bind = {
         miniBudget: Math.max(1, Number(f.miniBudget.value) || 20),
         max: Math.max(3, Number(f.max.value) || 10),
         finalMessage: f.finalMessage.value.trim(),
+        announce: f.announce.value.trim(),
         boardPrize: f.boardPrize.value.trim(),
         revealAt: f.revealAt.value ? new Date(f.revealAt.value).toISOString() : '',
         nameRevealAt: f.nameRevealAt.value ? new Date(f.nameRevealAt.value).toISOString() : '',

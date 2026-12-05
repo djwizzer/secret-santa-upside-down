@@ -180,7 +180,7 @@ async function pageHome() {
     ${santaCard(p, draw)}
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
-      ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner :</b> ${esc(event.boardPrize)}</p>` : ''}
+      ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner (top 3) :</b> ${esc(event.boardPrize)}</p>` : ''}
       ${board.length ? board.map((b, i) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(i)} ${esc(b.name)}</span><span class="pts">${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
       <details class="how"><summary>Comment gagner des points ?</summary>
         <p>Chaque énigme résolue : <b>+${POINTS.step}</b> (avec un joker : +${POINTS.joker} seulement).<br>

@@ -102,7 +102,7 @@ export async function chatPage(player, namesOpen = true) {
   } else if (k === 'santa') {
     otherLabel = '🎅 Ton Secret Santa';
     intro = 'Discussion <b>anonyme</b> avec la personne qui t’a tirée au sort. Tu ne sais pas qui c’est, et l’organisateur non plus.';
-    if (!channels.santa) locked = 'Pour ouvrir ce canal, décode tes indices sur ton Secret Santa au QG (avec ton code secret). Il faut que le tirage ait eu lieu.';
+    if (!channels.santa) locked = 'Pour ouvrir ce canal, décode tes indices au QG (avec ton code secret). Il faut que le tirage ait eu lieu.';
   } else {
     intro = 'Discussion avec la personne que tu gâtes. <b>Elle ne sait pas que c’est toi</b> : tes messages arrivent signés « Ton Secret Santa ».';
     if (!channels.protege) locked = 'Ce canal s’ouvre quand tu as découvert ton tirage (après la révélation).';

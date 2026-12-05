@@ -200,16 +200,23 @@ export async function runDraw() {
   const byId = Object.fromEntries(people.map((p) => [p.id, p]));
 
   const ops = [];
+  // Paquet privé de chaque joueur (chiffré pour lui seul) :
+  //  - en tant que donneur : les indices sur la personne qu'il va gâter (+ de quoi vérifier son pari) ;
+  //  - en tant que receveur : le canal anonyme pour parler à son Secret Santa (qui reste secret jusqu'à la soirée).
+  const pack = Object.fromEntries(people.map((p) => [p.id, {}]));
   for (const [i, [giver, receiver]] of pairs.entries()) {
     const pos = positions[i];
     const frag = pos <= L ? { l: word[pos - 1], s: LEGEND[pos - 1] } : { l: '', s: 'joker' };
     const cid = randomId(20); // canal secret de messages anonymes entre ce Santa et son protégé
     const ct = await rsaEncrypt(byId[giver].publicKey, JSON.stringify({ to: receiver, lid: invites[receiver]?.listId || '', cid, ...frag }));
     ops.push({ type: 'set', path: `draw/${giver}`, data: { ct, at: new Date().toISOString() }, merge: true });
-    // Indices pour le receveur : qui est SON Secret Santa ? (chiffrés pour lui seul)
     const gs = randomId(8);
-    const clues = await hybridEncrypt(byId[receiver].publicKey, JSON.stringify({ s: gs, h: await hashAnswer(giver, gs), cid, clues: makeClues(byId[giver]) }));
-    ops.push({ type: 'set', path: `draw/${receiver}`, data: { clues }, merge: true });
+    Object.assign(pack[giver], { s: gs, h: await hashAnswer(receiver, gs), clues: makeClues(byId[receiver]) });
+    pack[receiver].cid = cid;
+  }
+  for (const p of people) {
+    const clues = await hybridEncrypt(p.publicKey, JSON.stringify(pack[p.id]));
+    ops.push({ type: 'set', path: `draw/${p.id}`, data: { clues }, merge: true });
   }
   const salt = randomId(16);
   const name = (id) => `${byId[id].firstName} ${byId[id].lastName || ''}`.trim();
@@ -225,7 +232,7 @@ export async function runDraw() {
   return { count: people.length, length: L };
 }
 
-// Six indices, du plus flou au plus précis, sur le prénom du Secret Santa.
+// Six indices, du plus flou au plus précis, sur le prénom de la personne à gâter.
 export function makeClues(p) {
   const first = norm(p.firstName) || '?';
   const last = norm(p.lastName || '');
@@ -250,7 +257,7 @@ export const POINTS = {
 };
 export function chaptersSolved(p) { return CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
 
-// Les chapitres 1 à 3 donnent les indices sur ton Santa et ouvrent la révélation du tirage (liste + tchat anonyme).
+// Les chapitres 1 à 3 donnent les indices sur la personne que tu gâtes et ouvrent la révélation du tirage (liste + tchat anonyme).
 // Les chapitres 4 à 6 ouvrent la révélation du prénom de la personne que tu gâtes.
 export const CLUE_CHAPTERS = ['ch1', 'ch2', 'ch3'];
 export const NAME_CHAPTERS = ['ch4', 'ch5', 'ch6'];
@@ -290,6 +297,7 @@ export function scoreBoard(people, cfg) {
   const deadline = {};
   const d1 = revealState(cfg, people, '').openedAt;
   const d2 = nameState(cfg, people, '').openedAt;
+  const namesOpen = !!d2;
   CLUE_CHAPTERS.forEach((c) => { deadline[c] = d1; });
   NAME_CHAPTERS.forEach((c) => { deadline[c] = d2; });
   // Classement d'arrivée par étape (hors jokers et hors retard)
@@ -327,7 +335,8 @@ export function scoreBoard(people, cfg) {
       add(POINTS.bonusRank[r] ?? POINTS.bonus, `Énigme bonus (${r + 1}${r ? 'e' : 'er'})`, k);
     }
     // Le verdict du pari reste secret jusqu'à la soirée (Acte IV).
-    if (prog.guess_ok && cfg.game?.act4) add(POINTS.guess, 'Santa deviné');
+    // Le pari sur son protégé se vérifie quand les prénoms sont révélés.
+    if (prog.guess_ok && namesOpen) add(POINTS.guess, 'Protégé deviné');
     if (prog.finale) add(POINTS.finale, 'Mot final');
     out.set(p.id, { pts, lines });
   }
@@ -367,7 +376,7 @@ export function cachedClues(pid) {
   if (r?.secret) return r.secret;
   try { return JSON.parse(sessionStorage.getItem(cluesKey(pid)) || 'null'); } catch { return null; }
 }
-// Déchiffre uniquement les indices sur son Secret Santa (pas le tirage).
+// Déchiffre uniquement les indices sur la personne à gâter (pas le tirage complet).
 export async function revealClues(pid, pin) {
   const p = await backend.get(`participants/${pid}`);
   const d = await backend.get(`draw/${pid}`);

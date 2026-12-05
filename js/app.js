@@ -212,7 +212,7 @@ async function pageHome() {
         </a>`).join('')}
     </div>
     ${kid ? '' : revealCard(rv, draw)}
-    ${kid ? '' : santaCard(p, draw)}
+    ${kid ? '' : santaCard(p, draw, nv)}
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}
@@ -237,10 +237,10 @@ const POINTS_HELP = `<details class="how"><summary>Comment gagner des points ?</
   Avec un joker : +${POINTS.joker} seulement.<br>
   ⏰ Pas fini quand la révélation s’ouvre : <b>${POINTS.missed}</b> par chapitre manquant (et seulement +${POINTS.late} si tu le finis après).<br>
   🎲 Énigmes surprises : +${POINTS.bonusRank[0]} / +${POINTS.bonusRank[1]} / +${POINTS.bonusRank[2]} pour les 3 premiers, +${POINTS.bonus} ensuite.<br>
-  🕵️ Deviner ton Secret Santa : <b>+${POINTS.guess}</b> (un seul pari, verdict à la soirée). 🎄 Mot final à la fête : <b>+${POINTS.finale}</b>.</p>
+  🎯 Deviner qui tu vas gâter : <b>+${POINTS.guess}</b> (un seul pari, verdict quand les prénoms se dévoilent). 🎄 Mot final à la fête : <b>+${POINTS.finale}</b>.</p>
 </details>`;
 
-// ---------- Qui est ton Secret Santa ? ----------
+// ---------- À qui vas-tu offrir ? (indices des chapitres 1 à 3) ----------
 function revealWaitText(rv) {
   const date = rv.at ? `le ${formatDate(rv.at.toISOString())}` : '';
   if (rv.mode === 'solo') return rv.meDone ? (date ? `Révélation ${date}` : 'Bientôt !') : `Résous les 3 premiers chapitres${date ? ` · révélation ${date}` : ''}`;
@@ -256,12 +256,12 @@ function revealCard(rv, draw) {
     <div class="progress-mini"><b>${rv.finished} / ${rv.total}</b> joueurs prêts<div class="bar"><i style="width:${rv.total ? (rv.finished / rv.total) * 100 : 0}%"></i></div></div>
   </div>`;
 }
-function santaCard(p, draw) {
+function santaCard(p, draw, nv) {
   if (!draw) return '';
   const prog = p.progress || {};
   const secret = cachedClues(state.me.pid);
-  const head = '<h3 class="section">🕵️ Qui est ton Secret Santa ?</h3>';
-  const intro = `<p>Quelqu’un t’a tiré au sort... Chacun des <b>3 premiers chapitres</b> te donne <b>${CLUES_PER_CHAPTER} indices</b> sur son identité.</p>`;
+  const head = '<h3 class="section">🎯 À qui vas-tu offrir ton cadeau ?</h3>';
+  const intro = `<p>Le tirage t’a désigné quelqu’un à gâter... mais qui ? Chacun des <b>3 premiers chapitres</b> te donne <b>${CLUES_PER_CHAPTER} indices</b> sur cette personne. (Ton propre Secret Santa, lui, reste secret jusqu’à la soirée !)</p>`;
   if (!secret) return `${head}<div class="card santa">${intro}
     <form id="clues-pin" class="row"><input type="password" name="pin" placeholder="Ton code secret" required autocomplete="current-password"><button class="btn primary">Décoder</button></form>
     <p class="muted small">Tes indices sont chiffrés : seul ton code peut les lire.</p></div>`;
@@ -269,17 +269,18 @@ function santaCard(p, draw) {
   const clues = secret.clues.slice(0, n);
   const done = prog.guess_ok || prog.guess_ko;
   const people = (state.people || []).filter((x) => x.id !== state.me.pid && x.firstName && !isKid(x));
+  const verdict = !!nv?.open;
   return `${head}<div class="card santa">
     <p class="muted small">${CLUES_PER_CHAPTER} indices par chapitre, sur les chapitres 1 à 3 (${clues.length}/${secret.clues.length}).</p>
     ${clues.length ? `<ol class="clues">${clues.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : '<p class="muted">Résous le chapitre 1 pour recevoir tes premiers indices.</p>'}
-    ${done ? (state.config.game.act4
-      ? `<p class="${prog.guess_ok ? 'ok' : 'muted'}">${prog.guess_ok ? `✅ Bien vu ! Tu avais deviné ton Secret Santa (+${POINTS.guess} pts).` : '❌ Raté... ce n’était pas la bonne personne !'}</p>`
-      : `<p class="muted">🔒 Pari enregistré${guessName(prog.guess_who)}. Réponse <b>le soir de la fête</b> : personne ne sait qui lui offre son cadeau avant ce moment-là.</p>`) : `
+    ${done ? (verdict
+      ? `<p class="${prog.guess_ok ? 'ok' : 'muted'}">${prog.guess_ok ? `✅ Bien vu ! Tu avais deviné qui tu gâtes (+${POINTS.guess} pts).` : '❌ Raté... ce n’était pas la bonne personne !'}</p>`
+      : `<p class="muted">🔒 Pari enregistré${guessName(prog.guess_who)}. Verdict quand les <b>prénoms se dévoilent</b> (après les chapitres 4 à 6).</p>`) : `
     <form id="guess" class="row">
-      <select name="who" required><option value="">Je pense que c’est...</option>${people.map((x) => `<option value="${esc(x.id)}">${esc(x.firstName)} ${esc(x.lastName || '')}</option>`).join('')}</select>
+      <select name="who" required><option value="">Je pense que je gâte...</option>${people.map((x) => `<option value="${esc(x.id)}">${esc(x.firstName)} ${esc(x.lastName || '')}</option>`).join('')}</select>
       <button class="btn primary">Deviner</button>
     </form>
-    <p class="muted small">Un seul pari ! Le verdict tombe <b>le soir de la fête</b> : bonne réponse = +${POINTS.guess} pts. Plus tu attends, plus tu as d’indices.</p>`}
+    <p class="muted small">Un seul pari ! Verdict quand les prénoms se dévoilent : bonne réponse = +${POINTS.guess} pts. Plus tu attends, plus tu as d’indices.</p>`}
   </div>`;
 }
 function guessName(pid) {
@@ -292,11 +293,11 @@ function bindGuess() {
     const who = e.target.who.value;
     if (!who) return;
     const name = e.target.who.selectedOptions[0].textContent.trim();
-    if (!await modal({ title: 'Dernier mot ?', body: `<p>Tu paries que ton Secret Santa est <b>${esc(name)}</b> ? Un seul pari, et la réponse ne sera dévoilée qu’à la soirée.</p>`, confirm: 'Je suis sûr·e' })) return;
+    if (!await modal({ title: 'Dernier mot ?', body: `<p>Tu paries que tu vas gâter <b>${esc(name)}</b> ? Un seul pari : le verdict tombera quand les prénoms se dévoileront.</p>`, confirm: 'Je suis sûr·e' })) return;
     try {
       const ok = await checkGuess(cachedClues(state.me.pid), who);
       await recordGuess(state.me, ok, who);
-      sfx('walkie'); toast('Pari enregistré ! Verdict le soir de la fête 🤫', 'ok');
+      sfx('walkie'); toast('Pari enregistré ! Verdict à la révélation des prénoms 🤫', 'ok');
       render();
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -669,7 +670,7 @@ async function pageRiddles() {
       <li>🏆 <b>+${POINTS.step} points</b> au tableau de Hawkins</li>
       <li>🃏 Bloqué ? Utilise les indices, ou un joker.</li></ul></div>` : `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
       <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
-      <li>🕵️ Chapitres 1 à 3 : <b>${CLUES_PER_CHAPTER} indices</b> sur l’identité de <b>ton</b> Secret Santa (au QG), et ils ouvrent la <b>révélation du tirage</b></li>
+      <li>🎯 Chapitres 1 à 3 : <b>${CLUES_PER_CHAPTER} indices</b> sur la personne <b>que tu vas gâter</b> (au QG), et ils ouvrent la <b>révélation du tirage</b></li>
       <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li>
       <li>🔓 Chapitres 4 à 6 : ils dévoilent le <b>prénom</b> de la personne que tu gâtes</li></ul></div>`}
     <div class="acts">
@@ -718,7 +719,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
       <div class="question">${step.kind === 'bonus' ? esc(step.question).replace(/\n/g, '<br>') : step.question}</div>
       ${cfg && !solvedReward ? '<div id="game" class="game"></div>' : ''}
       <div id="answer-zone">
-        ${solvedReward ? rewardHtml(solvedReward) + (!kid && (gain || CLUE_CHAPTERS.includes(step.id)) ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? `🕵️ <b>${CLUES_PER_CHAPTER} nouveaux indices</b> sur ton Secret Santa. ` : ''}${NAME_CHAPTERS.includes(step.id) ? '🔓 Un pas de plus vers le <b>prénom</b> de ton protégé. ' : ''}${gain ? `🏆 <b>${gain[1] > 0 ? '+' : ''}${gain[1]} pts</b> · ${esc(gain[0])}` : ''} <a href="#/">Voir au QG ›</a></p>` : '') : `
+        ${solvedReward ? rewardHtml(solvedReward) + (!kid && (gain || CLUE_CHAPTERS.includes(step.id)) ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? `🎯 <b>${CLUES_PER_CHAPTER} nouveaux indices</b> sur la personne que tu vas gâter. ` : ''}${NAME_CHAPTERS.includes(step.id) ? '🔓 Un pas de plus vers le <b>prénom</b> de ton protégé. ' : ''}${gain ? `🏆 <b>${gain[1] > 0 ? '+' : ''}${gain[1]} pts</b> · ${esc(gain[0])}` : ''} <a href="#/">Voir au QG ›</a></p>` : '') : `
         ${noForm ? '' : `<form id="ans" class="row">
           <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
           <button class="btn primary">Valider</button>
@@ -931,7 +932,7 @@ async function pageRules() {
       <h3>Le déroulé</h3>
       ${event.miniEnabled ? `<p><b>🍬 Les mini-cadeaux</b> : en plus, chacun remplit une mini-liste (${esc(event.miniBudget)} € max par objet), dévoilée à tous au moment de la révélation du tirage. Tout le monde offre un petit cadeau à tout le monde.</p>` : ''}
       <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies. Seule la personne qui doit te gâter pourra la voir.</p>
-      <p><b>Acte II · Les chapitres 1 à 3</b> : chacun fait avancer l’histoire (Dossier Hawkins), donne une page de la <b>légende</b>, des points, et <b>2 indices sur ton Secret Santa</b> : fais ton pari (un seul) ! Personne ne sait qui lui offre son cadeau avant la soirée : c’est là que tombe le verdict (+${POINTS.guess} pts si tu as vu juste).</p>
+      <p><b>Acte II · Les chapitres 1 à 3</b> : chacun fait avancer l’histoire (Dossier Hawkins), donne une page de la <b>légende</b>, des points, et <b>2 indices sur la personne que tu vas gâter</b> : fais ton pari (un seul, +${POINTS.guess} pts si tu as vu juste, verdict quand les prénoms se dévoilent). <b>Ton propre Secret Santa reste secret jusqu’à la soirée</b> : c’est le mot final, trouvé ensemble avec les sceaux et la légende, qui révèle qui a offert à qui.</p>
       <p><b>Acte III · Le Tirage</b> : ${event.revealAt ? `le <b>${esc(formatDate(event.revealAt))}</b>` : 'à la date fixée par l’organisateur'}, si tout le groupe a fini les chapitres 1 à 3, chacun découvre la <b>liste d’envies</b> de la personne qu’il gâte (mais pas encore son prénom !), peut lui <b>écrire anonymement</b>, et les mini-listes se dévoilent. Tu reçois aussi ton <b>sceau</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
       <p><b>Les chapitres 4 à 6</b> : encore des pages de légende et des points. ${event.nameRevealAt ? `Le <b>${esc(formatDate(event.nameRevealAt))}</b>` : 'À la 2e date'}, si tout le groupe les a finis, le <b>prénom</b> de la personne que tu gâtes se dévoile.</p>
       <p><b>Acte IV · La Soirée</b> : les cadeaux ne portent <b>pas de prénom</b>, seulement les sceaux. La légende dit à quelle place va chaque symbole : on remet les lettres dans l’ordre, on tape le mot sur la guirlande... et la grande révélation affiche qui a offert quoi à qui.</p>

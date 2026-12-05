@@ -489,3 +489,6 @@ button.dossier-link { width: 100%; font: inherit; text-align: left; cursor: poin
 .kid-banner { width: 100%; border: 0; font: inherit; font-size: .8rem; letter-spacing: .04em; cursor: pointer; background: #12324a; color: #9fd8ff; padding: 6px; }
 .a-parent-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; }
 .a-parent-wrap select { max-width: 100%; }
+.signup-count .big-count { font-size: 1.15rem; }
+.signup-count .bar { height: 8px; background: rgba(255,255,255,.08); border-radius: 6px; overflow: hidden; margin: 10px 0; }
+.signup-count .bar i { display: block; height: 100%; background: linear-gradient(90deg, #3bff7a, #ffd23b); }

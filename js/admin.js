@@ -98,7 +98,7 @@ async function apercu() {
   return `
     <div class="stats">
       <div class="card stat"><b>${people.length}</b><span>participants</span></div>
-      <div class="card stat"><b>${joined}</b><span>inscrits</span></div>
+      <div class="card stat"><b>${joined}/${people.length}</b><span>inscrits</span></div>
       <div class="card stat"><b>${people.reduce((s, p) => s + p.wishes, 0)}</b><span>envies</span></div>
       <div class="card stat"><b>${draw ? '✓' : '–'}</b><span>tirage</span></div>
     </div>
@@ -146,7 +146,18 @@ async function participants() {
   const { event } = state.config;
   const draw = await drawStatus();
   const name = (id) => { const p = people.find((x) => x.id === id); return p ? fullName(p) : '?'; };
+  // Compteur d'inscrits : un enfant géré par son parent compte comme prêt.
+  const ready = (p) => !!p.uid || (p.kid && !!p.parent);
+  const done = people.filter(ready);
+  const waiting = people.filter((p) => !ready(p));
   return `
+    <div class="card signup-count">
+      <div class="row between"><b class="big-count">✅ ${done.length} / ${people.length} inscrits</b><button class="btn small ghost" id="refresh-p" type="button">🔄 Actualiser</button></div>
+      <div class="bar"><i style="width:${people.length ? (done.length / people.length) * 100 : 0}%"></i></div>
+      ${done.length ? `<p class="small">Prêts : ${done.map((p) => `<b>${esc(p.firstName)}</b>${p.joinedAt ? ` <span class="muted">(${esc(formatDate(p.joinedAt))})</span>` : ''}`).join(', ')}</p>` : ''}
+      ${waiting.length ? `<p class="small muted">En attente : ${waiting.map((p) => esc(p.firstName)).join(', ')}</p>` : '<p class="small ok">Tout le monde est prêt 🎉</p>'}
+      <p class="small muted">La liste se met à jour toute seule toutes les 20 secondes.</p>
+    </div>
     ${people.length < event.max ? `
     <form id="addp" class="card row wrap">
       <input name="first" placeholder="Prénom" required maxlength="40">
@@ -333,6 +344,16 @@ const bind = {
     });
   },
   participants() {
+    $('#refresh-p')?.addEventListener('click', () => render());
+    // Rafraîchit le compteur tant qu'on reste sur cet onglet (sans gêner une saisie en cours).
+    clearInterval(window.__hkSignupTimer);
+    window.__hkSignupTimer = setInterval(() => {
+      if (!location.hash.startsWith('#/admin/participants') || !$('#refresh-p')) { clearInterval(window.__hkSignupTimer); return; }
+      if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (document.querySelector('.modal')) return;
+      const y = window.scrollY;
+      render().then(() => window.scrollTo(0, y));
+    }, 20000);
     $('#addp')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;

@@ -481,3 +481,6 @@ details.legend-help { margin-bottom: 10px; }
 .check.nost { font-size: .82rem; opacity: .9; }
 .mystery { font-family: 'VT323', monospace; font-size: 3rem; color: var(--gold); text-shadow: 0 0 14px rgba(255, 200, 60, .6); letter-spacing: .15em; margin: .2em 0 .4em; }
 .mystery span { animation: neon 3s infinite; }
+.tabbar a { position: relative; min-width: 0; font-size: .62rem; }
+.tabbar a .badge { position: absolute; top: -2px; left: calc(50% + 6px); min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; border-radius: 8px; background: var(--red); color: #fff; font-size: .62rem; text-align: center; box-shadow: 0 0 8px rgba(255, 43, 43, .8); }
+.tabbar a .badge[hidden] { display: none; }

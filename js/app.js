@@ -60,17 +60,18 @@ function shell(content, { nav = true, title = '' } = {}) {
     ['#/', '🏠', 'QG', ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage']], ['#/liste', '🎁', 'Mes listes', ['#/liste', '#/mini']], ['#/sa-liste', '🎯', 'Sa liste', ['#/sa-liste']],
     ...(mini ? [['#/minis', '🍬', 'Minis', ['#/minis']]] : []),
     ['#/enigmes', '🔦', 'Énigmes', ['#/enigmes', '#/enigme/']],
+    ['#/tchat', '📻', 'Talkie', ['#/tchat']],
   ];
   const cur = (location.hash || '#/').split('?')[0];
   return `
     ${garland(18)}
     <header class="topbar">
       <a href="#/" class="brand"><span class="brand-small">Secret Santa</span><span class="brand-title ${(state.config?.event.name || 'Christmas in the Upside Down').length > 18 ? 'long' : ''}">${esc(state.config?.event.name || 'Christmas in the Upside Down')}</span></a>
-      <span class="row">${state.me ? '<a class="chip chat-chip" href="#/tchat" aria-label="Tchat">📻<b id="chat-badge" class="badge" hidden></b></a>' : ''}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
+      <span class="row">${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
-    ${nav && state.me ? `<nav class="tabbar">${tabs.map(([h, i, l, act]) => `<a href="${h}" class="${act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)) ? 'active' : ''}"><span>${i}</span>${l}</a>`).join('')}</nav>` : ''}
+    ${nav && state.me ? `<nav class="tabbar">${tabs.map(([h, i, l, act]) => `<a href="${h}" class="${act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)) ? 'active' : ''}"><span>${i}</span>${l}${h === '#/tchat' ? '<b id="chat-badge" class="badge" hidden></b>' : ''}</a>`).join('')}</nav>` : ''}
     <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${DEMO ? '' : ' · <a href="?demo=1#/test">Mode test</a>'}${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
 }
 function loading() { view().innerHTML = shell('<div class="spinner"></div>'); }

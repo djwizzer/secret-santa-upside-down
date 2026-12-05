@@ -203,20 +203,15 @@ export async function runDraw() {
   const byId = Object.fromEntries(people.map((p) => [p.id, p]));
 
   const ops = [];
-  // Paquet privé de chaque joueur (chiffré pour lui seul) :
-  //  - en tant que donneur : les indices sur la personne qu'il va gâter (+ de quoi vérifier son pari) ;
-  //  - en tant que receveur : le canal anonyme pour parler à son Secret Santa (qui reste secret jusqu'à la soirée).
-  // Chaque joueur reçoit un matricule secret (6 caractères) : il le voit, et la personne qui le gâte doit le décoder.
-  const codes = Object.fromEntries(people.map((p) => [p.id, makeCode()]));
-  const pack = Object.fromEntries(people.map((p) => [p.id, { me: codes[p.id] }]));
+  // Paquet privé de chaque joueur (chiffré pour lui seul) : le canal anonyme pour parler à son Secret Santa.
+  // Le Secret Santa lui-même reste secret : on le découvre à la remise des cadeaux.
+  const pack = Object.fromEntries(people.map((p) => [p.id, {}]));
   for (const [i, [giver, receiver]] of pairs.entries()) {
     const pos = positions[i];
     const frag = pos <= L ? { l: word[pos - 1], s: LEGEND[pos - 1] } : { l: '', s: 'joker' };
     const cid = randomId(20); // canal secret de messages anonymes entre ce Santa et son protégé
     const ct = await rsaEncrypt(byId[giver].publicKey, JSON.stringify({ to: receiver, lid: invites[receiver]?.listId || '', cid, ...frag }));
     ops.push({ type: 'set', path: `draw/${giver}`, data: { ct, at: new Date().toISOString() }, merge: true });
-    const gs = randomId(8);
-    Object.assign(pack[giver], { s: gs, h: await hashAnswer(codes[receiver], gs), clues: makeClues(codes[receiver]) });
     pack[receiver].cid = cid;
   }
   for (const p of people) {
@@ -235,30 +230,6 @@ export async function runDraw() {
   await backend.batch(ops);
   if (DEMO) localStorage.setItem('hk-demo-word', word); // mode test uniquement
   return { count: people.length, length: L };
-}
-
-// Matricule secret : 6 caractères sans ambiguïté (pas de O/0, I/1...).
-const CODE_ABC = 'ACEFHJKLMNPRTUVWXY34679';
-export function makeCode() { return Array.from({ length: 6 }, () => CODE_ABC[randomInt(CODE_ABC.length)]).join(''); }
-const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-// Six mini-énigmes, une par caractère du matricule de la personne à gâter.
-export function makeClues(code) {
-  return [...code].map((c, i) => {
-    let riddle;
-    if (/\d/.test(c)) {
-      const d = +c;
-      const a = randomInt(d + 1);
-      const b = 1 + randomInt(5);
-      riddle = [`le résultat de ${a} + ${d - a}`, `le résultat de ${d + b} − ${b}`, d % 2 === 0 && d ? `la moitié de ${d * 2}` : `le résultat de ${d + b} − ${b}`][randomInt(3)];
-    } else {
-      const n = ALPHA.indexOf(c);
-      const opts = [`la ${n + 1}e lettre de l’alphabet`];
-      if (n > 0) opts.push(`la lettre juste après « ${ALPHA[n - 1]} »`);
-      if (n < 25) opts.push(`la lettre juste avant « ${ALPHA[n + 1]} »`);
-      riddle = opts[randomInt(opts.length)];
-    }
-    return `Caractère n°${i + 1} : ${riddle}.`;
-  });
 }
 
 // ---------- Points du Tableau de Hawkins ----------
@@ -350,7 +321,6 @@ export function scoreBoard(people, cfg) {
     }
     // Le verdict du pari reste secret jusqu'à la soirée (Acte IV).
     // Le pari sur son protégé se vérifie quand les prénoms sont révélés.
-    if (prog.guess_ok) add(POINTS.guess, 'Matricule décodé');
     if (prog.finale) add(POINTS.finale, 'Mot final');
     out.set(p.id, { pts, lines });
   }

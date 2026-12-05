@@ -41,9 +41,24 @@ async function loadSession() {
   if (p) {
     const inv = await backend.get(`invites/${p.id}`).catch(() => null);
     state.me = { pid: p.id, participant: p, listId: inv?.listId || null };
+    // Enfants associés à ce joueur (papa ou maman) : il peut gérer leur liste et jouer pour eux.
+    const all = await backend.list('participants').catch(() => []);
+    state.me.kids = all.filter((x) => x.kid && x.parent === p.id);
+    const asKid = sessionStorage.getItem(AS_KID_KEY);
+    const kid = state.me.kids.find((x) => x.id === asKid);
+    if (kid) state.me = { pid: kid.id, participant: kid, listId: null, parent: p, kids: [] };
+    else if (asKid) sessionStorage.removeItem(AS_KID_KEY);
   }
 }
+const AS_KID_KEY = DEMO ? 'hk-as-kid-demo' : 'hk-as-kid';
+export function playAsKid(kidId) {
+  if (kidId) sessionStorage.setItem(AS_KID_KEY, kidId); else sessionStorage.removeItem(AS_KID_KEY);
+  stopChat();
+  location.hash = '#/';
+  location.reload();
+}
 export async function logout() {
+  sessionStorage.removeItem(AS_KID_KEY);
   await backend.signOut();
   clearCachedReveals();
   stopChat();
@@ -74,6 +89,7 @@ function shell(content, { nav = true, title = '' } = {}) {
       <span class="row">${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
+    ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
     ${nav && state.me ? `<nav class="tabbar">${tabs.map(([h, i, l, act]) => `<a href="${h}" class="${act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)) ? 'active' : ''}"><span>${i}</span>${l}${h === '#/tchat' ? '<b id="chat-badge" class="badge" hidden></b>' : ''}</a>`).join('')}</nav>` : ''}
     <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${DEMO ? '' : ' · <a href="?demo=1#/test">Mode test</a>'}${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
@@ -129,6 +145,8 @@ export async function render() {
 }
 function bindCommon() {
   $('#logout')?.addEventListener('click', logout);
+  $('#back-parent')?.addEventListener('click', () => playAsKid(null));
+  document.querySelectorAll('.play-kid').forEach((b) => b.addEventListener('click', () => playAsKid(b.dataset.kid)));
   if (state.me) { startChat(state.me); updateChatBadge(); }
   bindSoundButton();
 }
@@ -199,6 +217,7 @@ async function pageHome() {
       </div>
       ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
     </section>
+    ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Le Dossier Hawkins</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document(s) déclassifié(s)</small></span><span>›</span></a>
     ${openBonus.length ? `<a class="card dossier-link surprise-link" href="#/enigme/${esc(openBonus[0].id)}"><span class="glyph">🎲</span><span><b>${openBonus.length > 1 ? `${openBonus.length} énigmes bonus t’attendent !` : esc(openBonus[0].title)}</b><small>Fonce : les 3 premiers gagnent le plus de points</small></span><span>›</span></a>` : ''}
     <a class="card dossier-link" href="#/tchat"><span class="glyph">📻</span><span><b>Le talkie-walkie</b><small>${kid ? 'Le tchat de tout le groupe' : 'Tchat de groupe + messages anonymes avec ton Secret Santa'}</small></span><span>›</span></a>

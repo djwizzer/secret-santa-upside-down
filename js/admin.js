@@ -81,7 +81,7 @@ async function apercu() {
   const { event, game } = state.config;
   const people = await loadPeople();
   const draw = await drawStatus();
-  const joined = people.filter((p) => p.uid).length;
+  const joined = people.filter((p) => p.uid || (p.kid && p.parent)).length;
   const steps = [
     [!!event.date, 'Configurer l’événement (date, lieu, budget)', 'evenement'],
     [people.length >= 3, `Ajouter les participants (${people.length}/${event.max})`, 'participants'],
@@ -159,7 +159,7 @@ async function participants() {
         <div class="card prow" data-id="${esc(p.id)}">
           <div class="prow-head">
             <span class="avatar">${esc(p.firstName[0] || '?')}</span>
-            <div><b>${esc(fullName(p))}</b><small>${p.uid ? `✓ Inscrit · ${p.wishes} envie${p.wishes > 1 ? 's' : ''} · ${p.minis} mini · ${Object.keys(p.progress || {}).length} énigme(s)` : '✉️ Invitation pas encore ouverte'}</small></div>
+            <div><b>${esc(fullName(p))}</b><small>${p.kid && p.parent ? `🧒 Géré par ${esc(name(p.parent))} · ${p.minis} idée(s) · ${Object.keys(p.progress || {}).length} énigme(s)${p.uid ? ' · a aussi son compte' : ''}` : p.uid ? `✓ Inscrit · ${p.wishes} envie${p.wishes > 1 ? 's' : ''} · ${p.minis} mini · ${Object.keys(p.progress || {}).length} énigme(s)` : '✉️ Invitation pas encore ouverte'}</small></div>
           </div>
           <div class="row wrap">
             <button class="btn small a-copy">Copier le lien</button>
@@ -167,6 +167,7 @@ async function participants() {
             <button class="btn small ghost a-rename">Renommer</button>
             <label class="check nost" title="Énigmes de culture générale au lieu de celles sur Stranger Things"><input type="checkbox" class="a-nost" ${p.noST ? 'checked' : ''}><span>Pas fan de Stranger Things</span></label>
             <label class="check nost" title="Enfant : énigmes adaptées, hors tirage des cadeaux, sa liste est visible par tous"><input type="checkbox" class="a-kid" ${p.kid ? 'checked' : ''} ${draw ? 'disabled' : ''}><span>🧒 Enfant (hors tirage)</span></label>
+            ${p.kid ? `<label class="field inline a-parent-wrap"><span>👨‍👧 Enfant de</span><select class="a-parent"><option value="">— choisir le papa ou la maman —</option>${people.filter((x) => !x.kid).map((x) => `<option value="${esc(x.id)}" ${p.parent === x.id ? 'selected' : ''}>${esc(fullName(x))}</option>`).join('')}</select></label>` : ''}
             ${draw ? '' : `${p.uid ? '<button class="btn small ghost a-reset">Réinitialiser</button>' : ''}<button class="btn small ghost danger-text a-del">Supprimer</button>`}
           </div>
         </div>`).join('') || '<p class="muted">Aucun participant pour l’instant.</p>'}
@@ -353,6 +354,14 @@ const bind = {
       const url = inviteLink(p.id, p.key);
       if (navigator.share) { try { await navigator.share({ title: 'Secret Santa', text, url }); } catch { /* annulé */ } }
       else window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+    }));
+    document.querySelectorAll('.a-parent').forEach((sel) => sel.addEventListener('change', async () => {
+      const id = sel.closest('.prow').dataset.id;
+      try {
+        await backend.update(`participants/${id}`, { parent: sel.value });
+        toast(sel.value ? `${sel.selectedOptions[0].textContent} peut maintenant gérer la liste et jouer pour l’enfant depuis son compte` : 'Parent retiré', 'ok');
+        render();
+      } catch (err) { toast(err.message, 'error'); }
     }));
     document.querySelectorAll('.a-kid').forEach((c) => c.addEventListener('change', async () => {
       const id = c.closest('.prow').dataset.id;

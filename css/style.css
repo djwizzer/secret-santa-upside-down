@@ -484,3 +484,8 @@ details.legend-help { margin-bottom: 10px; }
 .tabbar a { position: relative; min-width: 0; font-size: .62rem; }
 .tabbar a .badge { position: absolute; top: -2px; left: calc(50% + 6px); min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; border-radius: 8px; background: var(--red); color: #fff; font-size: .62rem; text-align: center; box-shadow: 0 0 8px rgba(255, 43, 43, .8); }
 .tabbar a .badge[hidden] { display: none; }
+/* Parent qui joue pour son enfant */
+button.dossier-link { width: 100%; font: inherit; text-align: left; cursor: pointer; background: var(--card, rgba(20, 16, 30, .85)); }
+.kid-banner { width: 100%; border: 0; font: inherit; font-size: .8rem; letter-spacing: .04em; cursor: pointer; background: #12324a; color: #9fd8ff; padding: 6px; }
+.a-parent-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; }
+.a-parent-wrap select { max-width: 100%; }

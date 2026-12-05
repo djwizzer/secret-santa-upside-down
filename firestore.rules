@@ -10,6 +10,15 @@ service cloud.firestore {
     function jokerLimit() {
       return exists(/databases/$(db)/documents/config/game) ? get(/databases/$(db)/documents/config/game).data.get('jokers', 3) : 3;
     }
+    // Le parent associé à un enfant (participants/{enfant}.parent) peut gérer sa liste et jouer pour lui.
+    function isParentOf(pid) {
+      let k = get(/databases/$(db)/documents/participants/$(pid)).data;
+      return k.get('kid', false) == true && k.get('parent', '') != ''
+        && get(/databases/$(db)/documents/participants/$(k.get('parent', 'x'))).data.uid == request.auth.uid;
+    }
+    function ownsOrParent(pid) {
+      return get(/databases/$(db)/documents/participants/$(pid)).data.uid == request.auth.uid || isParentOf(pid);
+    }
     function inviteEmail(pid) { return get(/databases/$(db)/documents/invites/$(pid)).data.key + '@hawkins.party'; }
 
     // Un seul compte admin : le premier créé verrouille la place.
@@ -64,7 +73,7 @@ service cloud.firestore {
     // Mini-listes : visibles par tous les joueurs (chacun offre un mini-cadeau à tout le monde).
     match /minilists/{pid}/items/{iid} {
       allow read: if signedIn();
-      allow write: if signedIn() && get(/databases/$(db)/documents/participants/$(pid)).data.uid == request.auth.uid;
+      allow write: if signedIn() && ownsOrParent(pid);
       allow delete: if isAdmin();
     }
 
@@ -84,6 +93,8 @@ service cloud.firestore {
       allow update: if isAdmin() && onlyChanged(['firstName', 'lastName', 'noST']);
       // Mode enfant (hors tirage) : seulement avant le tirage.
       allow update: if isAdmin() && !drawDone() && onlyChanged(['kid']) && request.resource.data.kid is bool;
+      // Parent d'un enfant (papa ou maman), modifiable à tout moment.
+      allow update: if isAdmin() && onlyChanged(['parent']) && request.resource.data.parent is string;
       // L'admin peut réinitialiser un compte, seulement avant le tirage.
       allow update: if isAdmin() && !drawDone()
         && request.resource.data.uid == null && request.resource.data.publicKey == null && request.resource.data.encPrivKey == null
@@ -95,7 +106,7 @@ service cloud.firestore {
         && onlyChanged(['uid', 'publicKey', 'encPrivKey', 'joinedAt']);
       // Le joueur met à jour sa progression.
       // (les jokers ne peuvent qu'augmenter, dans la limite fixée par l'organisateur)
-      allow update: if signedIn() && resource.data.uid == request.auth.uid && onlyChanged(['progress', 'jokers'])
+      allow update: if signedIn() && (resource.data.uid == request.auth.uid || isParentOf(pid)) && onlyChanged(['progress', 'jokers'])
         && request.resource.data.get('jokers', []).size() >= resource.data.get('jokers', []).size()
         && request.resource.data.get('jokers', []).size() <= jokerLimit();
     }
@@ -121,7 +132,7 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
         && request.resource.data.at is string
-        && get(/databases/$(db)/documents/participants/$(request.resource.data.pid)).data.uid == request.auth.uid
+        && ownsOrParent(request.resource.data.pid)
         && request.resource.data.name == get(/databases/$(db)/documents/participants/$(request.resource.data.pid)).data.firstName;
       allow delete: if isAdmin();
     }

@@ -2,7 +2,7 @@
 import { backend, DEMO, newId } from './backend.js';
 import { state, shell, render, logout, fullName } from './app.js';
 import { $, esc, toast, modal, copyText, formatDate } from './ui.js';
-import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, CLUE_CHAPTERS, revealState } from './game.js';
+import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, CLUE_CHAPTERS, NAME_CHAPTERS, revealState, nameState, scoreBoard, launchSurprise } from './game.js';
 import { randomId } from './crypto.js';
 import { MAX_WORD } from './words.js';
 import { resetCustomMusic } from './sound.js';
@@ -91,6 +91,7 @@ async function apercu() {
     [!!event.revealAt, `Date de révélation du tirage choisie${event.revealAt ? ` (${formatDate(event.revealAt)})` : ''}`, 'evenement'],
     [CLUE_CHAPTERS.every((c) => game[c]), `Chapitres 1 à 3 ouverts (${CLUE_CHAPTERS.filter((c) => game[c]).length}/3)`, 'jeu'],
     [revealState(state.config, people, '').open, `Tirage révélé à tous (${revealState(state.config, people, '').finished}/${joined} ont fini les 3 premiers chapitres)`, 'jeu'],
+    [nameState(state.config, people, '').open, `Prénoms révélés (${nameState(state.config, people, '').finished}/${joined} ont fini les chapitres 4 à 6)`, 'jeu'],
     [CHAPTERS.every((c) => game[c]), `Tous les chapitres ouverts (${CHAPTERS.filter((c) => game[c]).length}/${CHAPTERS.length})`, 'jeu'],
     [game.act4, 'Acte IV lancé le soir de la fête', 'jeu'],
   ];
@@ -118,7 +119,8 @@ async function evenement() {
     <form id="ev" class="card stack">
       <label class="field"><span>Nom de l’événement</span><input name="name" value="${esc(e.name)}" maxlength="60"></label>
       <label class="field"><span>Date et heure de la soirée</span><input type="datetime-local" name="date" value="${esc(local)}"></label>
-      <label class="field"><span>🎁 Date de révélation du tirage (pour tout le monde en même temps)</span><input type="datetime-local" name="revealAt" value="${esc(revealLocal)}"><small class="muted">À cette date, si tout le groupe a résolu les 3 premiers chapitres, chacun découvre qui il doit gâter et les mini-listes se dévoilent. Tu peux aussi forcer l’ouverture dans l’onglet Jeu.</small></label>
+      <label class="field"><span>🎁 Date de révélation du tirage (pour tout le monde en même temps)</span><input type="datetime-local" name="revealAt" value="${esc(revealLocal)}"><small class="muted">À cette date, si tout le groupe a résolu les 3 premiers chapitres, chacun découvre la <b>liste</b> de la personne qu’il gâte (sans son prénom), peut lui écrire anonymement, et les mini-listes se dévoilent. Tu peux aussi forcer l’ouverture dans l’onglet Jeu.</small></label>
+      <label class="field"><span>🔓 Date de révélation des prénoms</span><input type="datetime-local" name="nameRevealAt" value="${esc(toLocal(e.nameRevealAt))}"><small class="muted">Au tirage, chacun découvre la <b>liste</b> de la personne qu’il gâte (sans son prénom) et peut lui écrire anonymement. Le prénom se dévoile à cette 2e date, quand tout le groupe a fini les chapitres 4 à 6.</small></label>
       <label class="field"><span>Lieu</span><input name="place" value="${esc(e.place)}" maxlength="120"></label>
       <label class="field"><span>Budget par cadeau (€)</span><input type="number" min="0" name="budget" value="${esc(e.budget)}"></label>
       <label class="toggle"><span><b>🍬 Mini-cadeaux</b><small>Chacun a aussi une mini-liste visible par tous, et offre un petit cadeau à tout le monde.</small></span><input type="checkbox" name="miniEnabled" ${e.miniEnabled ? 'checked' : ''}><i></i></label>
@@ -163,6 +165,7 @@ async function participants() {
             <button class="btn small a-copy">Copier le lien</button>
             <button class="btn small a-share">Partager</button>
             <button class="btn small ghost a-rename">Renommer</button>
+            <label class="check nost" title="Énigmes de culture générale au lieu de celles sur Stranger Things"><input type="checkbox" class="a-nost" ${p.noST ? 'checked' : ''}><span>Pas fan de Stranger Things</span></label>
             ${draw ? '' : `${p.uid ? '<button class="btn small ghost a-reset">Réinitialiser</button>' : ''}<button class="btn small ghost danger-text a-del">Supprimer</button>`}
           </div>
         </div>`).join('') || '<p class="muted">Aucun participant pour l’instant.</p>'}
@@ -211,10 +214,13 @@ async function jeu() {
   const bonus = await backend.list('bonus');
   const draw = await drawStatus();
   const rv = revealState(state.config, people, '');
+  const nv = nameState(state.config, people, '');
+  const sb = scoreBoard(people, state.config);
   const items = [
     ['act1', 'Acte I · ' + story.steps.find((s) => s.id === 'act1').title, 'Énigme d’entrée. Ouvert par défaut.'],
     ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, CLUE_CHAPTERS.includes(s.id) ? 'Page de légende + 2 indices sur son Secret Santa.' : 'Donne une page de légende.']),
-    ['act2', 'Forcer la révélation du tirage maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${rv.at ? `le ${formatDate(rv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les 3 premiers chapitres (${rv.finished}/${rv.total} prêts).`],
+    ['act2', 'Forcer la révélation du tirage maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${rv.at ? `le ${formatDate(rv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les 3 premiers chapitres (${rv.finished}/${rv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
+    ['names', 'Forcer la révélation des prénoms maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${nv.at ? `le ${formatDate(nv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les chapitres 4 à 6 (${nv.finished}/${nv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
     ['act4', 'Acte IV · La Soirée', 'À ouvrir le soir même, cadeaux réunis.'],
     ['legendFull', 'Joker : légende complète pour tous', 'Si personne n’a résolu les chapitres le jour J.'],
   ];
@@ -227,17 +233,18 @@ async function jeu() {
     <div class="card toggles">
       ${items.map(([id, label, sub]) => `
         <label class="toggle"><span><b>${esc(label)}</b><small>${esc(sub)}</small></span>
-          <input type="checkbox" data-g="${id}" ${game[id] ? 'checked' : ''} ${id === 'act2' && !draw ? 'disabled' : ''}><i></i></label>`).join('')}
+          <input type="checkbox" data-g="${id}" ${game[id] ? 'checked' : ''} ${(id === 'act2' || id === 'names') && !draw ? 'disabled' : ''}><i></i></label>`).join('')}
     </div>
     <h3 class="section">Progression des joueurs</h3>
     <div class="card scroll-x">
-      <table class="progress"><thead><tr><th></th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 2 - CHAPTERS.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
-      <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td>${cols.map((c) => `<td>${(p.jokers || []).includes(c) ? '🃏' : (p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
+      <table class="progress"><thead><tr><th></th><th>Pts</th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 2 - CHAPTERS.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
+      <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td><td><b>${sb.get(p.id)?.pts ?? 0}</b></td>${cols.map((c) => `<td>${(p.jokers || []).includes(c) ? '🃏' : (p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 2}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
     </div>
     <h3 class="section">Énigmes bonus</h3>
     <div class="card">
       <p class="small muted">Dans le tableau : ✓ = résolu, 🃏 = résolu avec un joker.</p>
-      <p class="small muted">Tu peux ajouter tes propres énigmes pour les autres (tu connais la réponse, donc elles ne comptent pas pour toi 😉).</p>
+      <div class="row between surprise-row"><span><b>🎲 Énigme surprise</b><br><small class="muted">Chaque joueur reçoit une énigme courte différente, tirée d’une banque (culture générale, ou Stranger Things pour les fans). Les 3 plus rapides gagnent le plus. Tu joues aussi : tu ne connais pas les réponses !</small></span><button class="btn primary small" id="surprise">Lancer</button></div>
+      <p class="small muted">Tu peux aussi ajouter tes propres énigmes pour les autres (tu connais la réponse, donc elles ne comptent pas pour toi 😉).</p>
       ${bonus.map((b) => `
         <div class="row between bonus-row" data-id="${esc(b.id)}">
           <span><b>${esc(b.title)}</b></span>
@@ -281,6 +288,7 @@ const bind = {
         finalMessage: f.finalMessage.value.trim(),
         boardPrize: f.boardPrize.value.trim(),
         revealAt: f.revealAt.value ? new Date(f.revealAt.value).toISOString() : '',
+        nameRevealAt: f.nameRevealAt.value ? new Date(f.nameRevealAt.value).toISOString() : '',
       };
       try { await backend.set('config/event', data, true); toast('Enregistré', 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
     });
@@ -341,6 +349,11 @@ const bind = {
       const url = inviteLink(p.id, p.key);
       if (navigator.share) { try { await navigator.share({ title: 'Secret Santa', text, url }); } catch { /* annulé */ } }
       else window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+    }));
+    document.querySelectorAll('.a-nost').forEach((c) => c.addEventListener('change', async () => {
+      const id = c.closest('.prow').dataset.id;
+      try { await backend.update(`participants/${id}`, { noST: c.checked }); toast(c.checked ? 'Énigmes « culture générale » pour ce joueur' : 'Énigmes Stranger Things pour ce joueur', 'ok'); }
+      catch (err) { c.checked = !c.checked; toast(err.message, 'error'); }
     }));
     document.querySelectorAll('.a-rename').forEach((b) => b.addEventListener('click', async () => {
       const p = await rowData(b);
@@ -412,7 +425,9 @@ const bind = {
       await backend.set('config/game', { jokers: n }, true); toast(`${n} joker(s) par joueur`, 'ok');
     });
     document.querySelectorAll('[data-g]').forEach((c) => c.addEventListener('change', async () => {
-      try { await backend.set('config/game', { [c.dataset.g]: c.checked }, true); toast(c.checked ? 'Ouvert' : 'Fermé', 'ok'); }
+      const g = c.dataset.g;
+      const extra = (g === 'act2' || g === 'names') ? { [`${g}At`]: c.checked ? new Date().toISOString() : null } : {};
+      try { await backend.set('config/game', { [g]: c.checked, ...extra }, true); state.config.game = { ...state.config.game, [g]: c.checked, ...extra }; toast(c.checked ? 'Ouvert' : 'Fermé', 'ok'); }
       catch (err) { toast(err.message, 'error'); c.checked = !c.checked; }
     }));
     document.querySelectorAll('.b-open').forEach((c) => c.addEventListener('change', async () => {
@@ -423,6 +438,10 @@ const bind = {
       if (!await modal({ title: 'Supprimer cette énigme ?', confirm: 'Supprimer', danger: true })) return;
       await backend.del(`bonus/${b.closest('.bonus-row').dataset.id}`); render();
     }));
+    $('#surprise')?.addEventListener('click', async () => {
+      if (!await modal({ title: 'Lancer une énigme surprise ?', body: '<p>Elle apparaît tout de suite au QG de chaque joueur. Pense à prévenir dans le tchat 😉</p>', confirm: '🎲 Lancer' })) return;
+      try { const n = await launchSurprise(); toast(`Énigme surprise n°${n} lancée !`, 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
+    });
     $('#bf').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;

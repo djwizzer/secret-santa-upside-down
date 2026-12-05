@@ -92,7 +92,7 @@ function drawMessages() {
 }
 
 const TABS = [['group', '📻 Groupe'], ['santa', '🎅 Mon Santa'], ['protege', '🎁 Mon protégé']];
-export async function chatPage(player) {
+export async function chatPage(player, namesOpen = true) {
   startChat(player);
   const k = currentKey() || 'group';
   let intro = '';
@@ -106,7 +106,10 @@ export async function chatPage(player) {
   } else {
     intro = 'Discussion avec la personne que tu gâtes. <b>Elle ne sait pas que c’est toi</b> : tes messages arrivent signés « Ton Secret Santa ».';
     if (!channels.protege) locked = 'Ce canal s’ouvre quand tu as découvert ton tirage (après la révélation).';
-    else {
+    else if (!namesOpen) {
+      otherLabel = '🎁 Ton protégé';
+      intro = 'Discussion avec la <b>personne mystère</b> que tu gâtes (son prénom se dévoilera plus tard). Elle ne sait pas que c’est toi : tes messages arrivent signés « Ton Secret Santa ».';
+    } else {
       const r = cachedReveal(player.pid);
       const to = await backend.get(`participants/${r.to}`).catch(() => null);
       otherLabel = to?.firstName || 'Ton protégé';

@@ -471,3 +471,13 @@ details.legend-help { margin-bottom: 10px; }
 .chat-tabs a { position: relative; }
 .chat-tabs .badge { margin-left: 4px; display: inline-block; min-width: 16px; height: 16px; line-height: 16px; border-radius: 8px; background: var(--red); color: #fff; font-size: .65rem; padding: 0 4px; }
 .chat-tabs .badge[hidden] { display: none; }
+.pts-lines { list-style: none; padding: 0; margin: 6px 0 0; }
+.pts-lines li { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed var(--line); font-size: .88rem; }
+.pts-lines b { color: var(--gold); font-family: 'VT323', monospace; font-size: 1.05rem; }
+.pts-lines b.neg { color: #ff6b6b; }
+.surprise-link { border-color: var(--gold); box-shadow: 0 0 16px rgba(255, 200, 60, .25); animation: pulse-gold 2.4s ease-in-out infinite; }
+@keyframes pulse-gold { 50% { box-shadow: 0 0 26px rgba(255, 200, 60, .45); } }
+.surprise-row { gap: 12px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.check.nost { font-size: .82rem; opacity: .9; }
+.mystery { font-family: 'VT323', monospace; font-size: 3rem; color: var(--gold); text-shadow: 0 0 14px rgba(255, 200, 60, .6); letter-spacing: .15em; margin: .2em 0 .4em; }
+.mystery span { animation: neon 3s infinite; }

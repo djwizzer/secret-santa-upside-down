@@ -8,7 +8,7 @@ import {
 import {
   loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
   drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
-  score, chaptersSolved, recordGuess, checkGuess, POINTS,
+  scoreBoard, stepGain, surpriseFor, nameState, NAME_CHAPTERS, chaptersSolved, recordGuess, checkGuess, POINTS,
   CLUE_CHAPTERS, CLUES_PER_CHAPTER, clueChaptersSolved, revealState, cachedClues, revealClues,
 } from './game.js';
 import { unhide } from './crypto.js';
@@ -131,7 +131,7 @@ function bindCommon() {
 // ---------- Tchat ----------
 async function pageChat() {
   if (!state.me) { location.hash = '#/'; return; }
-  view().innerHTML = shell(await chatPage(state.me), { title: '📻 Le talkie-walkie' });
+  view().innerHTML = shell(await chatPage(state.me, (await namesInfo()).open), { title: '📻 Le talkie-walkie' });
   bindChatPage();
 }
 
@@ -146,6 +146,7 @@ async function pageHome() {
   const step = (id) => story.steps.find((s) => s.id === id);
   const people = await backend.list('participants');
   state.people = people;
+  const openBonus = (await backend.list('bonus').catch(() => [])).filter((b) => b.open && !progress[b.id]);
   const myWishes = state.me.listId ? await backend.list(`wishlists/${state.me.listId}/wishes`) : [];
   const myMinis = event.miniEnabled ? await backend.list(`minilists/${state.me.pid}/items`).catch(() => []) : [];
   let miniDone = 0;
@@ -154,15 +155,19 @@ async function pageHome() {
   const chapters = CHAPTERS;
   const total = 3 + chapters.length;
   const rv = revealState(state.config, people, state.me.pid);
+  const nv = nameState(state.config, people, state.me.pid);
   const acts = [
     { n: 'I', t: step('act1').title, href: '#/portail', open: game.act1, done: !!progress.act1, sub: progress.act1 ? 'Portail franchi' : 'Une énigme pour entrer' },
     { n: '🎁', t: 'Ta liste d’envies', href: '#/liste', open: true, done: myWishes.length > 0, sub: `${myWishes.length} idée${myWishes.length > 1 ? 's' : ''} de cadeau` },
     { n: 'II', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
     { n: 'III', t: step('act2').title, href: '#/tirage', open: rv.open && !!draw, done: !!cachedReveal(state.me.pid) || !!progress.act2, sub: !draw ? 'Le tirage n’a pas encore eu lieu' : rv.open ? 'Découvre qui tu dois gâter' : revealWaitText(rv) },
+    { n: '🔓', t: 'Le prénom de ton protégé', href: '#/tirage', open: rv.open && nv.open && !!draw, done: nv.open && !!cachedReveal(state.me.pid), sub: nv.open ? 'Révélé ! Ouvre ton tirage' : `${nv.finished}/${nv.total} ont fini les chapitres 4 à 6${nv.at ? ` · le ${formatDate(nv.at.toISOString())}` : ''}` },
     ...(event.miniEnabled ? [{ n: '🍬', t: 'Les mini-cadeaux', href: '#/minis', open: true, done: miniDone >= people.length - 1 && people.length > 1, sub: rv.open && draw ? `${miniDone} / ${Math.max(0, people.length - 1)} trouvés · ${myMinis.length} idée(s) dans ta mini-liste` : `${myMinis.length} idée(s) dans ta mini-liste · celles des autres se dévoilent avec le tirage` }] : []),
     { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
   ];
-  const board = people.filter((x) => x.uid).map((x) => ({ name: x.firstName, pts: score(x), me: x.id === state.me.pid }))
+  const sb = scoreBoard(people, state.config);
+  const myLines = sb.get(state.me.pid)?.lines || [];
+  const board = people.filter((x) => x.uid).map((x) => ({ name: x.firstName, pts: sb.get(x.id)?.pts || 0, me: x.id === state.me.pid }))
     .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
   const medal = (i) => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
   view().innerHTML = shell(`
@@ -178,6 +183,7 @@ async function pageHome() {
       ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
     </section>
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Le Dossier Hawkins</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document(s) déclassifié(s)</small></span><span>›</span></a>
+    ${openBonus.length ? `<a class="card dossier-link surprise-link" href="#/enigme/${esc(openBonus[0].id)}"><span class="glyph">🎲</span><span><b>${openBonus.length > 1 ? `${openBonus.length} énigmes bonus t’attendent !` : esc(openBonus[0].title)}</b><small>Fonce : les 3 premiers gagnent le plus de points</small></span><span>›</span></a>` : ''}
     <a class="card dossier-link" href="#/tchat"><span class="glyph">📻</span><span><b>Le talkie-walkie</b><small>Tchat de groupe + messages anonymes avec ton Secret Santa</small></span><span>›</span></a>
     <h3 class="section">Ton aventure</h3>
     <div class="acts">
@@ -194,11 +200,8 @@ async function pageHome() {
     <div class="card board">
       ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner (top 3) :</b> ${esc(event.boardPrize)}</p>` : ''}
       ${board.length ? board.map((b, i) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(i)} ${esc(b.name)}</span><span class="pts">${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
-      <details class="how"><summary>Comment gagner des points ?</summary>
-        <p>Chaque énigme résolue : <b>+${POINTS.step}</b> (avec un joker : +${POINTS.joker} seulement).<br>
-        Deviner qui est ton Secret Santa : <b>+${POINTS.guess}</b> (un seul essai !).<br>
-        Trouver le mot final le soir de la fête : <b>+${POINTS.finale}</b>.</p>
-      </details>
+      ${POINTS_HELP}
+      ${myLines.length ? `<details class="how"><summary>Le détail de mes points</summary><ul class="pts-lines">${myLines.map(([l, n]) => `<li><span>${esc(l)}</span><b class="${n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</b></li>`).join('')}</ul></details>` : ''}
     </div>`);
   bindGuess();
   $('#clues-pin')?.addEventListener('submit', async (e) => {
@@ -210,6 +213,14 @@ async function pageHome() {
   $$('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Pas encore... l’organisateur ouvrira ce passage.'); }));
 }
 const $$ = (s) => [...document.querySelectorAll(s)];
+
+const POINTS_HELP = `<details class="how"><summary>Comment gagner des points ?</summary>
+  <p><b>C’est une course !</b> Sur chaque chapitre : le <b>1er</b> à le résoudre gagne <b>+${POINTS.rank[0]}</b>, le <b>2e +${POINTS.rank[1]}</b>, le <b>3e +${POINTS.rank[2]}</b>, tous les suivants <b>+${POINTS.step}</b>.<br>
+  Avec un joker : +${POINTS.joker} seulement.<br>
+  ⏰ Pas fini quand la révélation s’ouvre : <b>${POINTS.missed}</b> par chapitre manquant (et seulement +${POINTS.late} si tu le finis après).<br>
+  🎲 Énigmes surprises : +${POINTS.bonusRank[0]} / +${POINTS.bonusRank[1]} / +${POINTS.bonusRank[2]} pour les 3 premiers, +${POINTS.bonus} ensuite.<br>
+  🕵️ Deviner ton Secret Santa : <b>+${POINTS.guess}</b> (un seul essai). 🎄 Mot final à la fête : <b>+${POINTS.finale}</b>.</p>
+</details>`;
 
 // ---------- Qui est ton Secret Santa ? ----------
 function revealWaitText(rv) {
@@ -541,11 +552,13 @@ async function pageTheirList() {
       ${draw && open ? '<a class="btn primary" href="#/tirage">Ouvrir mon tirage</a>' : ''}</div>`, { title: 'Sa liste' });
     return;
   }
-  const to = await backend.get(`participants/${r.to}`);
+  const nv = await namesInfo();
+  const to = nv.open ? await backend.get(`participants/${r.to}`) : null;
   const wishes = r.lid ? sortWishes(await backend.list(`wishlists/${r.lid}/wishes`)) : [];
   view().innerHTML = shell(`
-    <p class="lead">Tu es le Secret Santa de <b>${esc(to ? fullName(to) : '???')}</b>. Budget : ${esc(state.config.event.budget)} €.</p>
-    <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(to?.firstName || 'Cette personne')} n’a encore rien ajouté. Repasse plus tard !</p>`}</div>`, { title: 'Sa liste d’envies' });
+    ${nv.open ? `<p class="lead">Tu es le Secret Santa de <b>${esc(to ? fullName(to) : '???')}</b>. Budget : ${esc(state.config.event.budget)} €.</p>`
+    : `<p class="lead">Tu gâtes une <b>personne mystère</b> 🕵️ Budget : ${esc(state.config.event.budget)} €.</p><p class="muted small">${namesWaitText(nv)} Une question ? <a href="#/tchat?c=protege">Écris-lui anonymement</a>.</p>`}
+    <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(to?.firstName || 'Cette personne')} n’a encore rien ajouté. Repasse plus tard, ou <a href="#/tchat?c=protege">demande-lui</a> !</p>`}</div>`, { title: 'Sa liste d’envies' });
 }
 
 async function pageDossier() {
@@ -584,7 +597,8 @@ async function pageRiddles() {
     <div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
       <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
       <li>🕵️ Chapitres 1 à 3 : <b>${CLUES_PER_CHAPTER} indices</b> sur l’identité de <b>ton</b> Secret Santa (au QG), et ils ouvrent la <b>révélation du tirage</b></li>
-      <li>🏆 <b>+${POINTS.step} points</b> au tableau de Hawkins</li></ul></div>
+      <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li>
+      <li>🔓 Chapitres 4 à 6 : ils dévoilent le <b>prénom</b> de la personne que tu gâtes</li></ul></div>
     <div class="acts">
       ${chapters.map((c) => `
         <a class="act card ${game[c.id] ? '' : 'locked'} ${progress[c.id] ? 'done' : ''}" href="${game[c.id] ? `#/enigme/${c.id}` : '#/enigmes'}">
@@ -592,7 +606,7 @@ async function pageRiddles() {
           <span class="act-state">${progress[c.id] ? '✓' : game[c.id] ? '›' : '🔒'}</span>
         </a>`).join('')}
     </div>
-    ${bonus.length ? `<h3 class="section">Énigmes bonus</h3><div class="acts">${bonus.map((b) => `
+    ${bonus.length ? `<h3 class="section">Énigmes bonus & surprises</h3><div class="acts">${bonus.map((b) => `
       <a class="act card ${progress[b.id] ? 'done' : ''}" href="#/enigme/${esc(b.id)}"><span class="act-n">✦</span><span class="act-body"><b>${esc(b.title)}</b><small>${progress[b.id] ? 'Résolue' : 'Disponible'}</small></span><span class="act-state">${progress[b.id] ? '✓' : '›'}</span></a>`).join('')}</div>` : ''}
     <h3 class="section">Ta légende</h3>
     ${LEGEND_HELP}
@@ -606,16 +620,20 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
   let salt = story.salt;
   if (!base && id?.startsWith('b_')) {
     const b = await backend.get(`bonus/${id}`);
-    if (b?.open) { base = { ...b, id, kind: 'bonus', intro: '', hint: '' }; salt = b.salt; }
+    const solved = (state.me.participant.progress || {})[id];
+    if (b?.kind === 'surprise' && (b.open || solved)) ({ step: base, salt } = await surpriseFor({ ...b, id }, state.me.pid, !!state.me.participant.noST));
+    else if (b?.open) { base = { ...b, id, kind: 'bonus', intro: '', hint: '' }; salt = b.salt; }
   }
   if (!base) throw new Error('Énigme introuvable.');
   if (base.kind !== 'bonus' && !state.config.game[base.id]) throw new Error('Ce passage n’est pas encore ouvert.');
-  const step = { ...base, ...pickVariant(base, state.me.pid) };
+  const step = { ...base, ...pickVariant(base, state.me.pid, !!state.me.participant.noST) };
   const cfg = step.game ? JSON.parse(unhide(step.game)) : null;
   const noForm = cfg?.type === 'lock';
   const hints = step.hints || (step.hint ? [step.hint] : []);
   const jokersLeft = jokersRemaining(state.me.participant, state.config.game);
   const solvedReward = localRewards(state.me.pid)[step.id];
+  const gain = solvedReward && (step.kind === 'chapter' || step.kind === 'bonus')
+    ? stepGain(await backend.list('participants'), state.config, state.me.pid, step.id) : null;
   view().innerHTML = shell(`
     <a href="${step.kind === 'chapter' || step.kind === 'bonus' ? '#/enigmes' : '#/'}" class="back">‹ Retour</a>
     <section class="riddle card">
@@ -625,7 +643,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
       <div class="question">${step.kind === 'bonus' ? esc(step.question).replace(/\n/g, '<br>') : step.question}</div>
       ${cfg && !solvedReward ? '<div id="game" class="game"></div>' : ''}
       <div id="answer-zone">
-        ${solvedReward ? rewardHtml(solvedReward) + (step.kind === 'chapter' ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? `🕵️ <b>${CLUES_PER_CHAPTER} nouveaux indices</b> sur ton Secret Santa, et ` : '🏆 '}<b>+${POINTS.step} pts</b> au tableau. <a href="#/">Voir au QG ›</a></p>` : '') : `
+        ${solvedReward ? rewardHtml(solvedReward) + (gain || CLUE_CHAPTERS.includes(step.id) ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? `🕵️ <b>${CLUES_PER_CHAPTER} nouveaux indices</b> sur ton Secret Santa. ` : ''}${NAME_CHAPTERS.includes(step.id) ? '🔓 Un pas de plus vers le <b>prénom</b> de ton protégé. ' : ''}${gain ? `🏆 <b>${gain[1] > 0 ? '+' : ''}${gain[1]} pts</b> · ${esc(gain[0])}` : ''} <a href="#/">Voir au QG ›</a></p>` : '') : `
         ${noForm ? '' : `<form id="ans" class="row">
           <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
           <button class="btn primary">Valider</button>
@@ -728,13 +746,24 @@ async function pageDraw() {
     catch (err) { sfx('error'); toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Révéler'; }
   });
 }
+async function namesInfo() {
+  return nameState(state.config, await backend.list('participants'), state.me.pid);
+}
+function namesWaitText(nv) {
+  return `Son prénom se dévoilera ${nv.at ? `le <b>${esc(formatDate(nv.at.toISOString()))}</b>` : 'plus tard'}, quand tout le groupe aura fini les <b>chapitres 4 à 6</b> (${nv.finished}/${nv.total} prêts).`;
+}
 async function showReveal(r, animate = false) {
-  const to = await backend.get(`participants/${r.to}`);
+  const nv = await namesInfo();
+  const to = nv.open ? await backend.get(`participants/${r.to}`) : null;
   view().innerHTML = shell(`
     <section class="reveal ${animate ? 'animate' : ''}">
-      <p class="eyebrow">Tu es le Secret Santa de...</p>
-      <h1 class="title big name">${esc(to ? fullName(to) : '???')}</h1>
+      ${nv.open ? `<p class="eyebrow">Tu es le Secret Santa de...</p>
+      <h1 class="title big name">${esc(to ? fullName(to) : '???')}</h1>` : `<p class="eyebrow">Ta mission secrète</p>
+      <div class="mystery name">🎁 <span>? ? ?</span></div>
+      <p>Tu dois gâter une <b>personne mystère</b>. Tu as déjà sa liste d’envies, et tu peux lui écrire anonymement pour en savoir plus.</p>
+      <p class="muted">${namesWaitText(nv)}</p>`}
       <a class="btn primary" href="#/sa-liste">Voir sa liste d’envies</a>
+      <a class="btn" href="#/tchat?c=protege">📻 Lui écrire (anonyme)</a>
       ${fragmentHtml(r)}
       <p class="muted small center">Cette page se referme quand tu te déconnectes. Tu pourras la rouvrir avec ton code.</p>
     </section>`, { title: '' });
@@ -825,9 +854,14 @@ async function pageRules() {
       <h3>Le déroulé</h3>
       ${event.miniEnabled ? `<p><b>🍬 Les mini-cadeaux</b> : en plus, chacun remplit une mini-liste (${esc(event.miniBudget)} € max par objet), dévoilée à tous au moment de la révélation du tirage. Tout le monde offre un petit cadeau à tout le monde.</p>` : ''}
       <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies. Seule la personne qui doit te gâter pourra la voir.</p>
-      <p><b>Acte II · Les chapitres</b> : en décembre, six chapitres s’ouvrent les uns après les autres. Chacun fait avancer l’histoire (à relire dans le Dossier Hawkins), donne une page de la <b>légende</b> et des points. Les 3 premiers donnent aussi des <b>indices sur ton Secret Santa</b> : devine qui c’est pour +${POINTS.guess} pts !</p>
-      <p><b>Acte III · Le Tirage</b> : ${state.config.event.revealAt ? `le <b>${esc(formatDate(state.config.event.revealAt))}</b>` : 'à la date fixée par l’organisateur'}, ${state.config.event.revealMode === 'solo' ? 'si tu as résolu les 3 premiers chapitres' : 'si tout le groupe a résolu les 3 premiers chapitres'}, tout le monde découvre en même temps qui il doit gâter (et les mini-listes se dévoilent). Tu reçois aussi un <b>fragment</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
-      <p><b>Acte IV · La Soirée</b> : tous les cadeaux réunis, la légende permet de remettre les lettres dans l’ordre. Le mot tapé sur la guirlande déclenche la grande révélation.</p>
+      <p><b>Acte II · Les chapitres 1 à 3</b> : chacun fait avancer l’histoire (Dossier Hawkins), donne une page de la <b>légende</b>, des points, et <b>2 indices sur ton Secret Santa</b> : devine qui c’est pour +${POINTS.guess} pts !</p>
+      <p><b>Acte III · Le Tirage</b> : ${event.revealAt ? `le <b>${esc(formatDate(event.revealAt))}</b>` : 'à la date fixée par l’organisateur'}, si tout le groupe a fini les chapitres 1 à 3, chacun découvre la <b>liste d’envies</b> de la personne qu’il gâte (mais pas encore son prénom !), peut lui <b>écrire anonymement</b>, et les mini-listes se dévoilent. Tu reçois aussi ton <b>sceau</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
+      <p><b>Les chapitres 4 à 6</b> : encore des pages de légende et des points. ${event.nameRevealAt ? `Le <b>${esc(formatDate(event.nameRevealAt))}</b>` : 'À la 2e date'}, si tout le groupe les a finis, le <b>prénom</b> de la personne que tu gâtes se dévoile.</p>
+      <p><b>Acte IV · La Soirée</b> : les cadeaux ne portent <b>pas de prénom</b>, seulement les sceaux. La légende dit à quelle place va chaque symbole : on remet les lettres dans l’ordre, on tape le mot sur la guirlande... et la grande révélation affiche qui a offert quoi à qui.</p>
+      <h3>Les points 🏆</h3>
+      <p>C’est une course : le 1er à résoudre un chapitre gagne +${POINTS.rank[0]}, le 2e +${POINTS.rank[1]}, le 3e +${POINTS.rank[2]}, les suivants +${POINTS.step}. Un chapitre pas fini quand une révélation s’ouvre : ${POINTS.missed}. Des <b>énigmes surprises</b> tombent de temps en temps pour gagner des bonus. Le podium est récompensé le soir de la fête !</p>
+      <h3>Le talkie-walkie 📻</h3>
+      <p>Un tchat de groupe, plus deux canaux anonymes : un avec ton Secret Santa, un avec la personne que tu gâtes.</p>
       <h3>Anti-triche</h3>
       <p>Le tirage est chiffré pour chaque joueur avec son propre code : même l’organisateur ne peut pas le lire. Les réponses des énigmes ne sont stockées nulle part en clair.</p>
     </div>`, { title: 'Règles du jeu', nav: !!state.me });

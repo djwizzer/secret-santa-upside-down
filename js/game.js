@@ -18,8 +18,8 @@ export async function getStep(id) {
 }
 
 export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
-export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, act4: false, legendFull: false };
-export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Christmas in the Upside Down', revealAt: '', revealMode: 'group', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', exclusions: [] };
+export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, act4: false, legendFull: false, names: false };
+export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Christmas in the Upside Down', revealAt: '', nameRevealAt: '', revealMode: 'group', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', exclusions: [] };
 
 export async function loadConfig() {
   const [ev, game] = await Promise.all([backend.get('config/event'), backend.get('config/game')]);
@@ -51,11 +51,37 @@ export function fullLegend() {
 }
 
 // Chaque joueur reçoit sa variante de l'énigme (toujours la même pour lui).
-export function pickVariant(step, pid) {
+const fnv = (str) => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
+// noST = joueur « pas fan de Stranger Things » : on écarte les variantes qui demandent de connaître la série.
+export function pickVariant(step, pid, noST = false) {
   if (!step.variants?.length) return {};
-  let h = 2166136261;
-  for (const c of `${pid}:${step.id}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
-  return step.variants[h % step.variants.length];
+  const pool = noST ? step.variants.filter((v) => !v.st) : step.variants;
+  const list = pool.length ? pool : step.variants;
+  return list[fnv(`${pid}:${step.id}`) % list.length];
+}
+
+// ---------- Énigmes surprises ----------
+// L'organisateur lance une « surprise » (bonus/{id} avec kind 'surprise' et un numéro n).
+// Chaque joueur reçoit une énigme différente de la banque, jamais deux fois la même.
+let bankCache;
+export async function loadBonusBank() {
+  if (!bankCache) bankCache = (await import('./bonus-bank.js')).BONUS_BANK;
+  return bankCache;
+}
+export async function surpriseFor(bonus, pid, noST = false) {
+  const bank = await loadBonusBank();
+  const idx = bank.items.map((it, i) => [it, i]).filter(([it]) => !(noST && it.st)).map(([, i]) => i);
+  // mélange déterministe propre au joueur
+  const order = idx.map((i) => [fnv(`${pid}:surprise:${i}`), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  const item = bank.items[order[(bonus.n || 0) % order.length]];
+  return { step: { id: bonus.id, kind: 'bonus', surprise: true, title: bonus.title, intro: 'Une énigme surprise vient de tomber ! Chacun a la sienne. Les plus rapides gagnent le plus de points.', question: item.q, hints: item.hints, hashes: item.hashes, rewards: item.rewards }, salt: bank.salt };
+}
+export async function launchSurprise() {
+  const all = await backend.list('bonus');
+  const n = all.filter((b) => b.kind === 'surprise').length;
+  const id = 'b_' + randomId(10);
+  await backend.set(`bonus/${id}`, { kind: 'surprise', n, title: `🎲 Énigme surprise n°${n + 1}`, open: true, createdAt: new Date().toISOString() });
+  return n + 1;
 }
 
 // Vérifie une réponse. Renvoie la récompense déchiffrée, ou null.
@@ -210,37 +236,97 @@ export function makeClues(p) {
 }
 
 // ---------- Points du Tableau de Hawkins ----------
-export const POINTS = { step: 10, joker: 4, guess: 15, finale: 10 };
-export function score(p) {
-  const prog = p.progress || {};
-  const jokers = new Set(p.jokers || []);
-  let pts = 0;
-  for (const k of Object.keys(prog)) {
-    if (k === 'guess_ok') pts += POINTS.guess;
-    else if (k === 'guess_ko') pts += 0;
-    else if (k === 'finale') pts += POINTS.finale;
-    else pts += jokers.has(k) ? POINTS.joker : POINTS.step;
-  }
-  return pts;
-}
+// Course aux points : sur chaque chapitre, le 1er, le 2e et le 3e gagnent plus que les autres.
+// Un chapitre pas résolu quand sa révélation s'ouvre coûte un malus ; résolu en retard, il rapporte peu.
+export const POINTS = {
+  rank: [25, 20, 15], step: 10, joker: 4, late: 5, missed: -5,
+  bonusRank: [15, 12, 10], bonus: 8,
+  act: 10, guess: 15, finale: 10,
+};
 export function chaptersSolved(p) { return CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
 
-// Les 3 premières énigmes donnent les indices (2 chacune) et ouvrent la révélation du tirage.
+// Les chapitres 1 à 3 donnent les indices sur ton Santa et ouvrent la révélation du tirage (liste + tchat anonyme).
+// Les chapitres 4 à 6 ouvrent la révélation du prénom de la personne que tu gâtes.
 export const CLUE_CHAPTERS = ['ch1', 'ch2', 'ch3'];
+export const NAME_CHAPTERS = ['ch4', 'ch5', 'ch6'];
 export const CLUES_PER_CHAPTER = 2;
 export function clueChaptersSolved(p) { return CLUE_CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
-// Le tirage se révèle à la date choisie par l'organisateur, une fois les 3 énigmes résolues
-// (par tout le groupe en mode « group », par le joueur en mode « solo »). game.act2 = ouverture forcée.
-export function revealState({ event, game }, people, pid) {
+
+// État d'une révélation : ouverte à la date choisie si TOUT le groupe a fini ses chapitres,
+// ou tout de suite si l'organisateur force l'ouverture.
+function phaseState({ event, game }, people, pid, phase) {
+  const list = phase === 'draw' ? CLUE_CHAPTERS : NAME_CHAPTERS;
+  const atStr = phase === 'draw' ? event.revealAt : event.nameRevealAt;
+  const forced = phase === 'draw' ? !!game.act2 : !!game.names;
+  const forcedAt = phase === 'draw' ? game.act2At : game.namesAt;
   const players = people.filter((p) => p.uid);
-  const finished = players.filter((p) => clueChaptersSolved(p) === CLUE_CHAPTERS.length);
-  const at = event.revealAt ? new Date(event.revealAt) : null;
+  const finished = players.filter((p) => list.every((c) => (p.progress || {})[c]));
+  const at = atStr ? new Date(atStr) : null;
   const dateOk = !at || Date.now() >= at.getTime();
-  const meDone = finished.some((p) => p.id === pid);
   const allDone = players.length > 0 && finished.length === players.length;
-  const forced = !!game.act2;
-  const open = forced || (dateOk && (event.revealMode === 'solo' ? meDone : allDone));
-  return { open, forced, dateOk, at, meDone, allDone, finished: finished.length, total: players.length, mode: event.revealMode || 'group' };
+  const open = forced || (dateOk && allDone);
+  let openedAt = null;
+  if (open) {
+    if (forced) openedAt = forcedAt || new Date().toISOString();
+    else {
+      const last = finished.flatMap((p) => list.map((c) => p.progress[c])).sort().pop() || '';
+      openedAt = [last, at ? at.toISOString() : ''].sort().pop();
+    }
+  }
+  const meDone = finished.some((p) => p.id === pid);
+  return { phase, list, open, forced, dateOk, at, openedAt, meDone, allDone, finished: finished.length, total: players.length, mode: 'group' };
+}
+export function revealState(cfg, people, pid) { return phaseState(cfg, people, pid, 'draw'); }
+export function nameState(cfg, people, pid) { return phaseState(cfg, people, pid, 'name'); }
+
+// Calcule les points de tous les joueurs. Renvoie Map(pid -> { pts, lines[] }).
+export function scoreBoard(people, cfg) {
+  const players = people.filter((p) => p.uid);
+  const deadline = {};
+  const d1 = revealState(cfg, people, '').openedAt;
+  const d2 = nameState(cfg, people, '').openedAt;
+  CLUE_CHAPTERS.forEach((c) => { deadline[c] = d1; });
+  NAME_CHAPTERS.forEach((c) => { deadline[c] = d2; });
+  // Classement d'arrivée par étape (hors jokers et hors retard)
+  const keys = new Set();
+  players.forEach((p) => Object.keys(p.progress || {}).forEach((k) => keys.add(k)));
+  const rankOf = {};
+  for (const k of keys) {
+    if (!(CHAPTERS.includes(k) || k.startsWith('b_'))) continue;
+    const order = players
+      .filter((p) => (p.progress || {})[k] && !(p.jokers || []).includes(k) && !(deadline[k] && p.progress[k] > deadline[k]))
+      .sort((a, b) => String(a.progress[k]).localeCompare(String(b.progress[k])));
+    rankOf[k] = Object.fromEntries(order.map((p, i) => [p.id, i]));
+  }
+  const out = new Map();
+  for (const p of players) {
+    const prog = p.progress || {};
+    const jokers = new Set(p.jokers || []);
+    let pts = 0;
+    const lines = [];
+    const add = (n, label, key = '') => { pts += n; lines.push([label, n, key]); };
+    for (const k of ['act1', 'act2']) if (prog[k]) add(POINTS.act, k === 'act1' ? 'Portail' : 'Les lumières', k);
+    CHAPTERS.forEach((c, i) => {
+      const label = `Chapitre ${i + 1}`;
+      if (prog[c]) {
+        if (jokers.has(c)) add(POINTS.joker, `${label} (joker)`, c);
+        else if (deadline[c] && prog[c] > deadline[c]) add(POINTS.late, `${label} (en retard)`, c);
+        else { const r = rankOf[c]?.[p.id] ?? 99; add(POINTS.rank[r] ?? POINTS.step, `${label} (${r + 1}${r ? 'e' : 'er'})`, c); }
+      } else if (deadline[c]) add(POINTS.missed, `${label} (pas fini à temps)`, c);
+    });
+    for (const k of Object.keys(prog).filter((x) => x.startsWith('b_'))) {
+      const r = rankOf[k]?.[p.id] ?? 99;
+      add(POINTS.bonusRank[r] ?? POINTS.bonus, `Énigme bonus (${r + 1}${r ? 'e' : 'er'})`, k);
+    }
+    if (prog.guess_ok) add(POINTS.guess, 'Santa deviné');
+    if (prog.finale) add(POINTS.finale, 'Mot final');
+    out.set(p.id, { pts, lines });
+  }
+  return out;
+}
+// Points gagnés pour une étape qu'on vient de résoudre (pour l'affichage immédiat).
+export function stepGain(people, cfg, pid, stepId) {
+  return (scoreBoard(people, cfg).get(pid)?.lines || []).find((l) => l[2] === stepId) || null;
 }
 
 export async function checkGuess(secret, pid) { return (await hashAnswer(pid, secret.s)) === secret.h; }

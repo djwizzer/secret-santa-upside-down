@@ -68,7 +68,7 @@ service cloud.firestore {
       allow delete: if isAdmin() && !drawDone();
 
       // L'admin peut renommer, mais jamais toucher aux clés (anti-triche).
-      allow update: if isAdmin() && onlyChanged(['firstName', 'lastName']);
+      allow update: if isAdmin() && onlyChanged(['firstName', 'lastName', 'noST']);
       // L'admin peut réinitialiser un compte, seulement avant le tirage.
       allow update: if isAdmin() && !drawDone()
         && request.resource.data.uid == null && request.resource.data.publicKey == null && request.resource.data.encPrivKey == null

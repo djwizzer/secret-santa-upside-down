@@ -51,7 +51,7 @@ async function generate(n, { draw, openAll, progress }) {
     await backend.batch([
       { type: 'set', path: `invites/${pid}`, data: { key, listId } },
       { type: 'set', path: `wishlists/${listId}`, data: { pid } },
-      { type: 'set', path: `participants/${pid}`, data: { firstName, lastName, uid: null, publicKey: null, encPrivKey: null, joinedAt: null, progress: {}, createdAt: new Date(Date.now() + i).toISOString() } },
+      { type: 'set', path: `participants/${pid}`, data: { firstName, lastName, uid: null, publicKey: null, encPrivKey: null, joinedAt: null, noST: i === 1, progress: {}, createdAt: new Date(Date.now() + i).toISOString() } },
     ]);
     people.push({ pid, key, listId, firstName });
   }
@@ -69,13 +69,13 @@ async function generate(n, { draw, openAll, progress }) {
     }
     if (progress) {
       const done = ['act1', ...CHAPTERS.slice(0, i % (CHAPTERS.length + 1))];
-      await backend.update(`participants/${p.pid}`, { progress: Object.fromEntries(done.map((d) => [d, new Date().toISOString()])) });
+      await backend.update(`participants/${p.pid}`, { progress: Object.fromEntries(done.map((d) => [d, new Date(Date.now() - Math.floor(Math.random() * 3e8)).toISOString()])) });
     }
     await backend.signOut();
   }
   await signInAdmin();
   if (draw) await runDraw();
-  if (openAll) await backend.set('config/game', { act1: true, act2: !!draw, ...Object.fromEntries(CHAPTERS.map((c) => [c, true])), act4: !!draw }, true);
+  if (openAll) await backend.set('config/game', { act1: true, act2: !!draw, ...Object.fromEntries(CHAPTERS.map((c) => [c, true])), act4: !!draw, names: !!draw, act2At: draw ? new Date().toISOString() : null, namesAt: draw ? new Date().toISOString() : null }, true);
   await backend.signOut();
 }
 

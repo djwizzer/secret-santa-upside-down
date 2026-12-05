@@ -48,6 +48,13 @@ service cloud.firestore {
       }
     }
 
+    // Mini-listes : visibles par tous les joueurs (chacun offre un mini-cadeau à tout le monde).
+    match /minilists/{pid}/items/{iid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && get(/databases/$(db)/documents/participants/$(pid)).data.uid == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
     // Musique personnalisée de l'organisateur (découpée en morceaux).
     match /audio/{id} {
       allow read: if true;

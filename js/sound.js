@@ -55,7 +55,7 @@ function noise({ t = 0, dur = 0.2, vol = 0.1, hp = 2000, dest = null }) {
 const SFX = {
   click: () => tone({ freq: 1200, to: 700, type: 'square', dur: 0.05, vol: 0.06, filter: 3000 }),
   zap: () => { tone({ freq: 90, type: 'sawtooth', dur: 0.12, vol: 0.08, filter: 600 }); noise({ dur: 0.06, vol: 0.05, hp: 5000 }); },
-  success: () => [72, 76, 79, 84].forEach((m, i) => tone({ freq: mtof(m), type: 'triangle', t: i * 0.09, dur: 0.5, vol: 0.14 })),
+  success: () => { [72, 76, 79, 84].forEach((m, i) => tone({ freq: mtof(m), type: 'sawtooth', t: i * 0.08, dur: 0.45, vol: 0.06, filter: 2400 })); [72, 79].forEach((m) => tone({ freq: mtof(m - 12), type: 'triangle', dur: 0.6, vol: 0.08 })); },
   error: () => { tone({ freq: 110, to: 70, type: 'sawtooth', dur: 0.35, vol: 0.12, filter: 500 }); tone({ freq: 116, to: 74, type: 'square', dur: 0.35, vol: 0.06, filter: 400 }); },
   reveal: () => {
     tone({ freq: 55, type: 'sawtooth', dur: 2.2, vol: 0.12, attack: 0.6, filter: 300 });
@@ -63,7 +63,21 @@ const SFX = {
     for (let i = 0; i < 8; i++) noise({ t: 0.4 + i * 0.1, dur: 0.08, vol: 0.03, hp: 7000 });
   },
   bulb: () => tone({ freq: 1760, type: 'sine', dur: 0.25, vol: 0.05 }),
+  // Grésillement radio bref (changement de page)
+  static: () => noise({ dur: 0.18, vol: 0.035, hp: 1200 }),
+  // Talkie-walkie : « kshh » + double bip
+  walkie: () => { noise({ dur: 0.22, vol: 0.06, hp: 1800 }); tone({ freq: 1320, type: 'square', t: 0.22, dur: 0.06, vol: 0.05, filter: 2500 }); tone({ freq: 1760, type: 'square', t: 0.3, dur: 0.07, vol: 0.05, filter: 2500 }); },
+  // Touche de machine à écrire
+  type: () => { noise({ dur: 0.03, vol: 0.05, hp: 3500 }); tone({ freq: 180 + Math.random() * 60, type: 'square', dur: 0.02, vol: 0.02, filter: 900 }); },
+  // Grondement de l'Envers
+  rumble: () => {
+    tone({ freq: 42, type: 'sawtooth', dur: 2.4, vol: 0.22, attack: 0.4, filter: 160 });
+    tone({ freq: 63, type: 'sine', dur: 2.2, vol: 0.12, attack: 0.5 });
+    noise({ dur: 1.6, vol: 0.05, hp: 80 });
+    [57, 60, 64, 67].forEach((m, i) => tone({ freq: mtof(m), type: 'sawtooth', t: 0.6 + i * 0.05, dur: 2.2, vol: 0.035, attack: 0.8, filter: 1200 }));
+  },
 };
+export function unlockAudio() { ac(); }
 export function sfx(name) {
   if (!prefs.sfx) return;
   try { SFX[name]?.(); } catch { /* pas de son, pas grave */ }

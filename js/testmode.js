@@ -42,7 +42,7 @@ async function generate(n, { draw, openAll, progress }) {
   Object.keys(localStorage).filter((k) => k.startsWith('hk-') && k !== 'hk-sound').forEach((k) => localStorage.removeItem(k));
   await signInAdmin();
   const date = new Date(Date.now() + 10 * 86400000); date.setHours(19, 30, 0, 0);
-  await backend.set('config/event', { name: 'Noël à l’envers', date: date.toISOString(), place: 'Le bunker de Hawkins', budget: 100, max: Math.max(10, n), finalMessage: 'Merci à tous d’avoir sauvé Noël ! (message de test : l’organisateur peut écrire le sien)', exclusions: [] }, true);
+  await backend.set('config/event', { name: 'Noël à l’envers', date: date.toISOString(), place: 'Le bunker de Hawkins', budget: 100, miniEnabled: true, miniBudget: 20, max: Math.max(10, n), finalMessage: 'Merci à tous d’avoir sauvé Noël ! (message de test : l’organisateur peut écrire le sien)', exclusions: [] }, true);
   const people = [];
   const gifts = shuffle(GIFTS);
   for (let i = 0; i < n; i++) {
@@ -61,6 +61,11 @@ async function generate(n, { draw, openAll, progress }) {
     for (let k = 0; k < 2; k++) {
       const [emoji, title, price] = gifts[(i * 2 + k) % gifts.length];
       await backend.set(`wishlists/${p.listId}/wishes/${newId()}`, { title, url: 'https://example.com', price: String(price), note: 'Article de test', image: giftImage(emoji, i + k), createdAt: new Date().toISOString() });
+    }
+    const MINIS = [['🧦', 'Chaussettes de Noël moches', 8], ['🍪', 'Boîte de cookies', 6], ['☕', 'Mug « Friends don’t lie »', 12], ['🕯️', 'Bougie parfum sapin', 10], ['🎲', 'Jeu de cartes', 9], ['🧴', 'Baume à lèvres', 5], ['🍫', 'Tablette de chocolat', 4], ['🔑', 'Porte-clés gaufre', 7]];
+    for (let k = 0; k < 2; k++) {
+      const [emoji, title, price] = MINIS[(i * 2 + k) % MINIS.length];
+      await backend.set(`minilists/${p.pid}/items/${newId()}`, { title, url: '', price: String(price), note: '', image: giftImage(emoji, i + k + 3), createdAt: new Date().toISOString() });
     }
     if (progress) {
       const done = ['act1', ...CHAPTERS.slice(0, i % (CHAPTERS.length + 1))];

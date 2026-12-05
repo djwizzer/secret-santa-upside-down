@@ -185,7 +185,7 @@ async function slide(el, cfg) {
   const shuffleTiles = () => {
     tiles = [0, 1, 2, 3, 4, 5, 6, 7, 8];
     let empty = 8; let prev = -1;
-    for (let n = 0; n < 120 || solved(); n++) {
+    for (let n = 0; n < 36 || solved(); n++) {
       const opts = neighbors(empty).filter((x) => x !== prev);
       const pick = opts[Math.floor(Math.random() * opts.length)];
       [tiles[empty], tiles[pick]] = [tiles[pick], tiles[empty]]; prev = empty; empty = pick;

@@ -113,17 +113,25 @@ export function startSnow() {
   const resize = () => {
     c.width = innerWidth; c.height = innerHeight;
     const n = Math.min(90, Math.round(innerWidth / 12));
-    flakes = Array.from({ length: n }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 2 + 0.6, s: Math.random() * 0.6 + 0.25, d: Math.random() * 6.28 }));
+    flakes = Array.from({ length: n }, (_, i) => ({ spore: i % 4 === 0, x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 2 + 0.6, s: Math.random() * 0.6 + 0.25, d: Math.random() * 6.28 }));
   };
   resize();
   addEventListener('resize', resize);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tick = () => {
     ctx.clearRect(0, 0, c.width, c.height);
-    ctx.fillStyle = 'rgba(230,230,255,0.75)';
     for (const f of flakes) {
-      f.y += f.s; f.d += 0.01; f.x += Math.sin(f.d) * 0.3;
-      if (f.y > c.height + 5) { f.y = -5; f.x = Math.random() * c.width; }
+      f.d += 0.01;
+      if (f.spore) {
+        // Particules de l'Envers : elles montent doucement
+        f.y -= f.s * 0.35; f.x += Math.sin(f.d * 0.7) * 0.25;
+        if (f.y < -5) { f.y = c.height + 5; f.x = Math.random() * c.width; }
+        ctx.fillStyle = 'rgba(200,180,190,0.35)';
+      } else {
+        f.y += f.s; f.x += Math.sin(f.d) * 0.3;
+        if (f.y > c.height + 5) { f.y = -5; f.x = Math.random() * c.width; }
+        ctx.fillStyle = 'rgba(230,230,255,0.75)';
+      }
       ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
     }
     if (!reduce) requestAnimationFrame(tick);

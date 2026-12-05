@@ -15,6 +15,7 @@ import { PROLOGUE, EPILOGUE } from './lore.js';
 import { CHAPTERS } from './game.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
+import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
 
 export const state = { user: null, isAdmin: false, me: null, config: null };
 const view = () => $('#view');
@@ -50,11 +51,13 @@ export function fullName(p) { return `${p.firstName || ''} ${p.lastName || ''}`.
 
 // ---------- Mise en page ----------
 function shell(content, { nav = true, title = '' } = {}) {
+  const mini = state.config?.event.miniEnabled;
   const tabs = [
-    ['#/', '🏠', 'QG'], ['#/liste', '🎁', 'Ma liste'], ['#/sa-liste', '🎯', 'Sa liste'],
-    ['#/enigmes', '🔦', 'Énigmes'], ['#/soiree', '🎄', 'Soirée'],
+    ['#/', '🏠', 'QG', ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage']], ['#/liste', '🎁', 'Mes listes', ['#/liste', '#/mini']], ['#/sa-liste', '🎯', 'Sa liste', ['#/sa-liste']],
+    ...(mini ? [['#/minis', '🍬', 'Minis', ['#/minis']]] : []),
+    ['#/enigmes', '🔦', 'Énigmes', ['#/enigmes', '#/enigme/']],
   ];
-  const cur = location.hash || '#/';
+  const cur = (location.hash || '#/').split('?')[0];
   return `
     ${garland(18)}
     <header class="topbar">
@@ -63,7 +66,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
-    ${nav && state.me ? `<nav class="tabbar">${tabs.map(([h, i, l]) => `<a href="${h}" class="${cur === h || (h !== '#/' && cur.startsWith(h)) ? 'active' : ''}"><span>${i}</span>${l}</a>`).join('')}</nav>` : ''}
+    ${nav && state.me ? `<nav class="tabbar">${tabs.map(([h, i, l, act]) => `<a href="${h}" class="${act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)) ? 'active' : ''}"><span>${i}</span>${l}</a>`).join('')}</nav>` : ''}
     <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${DEMO ? '' : ' · <a href="?demo=1#/test">Mode test</a>'}${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
 }
 function loading() { view().innerHTML = shell('<div class="spinner"></div>'); }
@@ -72,7 +75,9 @@ function loading() { view().innerHTML = shell('<div class="spinner"></div>'); }
 const routes = {
   '': pageHome,
   rejoindre: pageJoin,
-  liste: pageMyList,
+  liste: () => pageMyList('big'),
+  mini: () => pageMyList('mini'),
+  minis: pageMinis,
   'sa-liste': pageTheirList,
   dossier: pageDossier,
   tirage: pageDraw,
@@ -97,7 +102,7 @@ export async function render() {
   const fn = routes[name] || pageHome;
   try {
     state.config = await loadConfig();
-    const needsPlayer = ['liste', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    const needsPlayer = ['liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       if (token === rendering) { location.hash = '#/'; }
       return;
@@ -109,6 +114,7 @@ export async function render() {
     view().innerHTML = shell(`<div class="card error"><h2>Oups</h2><p>${esc(e.message)}</p><a class="btn" href="#/">Retour</a></div>`);
   }
   bindCommon();
+  pageGlitch(view());
   window.scrollTo(0, 0);
 }
 function bindCommon() {
@@ -127,12 +133,16 @@ async function pageHome() {
   const step = (id) => story.steps.find((s) => s.id === id);
   const people = await backend.list('participants');
   const myWishes = state.me.listId ? await backend.list(`wishlists/${state.me.listId}/wishes`) : [];
+  const myMinis = event.miniEnabled ? await backend.list(`minilists/${state.me.pid}/items`).catch(() => []) : [];
+  let miniDone = 0;
+  try { miniDone = JSON.parse(localStorage.getItem(boughtKey()) || '[]').length; } catch { /* rien */ }
   const cd = countdown(event.date);
   const chapters = CHAPTERS;
   const total = 3 + chapters.length;
   const acts = [
     { n: 'I', t: step('act1').title, href: '#/portail', open: game.act1, done: !!progress.act1, sub: progress.act1 ? 'Portail franchi' : 'Une énigme pour entrer' },
     { n: '🎁', t: 'Ta liste d’envies', href: '#/liste', open: true, done: myWishes.length > 0, sub: `${myWishes.length} idée${myWishes.length > 1 ? 's' : ''} de cadeau` },
+    ...(event.miniEnabled ? [{ n: '🍬', t: 'Les mini-cadeaux', href: '#/minis', open: true, done: miniDone >= people.length - 1 && people.length > 1, sub: `${miniDone} / ${Math.max(0, people.length - 1)} trouvés · ${myMinis.length} idée(s) dans ta mini-liste` }] : []),
     { n: 'II', t: step('act2').title, href: '#/tirage', open: game.act2 && !!draw, done: !!cachedReveal(state.me.pid) || !!progress.act2, sub: !draw ? 'Le tirage n’a pas encore eu lieu' : game.act2 ? 'Découvre qui tu dois gâter' : 'Le portail est encore fermé' },
     { n: 'III', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
     { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
@@ -264,29 +274,71 @@ function wishCard(w, editable) {
 }
 function sortWishes(ws) { return ws.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')); }
 
-async function pageMyList() {
-  const pid = state.me.listId;
-  if (!pid) throw new Error('Ta liste n’est pas encore prête. Demande à l’organisateur de vérifier ton invitation.');
-  const wishes = sortWishes(await backend.list(`wishlists/${pid}/wishes`));
+function listSwitch(cur) {
+  const { event } = state.config;
+  if (!event.miniEnabled) return '';
+  return `<div class="seg"><a href="#/liste" class="${cur === 'big' ? 'active' : ''}">🎁 Grande liste</a><a href="#/mini" class="${cur === 'mini' ? 'active' : ''}">🍬 Mini-liste</a></div>`;
+}
+async function pageMyList(kind = 'big') {
+  const mini = kind === 'mini';
+  const { event } = state.config;
+  if (mini && !event.miniEnabled) { location.hash = '#/liste'; return; }
+  const base = mini ? `minilists/${state.me.pid}/items` : (state.me.listId ? `wishlists/${state.me.listId}/wishes` : null);
+  if (!base) throw new Error('Ta liste n’est pas encore prête. Demande à l’organisateur de vérifier ton invitation.');
+  const wishes = sortWishes(await backend.list(base));
   view().innerHTML = shell(`
-    <p class="lead">Ajoute ce qui te ferait plaisir (budget : ${esc(state.config.event.budget)} €). Seul ton Secret Santa pourra voir cette liste.</p>
-    <button class="btn primary" id="add">+ Ajouter une envie</button>
-    <div class="wishes">${wishes.map((w) => wishCard(w, true)).join('') || '<p class="muted">Ta liste est vide pour l’instant.</p>'}</div>`, { title: 'Ma liste d’envies' });
-  $('#add').addEventListener('click', () => wishForm(pid));
+    ${listSwitch(kind)}
+    <p class="lead">${mini
+      ? `Des petits plaisirs à <b>${esc(event.miniBudget)} € maximum</b>. Tout le monde voit cette liste : chacun t’offrira un mini-cadeau.`
+      : `Le gros cadeau (budget : <b>${esc(event.budget)} €</b>). Seul ton Secret Santa pourra voir cette liste.`}</p>
+    <button class="btn primary" id="add">+ Ajouter ${mini ? 'un mini-cadeau' : 'une envie'}</button>
+    <div class="wishes">${wishes.map((w) => wishCard(w, true)).join('') || `<p class="muted">${mini ? 'Ta mini-liste est vide. Pense à plusieurs petites idées : chacun en choisira une !' : 'Ta liste est vide pour l’instant.'}</p>`}</div>`, { title: mini ? 'Ma mini-liste' : 'Ma liste d’envies' });
+  const opts = mini ? { max: Number(event.miniBudget) || 20 } : {};
+  $('#add').addEventListener('click', () => wishForm(base, {}, opts));
   document.querySelectorAll('.w-edit').forEach((b) => b.addEventListener('click', () => {
     const id = b.closest('.wish').dataset.id;
-    wishForm(pid, wishes.find((w) => w.id === id));
+    wishForm(base, wishes.find((w) => w.id === id), opts);
   }));
   document.querySelectorAll('.w-del').forEach((b) => b.addEventListener('click', async () => {
     const id = b.closest('.wish').dataset.id;
     if (await modal({ title: 'Supprimer cette envie ?', confirm: 'Supprimer', danger: true })) {
-      await backend.del(`wishlists/${pid}/wishes/${id}`);
+      await backend.del(`${base}/${id}`);
       render();
     }
   }));
 }
 
-function wishForm(pid, w = {}) {
+// ---------- Mini-cadeaux : un petit cadeau pour tout le monde ----------
+const boughtKey = () => `hk-bought-${DEMO ? 'demo-' : ''}${state.me.pid}`;
+async function pageMinis() {
+  const { event } = state.config;
+  if (!event.miniEnabled) { location.hash = '#/'; return; }
+  const people = (await backend.list('participants')).filter((p) => p.firstName && p.id !== state.me.pid)
+    .sort((a, b) => a.firstName.localeCompare(b.firstName));
+  const lists = await Promise.all(people.map((p) => backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => [])));
+  let bought = [];
+  try { bought = JSON.parse(localStorage.getItem(boughtKey()) || '[]'); } catch { /* rien */ }
+  const done = people.filter((p) => bought.includes(p.id)).length;
+  view().innerHTML = shell(`
+    <p class="lead">En plus du Secret Santa, chacun offre un <b>mini-cadeau</b> (${esc(event.miniBudget)} € max) à tous les autres. Coche les personnes pour qui c’est fait : toi seul vois ces cases.</p>
+    <div class="card progress-mini"><b>${done} / ${people.length}</b> mini-cadeaux trouvés<div class="bar"><i style="width:${people.length ? (done / people.length) * 100 : 0}%"></i></div></div>
+    ${people.map((p, i) => `
+      <details class="card mini-person ${bought.includes(p.id) ? 'bought' : ''}">
+        <summary><span class="avatar">${esc(p.firstName[0])}</span><span class="mp-name"><b>${esc(fullName(p))}</b><small>${lists[i].length} idée${lists[i].length > 1 ? 's' : ''}</small></span>
+          <label class="check" onclick="event.stopPropagation()"><input type="checkbox" data-pid="${esc(p.id)}" ${bought.includes(p.id) ? 'checked' : ''}><span>Acheté</span></label></summary>
+        <div class="wishes">${lists[i].map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien mis dans sa mini-liste.</p>`}</div>
+      </details>`).join('') || '<p class="muted">Personne d’autre pour l’instant.</p>'}`, { title: 'Les mini-cadeaux' });
+  document.querySelectorAll('.check input').forEach((c) => c.addEventListener('change', () => {
+    const set = new Set(bought);
+    if (c.checked) set.add(c.dataset.pid); else set.delete(c.dataset.pid);
+    bought = [...set];
+    localStorage.setItem(boughtKey(), JSON.stringify(bought));
+    sfx(c.checked ? 'success' : 'click');
+    render();
+  }));
+}
+
+function wishForm(base, w = {}, { max = null } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap';
   wrap.innerHTML = `
@@ -294,7 +346,7 @@ function wishForm(pid, w = {}) {
       <h3>${w.id ? 'Modifier' : 'Nouvelle envie'}</h3>
       <label class="field"><span>Titre *</span><input name="title" required maxlength="120" value="${esc(w.title || '')}" placeholder="Ex : Casque audio rétro"></label>
       <label class="field"><span>Lien</span><input name="url" type="url" inputmode="url" value="${esc(w.url || '')}" placeholder="https://..."></label>
-      <label class="field"><span>Prix indicatif (€)</span><input name="price" inputmode="decimal" maxlength="12" value="${esc(w.price || '')}"></label>
+      <label class="field"><span>${max ? `Prix (€, ${max} € maximum) *` : 'Prix indicatif (€)'}</span><input name="price" inputmode="decimal" maxlength="12" value="${esc(w.price || '')}" ${max ? 'required' : ''}></label>
       <label class="field"><span>Précisions (taille, couleur...)</span><input name="note" maxlength="200" value="${esc(w.note || '')}"></label>
       <div class="field"><span>Image</span>
         <div class="img-pick">
@@ -322,12 +374,17 @@ function wishForm(pid, w = {}) {
     const f = e.target;
     const url = f.url.value.trim();
     if (url && !safeUrl(url)) return toast('Le lien doit commencer par https://', 'error');
+    if (max) {
+      const price = Number(f.price.value.replace(',', '.').replace(/[^0-9.]/g, ''));
+      if (!price) return toast('Indique le prix.', 'error');
+      if (price > max) return toast(`Trop cher pour la mini-liste : ${max} € maximum.`, 'error');
+    }
     const data = {
       title: f.title.value.trim(), url, price: f.price.value.trim(), note: f.note.value.trim(),
       image: safeImg(image) ? image : '', createdAt: w.createdAt || new Date().toISOString(),
     };
     try {
-      await backend.set(`wishlists/${pid}/wishes/${w.id || newId()}`, data);
+      await backend.set(`${base}/${w.id || newId()}`, data);
       wrap.remove(); toast('Enregistré', 'ok'); render();
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -463,10 +520,11 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
         return false;
       }
       toast('Bonne réponse !', 'ok');
-      sfx('success');
+      sfx('success'); setTimeout(() => sfx('walkie'), 500);
       if (step.id === 'act2') { if (location.hash === '#/tirage') render(); else location.hash = '#/tirage'; return true; }
       await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? '#/liste' : null });
       bindCommon();
+      typeReveal($('.reward'));
       return true;
     } catch (err) { toast(err.message, 'error'); return false; } finally { busy = false; }
   };
@@ -514,7 +572,7 @@ async function pageDraw() {
     e.preventDefault();
     const btn = e.target.querySelector('button');
     btn.disabled = true; btn.textContent = 'Ouverture du portail...';
-    try { const r = await revealMine(state.me.pid, e.target.pin.value); sfx('reveal'); await showReveal(r, true); bindCommon(); }
+    try { const r = await revealMine(state.me.pid, e.target.pin.value); sfx('rumble'); sfx('reveal'); await showReveal(r, true); bindCommon(); }
     catch (err) { sfx('error'); toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Révéler'; }
   });
 }
@@ -612,6 +670,7 @@ async function pageRules() {
       <h3>Le principe</h3>
       <p>Chacun offre un cadeau à une seule personne, tirée au sort en secret. Budget : <b>${esc(event.budget)} €</b>.</p>
       <h3>Le déroulé</h3>
+      ${event.miniEnabled ? `<p><b>🍬 Les mini-cadeaux</b> : en plus, chacun remplit une mini-liste (${esc(event.miniBudget)} € max par objet), visible par tous. Tout le monde offre un petit cadeau à tout le monde.</p>` : ''}
       <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies. Seule la personne qui doit te gâter pourra la voir.</p>
       <p><b>Acte II · Le Tirage</b> : quand l’organisateur ouvre le portail, résous l’énigme des lumières pour découvrir qui tu dois gâter. Tu reçois aussi un <b>fragment</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
       <p><b>Acte III · Les chapitres</b> : en décembre, six chapitres s’ouvrent les uns après les autres. Chacun fait avancer l’histoire (à relire dans le Dossier Hawkins) et donne une page de la <b>légende</b>.</p>
@@ -625,6 +684,7 @@ async function pageRules() {
 async function boot() {
   startSnow();
   initSound();
+  startOverlays();
   loading();
   try {
     await initBackend();
@@ -634,7 +694,8 @@ async function boot() {
     return;
   }
   addEventListener('hashchange', render);
-  render();
+  await render();
+  bootIntro(esc(state.config?.event.name || 'Noël à l’envers'));
 }
 export const reloadSession = loadSession;
 export { shell, legendTable, tryAnswer };

@@ -19,7 +19,7 @@ export async function getStep(id) {
 
 export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
 export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, act4: false, legendFull: false };
-export const DEFAULT_EVENT = { name: 'Noël à l’envers', date: '', place: '', budget: 100, max: 10, finalMessage: '', exclusions: [] };
+export const DEFAULT_EVENT = { name: 'Noël à l’envers', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', exclusions: [] };
 
 export async function loadConfig() {
   const [ev, game] = await Promise.all([backend.get('config/event'), backend.get('config/game')]);

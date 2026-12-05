@@ -339,3 +339,102 @@ hr { border: 0; border-top: 1px solid var(--line); width: 100%; }
 .btn.joker { border-color: rgba(255, 107, 214, .5); color: #ffb3ea; }
 .slide { transition: transform .6s; }
 .slide.flipped { transform: rotate(180deg); }
+
+/* =========================================================
+   IDENTITÉ « HAWKINS 1985 » : VHS, dossiers classifiés, néons
+   ========================================================= */
+:root { --mono: 'VT323', ui-monospace, monospace; --typewriter: 'Special Elite', 'Courier New', monospace; }
+.fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.fx-grain { background-image: var(--grain); opacity: .55; animation: grain .5s steps(4) infinite; }
+@keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-6px, 4px); } 50% { transform: translate(5px, -5px); } 75% { transform: translate(-3px, -6px); } 100% { transform: translate(0, 0); } }
+.fx-scan { background: repeating-linear-gradient(180deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+.fx-vignette { background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .55) 100%); }
+.modal-wrap, #toasts, .boot { z-index: 60; }
+#toasts { z-index: 70; }
+
+/* Transition parasite */
+.glitch-in .container { animation: glitchIn .38s ease-out; }
+@keyframes glitchIn {
+  0% { opacity: 0; transform: translateX(-8px) skewX(5deg); filter: hue-rotate(60deg) contrast(1.6); }
+  25% { opacity: 1; transform: translateX(5px) skewX(-2deg); text-shadow: 3px 0 rgba(255, 0, 60, .6), -3px 0 rgba(0, 200, 255, .6); }
+  55% { transform: translateX(-2px); }
+  100% { transform: none; filter: none; text-shadow: none; }
+}
+
+/* Logo : serif rouge néon encadré de barres */
+.title.big { position: relative; display: inline-block; padding: .25em .2em; margin-left: auto; margin-right: auto; }
+.title.big::before, .title.big::after { content: ''; position: absolute; left: 6%; right: 6%; height: 3px; background: var(--red); box-shadow: 0 0 10px var(--red), 0 0 22px rgba(255, 43, 43, .5); }
+.title.big::before { top: 0; } .title.big::after { bottom: 0; }
+.landing, .finale, .reveal { text-align: center; }
+.title { animation: neon 6s infinite; }
+@keyframes neon { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .55; } 94% { opacity: 1; } 96% { opacity: .7; } }
+.brand-title { font-size: 1.1rem; border-top: 2px solid var(--red); border-bottom: 2px solid var(--red); padding: 1px 0; box-shadow: 0 0 8px rgba(255, 43, 43, .35); }
+.eyebrow { font-family: var(--mono); font-size: 1.05rem; letter-spacing: .12em; font-weight: 400; }
+.section { font-family: var(--mono); font-size: 1.1rem; letter-spacing: .14em; }
+.countdown { font-family: var(--mono); font-size: 2rem; color: var(--red); text-shadow: 0 0 10px rgba(255, 43, 43, .7); letter-spacing: .08em; }
+.btn.primary:hover { animation: btnflick .4s; }
+@keyframes btnflick { 0%, 100% { filter: none; } 30% { filter: brightness(1.4); } 50% { filter: brightness(.8); } }
+
+/* Dossiers classifiés (lore et récompenses) */
+.doc, .reward {
+  position: relative; color: #2b2216; font-family: var(--typewriter); font-size: .98rem; line-height: 1.55;
+  background: #e9dfc7; border: 0; border-radius: 4px;
+  background-image: radial-gradient(rgba(120, 90, 40, .12) 1px, transparent 1px), linear-gradient(180deg, #efe6d0, #ddd0b2);
+  background-size: 6px 6px, 100% 100%;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55), inset 0 0 40px rgba(120, 90, 40, .25);
+  transform: rotate(-.4deg);
+}
+.doc h3, .reward h3 { color: #7a0f16; font-family: var(--typewriter); }
+.doc .eyebrow, .reward .eyebrow { color: #7a0f16; }
+.doc b, .reward b { color: #000; }
+.doc::after, .reward::after {
+  content: 'CLASSIFIÉ'; position: absolute; top: 10px; right: 10px; font-family: var(--mono); font-size: 1.2rem; letter-spacing: .1em;
+  color: rgba(179, 18, 26, .75); border: 2px solid rgba(179, 18, 26, .75); padding: 0 6px; transform: rotate(8deg); pointer-events: none;
+}
+.doc.classified::after { content: 'ACCÈS REFUSÉ'; }
+.doc .legend-item, .reward .legend-item { background: rgba(0, 0, 0, .06); border-color: rgba(0, 0, 0, .15); color: #2b2216; }
+.doc .legend-item span:nth-child(2), .reward .legend-item span:nth-child(2) { color: #5a4a35; }
+.doc .legend-item b, .reward .legend-item b { color: #7a0f16; }
+.doc.left { text-align: left; }
+.typing { animation: typing 1.2s steps(14) both; }
+@keyframes typing { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.redacted { background: #111; color: #111; }
+
+/* Écran de démarrage */
+.boot { position: fixed; inset: 0; background: #020202; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; transition: opacity .6s; }
+.boot.out { opacity: 0; pointer-events: none; }
+.boot::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 3px); pointer-events: none; }
+.boot-term { width: min(560px, 100%); font-family: var(--mono); font-size: 1.25rem; color: #ff4040; text-shadow: 0 0 6px rgba(255, 60, 60, .7); min-height: 9em; }
+.boot-term p { margin: 0 0 .3em; }
+.boot-title { text-align: center; margin: 10px 0 18px; animation: appear 1.4s ease-out; }
+.boot-title h1 { font-family: var(--title); text-transform: uppercase; color: transparent; -webkit-text-stroke: 2px var(--red); text-shadow: 0 0 14px rgba(255, 43, 43, .8), 0 0 40px rgba(255, 43, 43, .4); font-size: clamp(2.2rem, 11vw, 4rem); margin: .2em 0; letter-spacing: .05em; }
+.bt-line { display: block; height: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); margin: 0 auto; width: 80%; }
+.boot-title p { font-family: var(--mono); color: #d8d2e6; font-size: 1.2rem; letter-spacing: .1em; margin-top: .6em; }
+.boot-go { max-width: 320px; }
+.boot-skip { position: absolute; bottom: 20px; right: 20px; }
+
+/* Talkie-walkie et terminal */
+.hero { border-color: rgba(255, 43, 43, .35); box-shadow: 0 0 30px rgba(255, 43, 43, .12); }
+.question { font-family: var(--typewriter); }
+.morse-out, .ps-call, .radio-label, .wall-typed em, .code { font-family: var(--mono); }
+.morse-out { font-size: 1.5rem; }
+
+/* Listes : sélecteur Grande / Mini */
+.seg { display: flex; background: rgba(0, 0, 0, .4); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-bottom: 14px; }
+.seg a { flex: 1; text-align: center; padding: 10px 6px; border-radius: 10px; text-decoration: none; color: var(--muted); font-weight: 600; }
+.seg a.active { background: linear-gradient(180deg, #ff3b3b, var(--red-dark)); color: #fff; box-shadow: 0 0 14px rgba(255, 43, 43, .4); }
+
+/* Mini-cadeaux */
+.progress-mini { font-family: var(--mono); font-size: 1.2rem; }
+.progress-mini .bar { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .08); margin-top: 8px; overflow: hidden; }
+.progress-mini .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff3b3b, #ffd23b, #3bff7a); box-shadow: 0 0 12px rgba(255, 210, 59, .6); }
+.mini-person summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.mini-person summary::-webkit-details-marker { display: none; }
+.mp-name { flex: 1; display: flex; flex-direction: column; }
+.mp-name small { color: var(--muted); }
+.check { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); cursor: pointer; }
+.check input { width: 22px; height: 22px; accent-color: #3bff7a; }
+.mini-person.bought { border-color: rgba(59, 255, 122, .35); }
+.mini-person.bought .mp-name b { text-decoration: line-through; text-decoration-color: rgba(59, 255, 122, .7); }
+.mini-person .wishes { margin-top: 12px; }
+.doc > :first-child, .reward > :first-child { padding-right: 112px; }

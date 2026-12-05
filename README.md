@@ -13,6 +13,10 @@ Un Secret Santa façon *monde à l’envers* : listes d’envies, tirage secret 
 | III · Les chapitres | En décembre | 6 chapitres (+ bonus de l’admin) qui font avancer l’histoire du Dr Winter et du Krampus. Chacun donne une page de la **légende** (symbole → position). Tout le lore se relit dans « Le Dossier Hawkins ». |
 | IV · La Soirée | Le soir J | Avec les cadeaux réunis et la légende, on reconstitue le mot final et on le tape sur la guirlande : révélation de qui offrait à qui. |
 
+## Mini-cadeaux
+
+En plus du Secret Santa (gros cadeau, ~100 €), chaque joueur remplit une **mini-liste** (objets à 20 € max, plafond réglable dans *Admin > Événement*), visible par tous. Chacun offre un petit cadeau à tout le monde. La page « Minis » permet de cocher (pour soi seul) les mini-cadeaux déjà trouvés.
+
 ## Sons
 
 Effets sonores et musique d’ambiance synthwave originale, générés dans le navigateur (boutons 🔊 et 🎵 en haut de l’écran). L’organisateur peut la remplacer par sa propre musique dans *Admin > Événement*.

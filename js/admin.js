@@ -66,7 +66,8 @@ async function loadPeople() {
   const [people, invites] = await Promise.all([backend.list('participants'), backend.list('invites')]);
   const inv = Object.fromEntries(invites.map((i) => [i.id, i]));
   const counts = await Promise.all(people.map((p) => (inv[p.id]?.listId ? backend.list(`wishlists/${inv[p.id].listId}/wishes`).then((w) => w.length).catch(() => 0) : 0)));
-  return people.map((p, i) => ({ ...p, key: inv[p.id]?.key, listId: inv[p.id]?.listId, wishes: counts[i] }))
+  const minis = await Promise.all(people.map((p) => backend.list(`minilists/${p.id}/items`).then((w) => w.length).catch(() => 0)));
+  return people.map((p, i) => ({ ...p, key: inv[p.id]?.key, listId: inv[p.id]?.listId, wishes: counts[i], minis: minis[i] }))
     .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
 }
 
@@ -110,6 +111,8 @@ async function evenement() {
       <label class="field"><span>Date et heure de la soirée</span><input type="datetime-local" name="date" value="${esc(local)}"></label>
       <label class="field"><span>Lieu</span><input name="place" value="${esc(e.place)}" maxlength="120"></label>
       <label class="field"><span>Budget par cadeau (€)</span><input type="number" min="0" name="budget" value="${esc(e.budget)}"></label>
+      <label class="toggle"><span><b>🍬 Mini-cadeaux</b><small>Chacun a aussi une mini-liste visible par tous, et offre un petit cadeau à tout le monde.</small></span><input type="checkbox" name="miniEnabled" ${e.miniEnabled ? 'checked' : ''}><i></i></label>
+      <label class="field"><span>Budget max d’un mini-cadeau (€)</span><input type="number" min="1" name="miniBudget" value="${esc(e.miniBudget)}"></label>
       <label class="field"><span>Nombre maximum de participants</span><input type="number" min="3" max="40" name="max" value="${esc(e.max)}"></label>
       <label class="field"><span>Message final (affiché après la grande révélation)</span><textarea name="finalMessage" rows="4" maxlength="1000">${esc(e.finalMessage)}</textarea></label>
       <button class="btn primary">Enregistrer</button>
@@ -143,7 +146,7 @@ async function participants() {
         <div class="card prow" data-id="${esc(p.id)}">
           <div class="prow-head">
             <span class="avatar">${esc(p.firstName[0] || '?')}</span>
-            <div><b>${esc(fullName(p))}</b><small>${p.uid ? `✓ Inscrit · ${p.wishes} envie${p.wishes > 1 ? 's' : ''} · ${Object.keys(p.progress || {}).length} énigme(s)` : '✉️ Invitation pas encore ouverte'}</small></div>
+            <div><b>${esc(fullName(p))}</b><small>${p.uid ? `✓ Inscrit · ${p.wishes} envie${p.wishes > 1 ? 's' : ''} · ${p.minis} mini · ${Object.keys(p.progress || {}).length} énigme(s)` : '✉️ Invitation pas encore ouverte'}</small></div>
           </div>
           <div class="row wrap">
             <button class="btn small a-copy">Copier le lien</button>
@@ -260,6 +263,8 @@ const bind = {
         date: f.date.value ? new Date(f.date.value).toISOString() : '',
         place: f.place.value.trim(),
         budget: Number(f.budget.value) || 0,
+        miniEnabled: f.miniEnabled.checked,
+        miniBudget: Math.max(1, Number(f.miniBudget.value) || 20),
         max: Math.max(3, Number(f.max.value) || 10),
         finalMessage: f.finalMessage.value.trim(),
       };
@@ -345,10 +350,12 @@ const bind = {
       const p = await rowData(b);
       if (!await modal({ title: `Supprimer ${p.firstName} ?`, body: '<p>Sa liste d’envies sera supprimée aussi.</p>', confirm: 'Supprimer', danger: true })) return;
       const wishes = p.listId ? await backend.list(`wishlists/${p.listId}/wishes`) : [];
+      const minis = await backend.list(`minilists/${p.id}/items`);
       const ex = (state.config.event.exclusions || []).filter(([x, y]) => x !== p.id && y !== p.id);
       await backend.batch([
         ...wishes.map((w) => ({ type: 'delete', path: `wishlists/${p.listId}/wishes/${w.id}` })),
         ...(p.listId ? [{ type: 'delete', path: `wishlists/${p.listId}` }] : []),
+        ...minis.map((w) => ({ type: 'delete', path: `minilists/${p.id}/items/${w.id}` })),
         { type: 'delete', path: `participants/${p.id}` },
         { type: 'delete', path: `invites/${p.id}` },
         { type: 'set', path: 'config/event', data: { exclusions: ex.flat() }, merge: true },

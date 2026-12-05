@@ -19,7 +19,7 @@ export async function getStep(id) {
 
 export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
 export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, act4: false, legendFull: false };
-export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Noël à l’envers', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', exclusions: [] };
+export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Christmas in the Upside Down', revealAt: '', revealMode: 'group', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', exclusions: [] };
 
 export async function loadConfig() {
   const [ev, game] = await Promise.all([backend.get('config/event'), backend.get('config/game')]);
@@ -224,6 +224,24 @@ export function score(p) {
 }
 export function chaptersSolved(p) { return CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
 
+// Les 3 premières énigmes donnent les indices (2 chacune) et ouvrent la révélation du tirage.
+export const CLUE_CHAPTERS = ['ch1', 'ch2', 'ch3'];
+export const CLUES_PER_CHAPTER = 2;
+export function clueChaptersSolved(p) { return CLUE_CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
+// Le tirage se révèle à la date choisie par l'organisateur, une fois les 3 énigmes résolues
+// (par tout le groupe en mode « group », par le joueur en mode « solo »). game.act2 = ouverture forcée.
+export function revealState({ event, game }, people, pid) {
+  const players = people.filter((p) => p.uid);
+  const finished = players.filter((p) => clueChaptersSolved(p) === CLUE_CHAPTERS.length);
+  const at = event.revealAt ? new Date(event.revealAt) : null;
+  const dateOk = !at || Date.now() >= at.getTime();
+  const meDone = finished.some((p) => p.id === pid);
+  const allDone = players.length > 0 && finished.length === players.length;
+  const forced = !!game.act2;
+  const open = forced || (dateOk && (event.revealMode === 'solo' ? meDone : allDone));
+  return { open, forced, dateOk, at, meDone, allDone, finished: finished.length, total: players.length, mode: event.revealMode || 'group' };
+}
+
 export async function checkGuess(secret, pid) { return (await hashAnswer(pid, secret.s)) === secret.h; }
 export async function recordGuess(me, ok) {
   const p = await backend.get(`participants/${me.pid}`);
@@ -244,7 +262,24 @@ export function cachedReveal(pid) {
   try { return JSON.parse(sessionStorage.getItem(revealKey(pid)) || 'null'); } catch { return null; }
 }
 export function clearCachedReveals() {
-  Object.keys(sessionStorage).filter((k) => k.startsWith('hk-reveal-')).forEach((k) => sessionStorage.removeItem(k));
+  Object.keys(sessionStorage).filter((k) => k.startsWith('hk-reveal-') || k.startsWith('hk-clues-')).forEach((k) => sessionStorage.removeItem(k));
+}
+const cluesKey = (pid) => `hk-clues-${pid}`;
+export function cachedClues(pid) {
+  const r = cachedReveal(pid);
+  if (r?.secret) return r.secret;
+  try { return JSON.parse(sessionStorage.getItem(cluesKey(pid)) || 'null'); } catch { return null; }
+}
+// Déchiffre uniquement les indices sur son Secret Santa (pas le tirage).
+export async function revealClues(pid, pin) {
+  const p = await backend.get(`participants/${pid}`);
+  const d = await backend.get(`draw/${pid}`);
+  if (!d?.clues) throw new Error('Pas encore d’indices : le tirage n’a pas eu lieu.');
+  let priv;
+  try { priv = await unwrapPrivateKey(p.encPrivKey, keySecret(pin, pid)); } catch { throw new Error('Code secret incorrect.'); }
+  const secret = JSON.parse(await hybridDecrypt(priv, d.clues));
+  sessionStorage.setItem(cluesKey(pid), JSON.stringify(secret));
+  return secret;
 }
 export async function revealMine(pid, pin) {
   const p = await backend.get(`participants/${pid}`);

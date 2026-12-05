@@ -2,7 +2,7 @@
 import { backend, DEMO, newId } from './backend.js';
 import { state, shell, render, logout, fullName } from './app.js';
 import { $, esc, toast, modal, copyText, formatDate } from './ui.js';
-import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS } from './game.js';
+import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, CLUE_CHAPTERS, revealState } from './game.js';
 import { randomId } from './crypto.js';
 import { MAX_WORD } from './words.js';
 import { resetCustomMusic } from './sound.js';
@@ -82,9 +82,11 @@ async function apercu() {
     [people.length >= 3, `Ajouter les participants (${people.length}/${event.max})`, 'participants'],
     [people.length > 0 && joined === people.length, `Tout le monde inscrit (${joined}/${people.length})`, 'participants'],
     [game.act1, 'Acte I ouvert (portail + listes)', 'jeu'],
-    [!!draw, 'Tirage effectué', 'tirage'],
-    [game.act2, 'Acte II ouvert (révélation du tirage)', 'jeu'],
-    [CHAPTERS.every((c) => game[c]), `Chapitres de décembre ouverts (${CHAPTERS.filter((c) => game[c]).length}/${CHAPTERS.length})`, 'jeu'],
+    [!!draw, 'Tirage effectué (avant les chapitres : il fournit les indices)', 'tirage'],
+    [!!event.revealAt, `Date de révélation du tirage choisie${event.revealAt ? ` (${formatDate(event.revealAt)})` : ''}`, 'evenement'],
+    [CLUE_CHAPTERS.every((c) => game[c]), `Chapitres 1 à 3 ouverts (${CLUE_CHAPTERS.filter((c) => game[c]).length}/3)`, 'jeu'],
+    [revealState(state.config, people, '').open, `Tirage révélé à tous (${revealState(state.config, people, '').finished}/${joined} ont fini les 3 premiers chapitres)`, 'jeu'],
+    [CHAPTERS.every((c) => game[c]), `Tous les chapitres ouverts (${CHAPTERS.filter((c) => game[c]).length}/${CHAPTERS.length})`, 'jeu'],
     [game.act4, 'Acte IV lancé le soir de la fête', 'jeu'],
   ];
   return `
@@ -104,11 +106,14 @@ async function apercu() {
 async function evenement() {
   const e = state.config.event;
   const audio = await backend.get('config/audio');
+  const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
   const local = e.date ? e.date.slice(0, 16) : '';
+  const revealLocal = toLocal(e.revealAt);
   return `
     <form id="ev" class="card stack">
       <label class="field"><span>Nom de l’événement</span><input name="name" value="${esc(e.name)}" maxlength="60"></label>
       <label class="field"><span>Date et heure de la soirée</span><input type="datetime-local" name="date" value="${esc(local)}"></label>
+      <label class="field"><span>🎁 Date de révélation du tirage (pour tout le monde en même temps)</span><input type="datetime-local" name="revealAt" value="${esc(revealLocal)}"><small class="muted">À cette date, si tout le groupe a résolu les 3 premiers chapitres, chacun découvre qui il doit gâter et les mini-listes se dévoilent. Tu peux aussi forcer l’ouverture dans l’onglet Jeu.</small></label>
       <label class="field"><span>Lieu</span><input name="place" value="${esc(e.place)}" maxlength="120"></label>
       <label class="field"><span>Budget par cadeau (€)</span><input type="number" min="0" name="budget" value="${esc(e.budget)}"></label>
       <label class="toggle"><span><b>🍬 Mini-cadeaux</b><small>Chacun a aussi une mini-liste visible par tous, et offre un petit cadeau à tout le monde.</small></span><input type="checkbox" name="miniEnabled" ${e.miniEnabled ? 'checked' : ''}><i></i></label>
@@ -181,7 +186,7 @@ async function tirage() {
         <h2>✓ Tirage effectué</h2>
         <p>${draw.count} participants, le ${esc(formatDate(draw.at))}.</p>
         <p class="muted">Chaque résultat est chiffré avec le code secret de son destinataire. Il n’existe nulle part en clair, et ce tableau ne peut pas le lire.</p>
-        <p>Prochaine étape : ouvre l’<b>Acte II</b> dans l’onglet Jeu pour que chacun découvre son tirage.</p>
+        <p>Prochaine étape : ouvre les <b>chapitres 1 à 3</b> dans l’onglet Jeu. Le tirage se révélera à tous à la date choisie dans Événement, quand tout le groupe les aura résolus (ou si tu forces l’ouverture).</p>
         <button class="btn ghost danger-text" id="reset">Annuler et refaire le tirage</button>` : `
         <h2>Lancer le tirage</h2>
         <ul class="checks">
@@ -200,14 +205,15 @@ async function jeu() {
   const people = (await loadPeople()).filter((p) => p.uid);
   const bonus = await backend.list('bonus');
   const draw = await drawStatus();
+  const rv = revealState(state.config, people, '');
   const items = [
     ['act1', 'Acte I · ' + story.steps.find((s) => s.id === 'act1').title, 'Énigme d’entrée. Ouvert par défaut.'],
-    ['act2', 'Acte II · ' + story.steps.find((s) => s.id === 'act2').title, draw ? 'Chacun découvre son tirage et son fragment.' : '⚠️ Fais d’abord le tirage.'],
-    ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, 'Donne une page de légende.']),
+    ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, CLUE_CHAPTERS.includes(s.id) ? 'Page de légende + 2 indices sur son Secret Santa.' : 'Donne une page de légende.']),
+    ['act2', 'Forcer la révélation du tirage maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${rv.at ? `le ${formatDate(rv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les 3 premiers chapitres (${rv.finished}/${rv.total} prêts).`],
     ['act4', 'Acte IV · La Soirée', 'À ouvrir le soir même, cadeaux réunis.'],
     ['legendFull', 'Joker : légende complète pour tous', 'Si personne n’a résolu les chapitres le jour J.'],
   ];
-  const cols = ['act1', 'act2', ...CHAPTERS, ...bonus.map((b) => b.id), 'finale'];
+  const cols = ['act1', ...CHAPTERS, 'act2', ...bonus.map((b) => b.id), 'finale'];
   return `
     <form id="jk" class="card row between">
       <span><b>🃏 Jokers par joueur</b><br><small class="muted">Un joker résout une énigme à la place du joueur.</small></span>
@@ -220,7 +226,7 @@ async function jeu() {
     </div>
     <h3 class="section">Progression des joueurs</h3>
     <div class="card scroll-x">
-      <table class="progress"><thead><tr><th></th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 1 - CHAPTERS.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
+      <table class="progress"><thead><tr><th></th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 2 - CHAPTERS.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
       <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td>${cols.map((c) => `<td>${(p.jokers || []).includes(c) ? '🃏' : (p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
     </div>
     <h3 class="section">Énigmes bonus</h3>
@@ -260,7 +266,7 @@ const bind = {
       e.preventDefault();
       const f = e.target;
       const data = {
-        name: f.name.value.trim() || 'Noël à l’envers',
+        name: f.name.value.trim() || 'Christmas in the Upside Down',
         date: f.date.value ? new Date(f.date.value).toISOString() : '',
         place: f.place.value.trim(),
         budget: Number(f.budget.value) || 0,
@@ -269,6 +275,7 @@ const bind = {
         max: Math.max(3, Number(f.max.value) || 10),
         finalMessage: f.finalMessage.value.trim(),
         boardPrize: f.boardPrize.value.trim(),
+        revealAt: f.revealAt.value ? new Date(f.revealAt.value).toISOString() : '',
       };
       try { await backend.set('config/event', data, true); toast('Enregistré', 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
     });

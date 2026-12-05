@@ -42,7 +42,7 @@ async function generate(n, { draw, openAll, progress }) {
   Object.keys(localStorage).filter((k) => k.startsWith('hk-') && k !== 'hk-sound').forEach((k) => localStorage.removeItem(k));
   await signInAdmin();
   const date = new Date(Date.now() + 10 * 86400000); date.setHours(19, 30, 0, 0);
-  await backend.set('config/event', { name: 'Noël à l’envers', date: date.toISOString(), place: 'Le bunker de Hawkins', budget: 100, miniEnabled: true, miniBudget: 20, max: Math.max(10, n), finalMessage: 'Merci à tous d’avoir sauvé Noël ! (message de test : l’organisateur peut écrire le sien)', exclusions: [] }, true);
+  await backend.set('config/event', { name: 'Christmas in the Upside Down', date: date.toISOString(), place: 'Le bunker de Hawkins', budget: 100, miniEnabled: true, miniBudget: 20, max: Math.max(10, n), finalMessage: 'Merci à tous d’avoir sauvé Noël ! (message de test : l’organisateur peut écrire le sien)', exclusions: [] }, true);
   const people = [];
   const gifts = shuffle(GIFTS);
   for (let i = 0; i < n; i++) {

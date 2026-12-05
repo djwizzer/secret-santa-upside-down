@@ -453,3 +453,4 @@ details.legend-help { margin-bottom: 10px; }
 .gains ul { list-style: none; padding: 0; margin: 6px 0 0; }
 .gains li { margin: 6px 0; }
 .note-clue { margin-top: 10px; border-color: var(--gold); }
+.brand-title.long { font-size: .85rem; letter-spacing: .02em; line-height: 1.15; }

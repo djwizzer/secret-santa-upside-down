@@ -1,4 +1,4 @@
-# 🎄 Secret Santa · Noël à l’envers
+# 🎄 Secret Santa · Christmas in the Upside Down
 
 Un Secret Santa façon *monde à l’envers* : listes d’envies, tirage secret chiffré, énigmes tout le mois de décembre et révélation finale le soir de la fête.
 

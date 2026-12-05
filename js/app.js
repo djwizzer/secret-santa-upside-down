@@ -9,6 +9,7 @@ import {
   loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
   drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
   score, chaptersSolved, recordGuess, checkGuess, POINTS,
+  CLUE_CHAPTERS, CLUES_PER_CHAPTER, clueChaptersSolved, revealState, cachedClues, revealClues,
 } from './game.js';
 import { unhide } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
@@ -62,7 +63,7 @@ function shell(content, { nav = true, title = '' } = {}) {
   return `
     ${garland(18)}
     <header class="topbar">
-      <a href="#/" class="brand"><span class="brand-small">Secret Santa</span><span class="brand-title">${esc(state.config?.event.name || 'Noël à l’envers')}</span></a>
+      <a href="#/" class="brand"><span class="brand-small">Secret Santa</span><span class="brand-title ${(state.config?.event.name || 'Christmas in the Upside Down').length > 18 ? 'long' : ''}">${esc(state.config?.event.name || 'Christmas in the Upside Down')}</span></a>
       <span class="row">${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
@@ -141,12 +142,13 @@ async function pageHome() {
   const cd = countdown(event.date);
   const chapters = CHAPTERS;
   const total = 3 + chapters.length;
+  const rv = revealState(state.config, people, state.me.pid);
   const acts = [
     { n: 'I', t: step('act1').title, href: '#/portail', open: game.act1, done: !!progress.act1, sub: progress.act1 ? 'Portail franchi' : 'Une énigme pour entrer' },
     { n: '🎁', t: 'Ta liste d’envies', href: '#/liste', open: true, done: myWishes.length > 0, sub: `${myWishes.length} idée${myWishes.length > 1 ? 's' : ''} de cadeau` },
-    ...(event.miniEnabled ? [{ n: '🍬', t: 'Les mini-cadeaux', href: '#/minis', open: true, done: miniDone >= people.length - 1 && people.length > 1, sub: `${miniDone} / ${Math.max(0, people.length - 1)} trouvés · ${myMinis.length} idée(s) dans ta mini-liste` }] : []),
-    { n: 'II', t: step('act2').title, href: '#/tirage', open: game.act2 && !!draw, done: !!cachedReveal(state.me.pid) || !!progress.act2, sub: !draw ? 'Le tirage n’a pas encore eu lieu' : game.act2 ? 'Découvre qui tu dois gâter' : 'Le portail est encore fermé' },
-    { n: 'III', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
+    { n: 'II', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
+    { n: 'III', t: step('act2').title, href: '#/tirage', open: rv.open && !!draw, done: !!cachedReveal(state.me.pid) || !!progress.act2, sub: !draw ? 'Le tirage n’a pas encore eu lieu' : rv.open ? 'Découvre qui tu dois gâter' : revealWaitText(rv) },
+    ...(event.miniEnabled ? [{ n: '🍬', t: 'Les mini-cadeaux', href: '#/minis', open: true, done: miniDone >= people.length - 1 && people.length > 1, sub: rv.open && draw ? `${miniDone} / ${Math.max(0, people.length - 1)} trouvés · ${myMinis.length} idée(s) dans ta mini-liste` : `${myMinis.length} idée(s) dans ta mini-liste · celles des autres se dévoilent avec le tirage` }] : []),
     { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
   ];
   const board = people.filter((x) => x.uid).map((x) => ({ name: x.firstName, pts: score(x), me: x.id === state.me.pid }))
@@ -174,6 +176,7 @@ async function pageHome() {
           <span class="act-state">${a.done ? '✓' : a.open ? '›' : '🔒'}</span>
         </a>`).join('')}
     </div>
+    ${revealCard(rv, draw)}
     ${santaCard(p, draw)}
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
@@ -186,25 +189,48 @@ async function pageHome() {
       </details>
     </div>`);
   bindGuess();
+  $('#clues-pin')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    try { await revealClues(state.me.pid, e.target.pin.value); sfx('walkie'); render(); }
+    catch (err) { sfx('error'); toast(err.message, 'error'); btn.disabled = false; }
+  });
   $$('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Pas encore... l’organisateur ouvrira ce passage.'); }));
 }
 const $$ = (s) => [...document.querySelectorAll(s)];
 
 // ---------- Qui est ton Secret Santa ? ----------
+function revealWaitText(rv) {
+  const date = rv.at ? `le ${formatDate(rv.at.toISOString())}` : '';
+  if (rv.mode === 'solo') return rv.meDone ? (date ? `Révélation ${date}` : 'Bientôt !') : `Résous les 3 premiers chapitres${date ? ` · révélation ${date}` : ''}`;
+  return `${rv.finished}/${rv.total} ont fini les 3 premiers chapitres${date ? ` · révélation ${date}` : ''}`;
+}
+function revealCard(rv, draw) {
+  if (!draw || rv.open) return '';
+  const cd = rv.at && !rv.dateOk ? countdown(rv.at.toISOString()) : '';
+  return `<h3 class="section">🎁 La grande révélation du tirage</h3><div class="card reveal-wait">
+    <p>Tout le monde découvrira <b>qui il doit gâter</b> en même temps${rv.at ? `, le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : ''}. Les mini-listes de tout le monde se dévoileront au même moment.</p>
+    ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
+    <p>${rv.mode === 'solo' ? 'Condition : avoir résolu les <b>3 premiers chapitres</b>.' : 'Condition : que <b>tout le groupe</b> ait résolu les 3 premiers chapitres. Motivez les retardataires !'}</p>
+    <div class="progress-mini"><b>${rv.finished} / ${rv.total}</b> joueurs prêts<div class="bar"><i style="width:${rv.total ? (rv.finished / rv.total) * 100 : 0}%"></i></div></div>
+  </div>`;
+}
 function santaCard(p, draw) {
   if (!draw) return '';
   const prog = p.progress || {};
-  const r = cachedReveal(state.me.pid);
+  const secret = cachedClues(state.me.pid);
   const head = '<h3 class="section">🕵️ Qui est ton Secret Santa ?</h3>';
-  if (!r) return `${head}<div class="card"><p>Quelqu’un t’a tiré au sort... Chaque chapitre résolu te donne <b>un indice</b> sur son identité.</p><a class="btn" href="#/tirage">Ouvre ton tirage pour voir tes indices</a></div>`;
-  if (!r.secret) return '';
-  const n = chaptersSolved(p);
-  const clues = r.secret.clues.slice(0, n);
+  const intro = `<p>Quelqu’un t’a tiré au sort... Chacun des <b>3 premiers chapitres</b> te donne <b>${CLUES_PER_CHAPTER} indices</b> sur son identité.</p>`;
+  if (!secret) return `${head}<div class="card santa">${intro}
+    <form id="clues-pin" class="row"><input type="password" name="pin" placeholder="Ton code secret" required autocomplete="current-password"><button class="btn primary">Décoder</button></form>
+    <p class="muted small">Tes indices sont chiffrés : seul ton code peut les lire.</p></div>`;
+  const n = clueChaptersSolved(p) * CLUES_PER_CHAPTER;
+  const clues = secret.clues.slice(0, n);
   const done = prog.guess_ok || prog.guess_ko;
   const people = (state.people || []).filter((x) => x.id !== state.me.pid && x.firstName);
   return `${head}<div class="card santa">
-    <p class="muted small">Un indice par chapitre résolu (${n}/${r.secret.clues.length}).</p>
-    ${clues.length ? `<ol class="clues">${clues.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : '<p class="muted">Résous le chapitre 1 pour recevoir ton premier indice.</p>'}
+    <p class="muted small">${CLUES_PER_CHAPTER} indices par chapitre, sur les chapitres 1 à 3 (${clues.length}/${secret.clues.length}).</p>
+    ${clues.length ? `<ol class="clues">${clues.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : '<p class="muted">Résous le chapitre 1 pour recevoir tes premiers indices.</p>'}
     ${done ? `<p class="${prog.guess_ok ? 'ok' : 'muted'}">${prog.guess_ok ? `✅ Bien vu ! Tu as deviné ton Secret Santa (+${POINTS.guess} pts).` : '❌ Raté... tu le découvriras le soir de la fête.'}</p>` : `
     <form id="guess" class="row">
       <select name="who" required><option value="">Je pense que c’est...</option>${people.map((x) => `<option value="${esc(x.id)}">${esc(x.firstName)} ${esc(x.lastName || '')}</option>`).join('')}</select>
@@ -221,8 +247,7 @@ function bindGuess() {
     const name = e.target.who.selectedOptions[0].textContent.trim();
     if (!await modal({ title: 'Dernier mot ?', body: `<p>Tu penses que ton Secret Santa est <b>${esc(name)}</b> ? Tu n’as qu’un seul essai.</p>`, confirm: 'Je suis sûr·e' })) return;
     try {
-      const r = cachedReveal(state.me.pid);
-      const ok = await checkGuess(r.secret, who);
+      const ok = await checkGuess(cachedClues(state.me.pid), who);
       await recordGuess(state.me, ok);
       if (ok) { sfx('success'); toast(`Bien vu ! +${POINTS.guess} points`, 'ok'); } else { sfx('error'); toast('Raté... ce n’est pas ça !', 'error'); }
       render();
@@ -364,6 +389,12 @@ const boughtKey = () => `hk-bought-${DEMO ? 'demo-' : ''}${state.me.pid}`;
 async function pageMinis() {
   const { event } = state.config;
   if (!event.miniEnabled) { location.hash = '#/'; return; }
+  const all = await backend.list('participants');
+  const rv = revealState(state.config, all, state.me.pid);
+  if (!rv.open || !(await drawStatus())) {
+    view().innerHTML = shell(`<div class="card center"><h2>🍬 Encore secret...</h2><p>Les mini-listes de tout le monde se dévoilent <b>au moment de la révélation du tirage</b>${rv.at ? `, le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : ''}.</p><p>En attendant, remplis la tienne !</p><a class="btn primary" href="#/mini">Ma mini-liste</a></div>`, { title: 'Les mini-cadeaux' });
+    return;
+  }
   const people = (await backend.list('participants')).filter((p) => p.firstName && p.id !== state.me.pid)
     .sort((a, b) => a.firstName.localeCompare(b.firstName));
   const lists = await Promise.all(people.map((p) => backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => [])));
@@ -492,9 +523,10 @@ async function pageTheirList() {
   const r = cachedReveal(state.me.pid);
   if (!r) {
     const draw = await drawStatus();
+    const open = revealState(state.config, await backend.list('participants'), state.me.pid).open;
     view().innerHTML = shell(`<div class="card center"><h2>🔒 Liste secrète</h2>
-      <p>${draw && state.config.game.act2 ? 'Ouvre d’abord ton dossier de tirage avec ton code secret : tu pourras ensuite voir la liste de la personne que tu dois gâter.' : 'Tu découvriras ici la liste d’envies de la personne que tu dois gâter, une fois le tirage révélé (Acte II).'}</p>
-      ${draw && state.config.game.act2 ? '<a class="btn primary" href="#/tirage">Ouvrir mon tirage</a>' : ''}</div>`, { title: 'Sa liste' });
+      <p>${draw && open ? 'Ouvre d’abord ton dossier de tirage avec ton code secret : tu pourras ensuite voir la liste de la personne que tu dois gâter.' : 'Tu découvriras ici la liste d’envies de la personne que tu dois gâter, une fois le tirage révélé.'}</p>
+      ${draw && open ? '<a class="btn primary" href="#/tirage">Ouvrir mon tirage</a>' : ''}</div>`, { title: 'Sa liste' });
     return;
   }
   const to = await backend.get(`participants/${r.to}`);
@@ -539,7 +571,7 @@ async function pageRiddles() {
   view().innerHTML = shell(`
     <div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
       <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
-      <li>🕵️ <b>1 indice</b> sur l’identité de <b>ton</b> Secret Santa (à voir au QG)</li>
+      <li>🕵️ Chapitres 1 à 3 : <b>${CLUES_PER_CHAPTER} indices</b> sur l’identité de <b>ton</b> Secret Santa (au QG), et ils ouvrent la <b>révélation du tirage</b></li>
       <li>🏆 <b>+${POINTS.step} points</b> au tableau de Hawkins</li></ul></div>
     <div class="acts">
       ${chapters.map((c) => `
@@ -575,13 +607,13 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
   view().innerHTML = shell(`
     <a href="${step.kind === 'chapter' || step.kind === 'bonus' ? '#/enigmes' : '#/'}" class="back">‹ Retour</a>
     <section class="riddle card">
-      <p class="eyebrow">${step.kind === 'chapter' ? 'Acte III' : step.kind === 'bonus' ? 'Énigme bonus' : `Acte ${step.act === 1 ? 'I' : 'II'}`}</p>
+      <p class="eyebrow">${step.kind === 'chapter' ? 'Acte II · Chapitre' : step.kind === 'bonus' ? 'Énigme bonus' : `Acte ${step.act === 1 ? 'I' : 'III'}`}</p>
       <h2>${esc(step.title)}</h2>
       ${step.intro ? `<p class="intro">${step.intro}</p>` : ''}
       <div class="question">${step.kind === 'bonus' ? esc(step.question).replace(/\n/g, '<br>') : step.question}</div>
       ${cfg && !solvedReward ? '<div id="game" class="game"></div>' : ''}
       <div id="answer-zone">
-        ${solvedReward ? rewardHtml(solvedReward) + (step.kind === 'chapter' ? `<p class="card note-clue">🕵️ <b>Nouvel indice débloqué</b> sur ton Secret Santa, et <b>+${POINTS.step} pts</b> au tableau. <a href="#/">Voir au QG ›</a></p>` : '') : `
+        ${solvedReward ? rewardHtml(solvedReward) + (step.kind === 'chapter' ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? `🕵️ <b>${CLUES_PER_CHAPTER} nouveaux indices</b> sur ton Secret Santa, et ` : '🏆 '}<b>+${POINTS.step} pts</b> au tableau. <a href="#/">Voir au QG ›</a></p>` : '') : `
         ${noForm ? '' : `<form id="ans" class="row">
           <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
           <button class="btn primary">Valider</button>
@@ -660,14 +692,15 @@ async function pageDraw() {
   const { game } = state.config;
   const draw = await drawStatus();
   if (!draw) { view().innerHTML = shell('<div class="card center"><h2>Patience...</h2><p>Le tirage n’a pas encore eu lieu. Remplis ta liste en attendant !</p><a class="btn" href="#/liste">Ma liste</a></div>', { title: 'Le Tirage' }); return; }
-  if (!game.act2) { view().innerHTML = shell('<div class="card center"><h2>Le portail est fermé</h2><p>Le tirage est fait, mais l’organisateur n’a pas encore ouvert l’Acte II.</p></div>', { title: 'Le Tirage' }); return; }
+  const rv = revealState(state.config, await backend.list('participants'), state.me.pid);
+  if (!rv.open) { view().innerHTML = shell(`<div class="card center"><h2>Le portail est fermé</h2><p>Le tirage est fait ! Il se révélera ${rv.at ? `le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : 'bientôt'}, ${rv.mode === 'solo' ? 'si tu as résolu les 3 premiers chapitres' : 'quand tout le monde aura résolu les 3 premiers chapitres'}.</p><p class="muted">${esc(revealWaitText(rv))}</p><a class="btn" href="#/enigmes">Aux chapitres</a></div>`, { title: 'Le Tirage' }); return; }
   const solved = localRewards(state.me.pid).act2 || (state.me.participant.progress || {}).act2;
   if (!solved) return pageRiddle('act2');
   const cached = cachedReveal(state.me.pid);
   if (cached) return showReveal(cached);
   view().innerHTML = shell(`
     <section class="card narrow center">
-      <p class="eyebrow">Acte II</p>
+      <p class="eyebrow">Acte III</p>
       <h2>Qui vas-tu gâter ?</h2>
       <p>Ton tirage est chiffré : seul ton code secret peut l’ouvrir.</p>
       <form id="rv" class="stack">
@@ -778,10 +811,10 @@ async function pageRules() {
       <h3>Le principe</h3>
       <p>Chacun offre un cadeau à une seule personne, tirée au sort en secret. Budget : <b>${esc(event.budget)} €</b>.</p>
       <h3>Le déroulé</h3>
-      ${event.miniEnabled ? `<p><b>🍬 Les mini-cadeaux</b> : en plus, chacun remplit une mini-liste (${esc(event.miniBudget)} € max par objet), visible par tous. Tout le monde offre un petit cadeau à tout le monde.</p>` : ''}
+      ${event.miniEnabled ? `<p><b>🍬 Les mini-cadeaux</b> : en plus, chacun remplit une mini-liste (${esc(event.miniBudget)} € max par objet), dévoilée à tous au moment de la révélation du tirage. Tout le monde offre un petit cadeau à tout le monde.</p>` : ''}
       <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies. Seule la personne qui doit te gâter pourra la voir.</p>
-      <p><b>Acte II · Le Tirage</b> : quand l’organisateur ouvre le portail, résous l’énigme des lumières pour découvrir qui tu dois gâter. Tu reçois aussi un <b>fragment</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
-      <p><b>Acte III · Les chapitres</b> : en décembre, six chapitres s’ouvrent les uns après les autres. Chacun fait avancer l’histoire (à relire dans le Dossier Hawkins) et donne une page de la <b>légende</b>.</p>
+      <p><b>Acte II · Les chapitres</b> : en décembre, six chapitres s’ouvrent les uns après les autres. Chacun fait avancer l’histoire (à relire dans le Dossier Hawkins), donne une page de la <b>légende</b> et des points. Les 3 premiers donnent aussi des <b>indices sur ton Secret Santa</b> : devine qui c’est pour +${POINTS.guess} pts !</p>
+      <p><b>Acte III · Le Tirage</b> : ${state.config.event.revealAt ? `le <b>${esc(formatDate(state.config.event.revealAt))}</b>` : 'à la date fixée par l’organisateur'}, ${state.config.event.revealMode === 'solo' ? 'si tu as résolu les 3 premiers chapitres' : 'si tout le groupe a résolu les 3 premiers chapitres'}, tout le monde découvre en même temps qui il doit gâter (et les mini-listes se dévoilent). Tu reçois aussi un <b>fragment</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
       <p><b>Acte IV · La Soirée</b> : tous les cadeaux réunis, la légende permet de remettre les lettres dans l’ordre. Le mot tapé sur la guirlande déclenche la grande révélation.</p>
       <h3>Anti-triche</h3>
       <p>Le tirage est chiffré pour chaque joueur avec son propre code : même l’organisateur ne peut pas le lire. Les réponses des énigmes ne sont stockées nulle part en clair.</p>
@@ -803,7 +836,7 @@ async function boot() {
   }
   addEventListener('hashchange', render);
   await render();
-  bootIntro(esc(state.config?.event.name || 'Noël à l’envers'));
+  bootIntro(esc(state.config?.event.name || 'Christmas in the Upside Down'));
 }
 export const reloadSession = loadSession;
 export { shell, legendTable, tryAnswer };

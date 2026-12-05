@@ -53,10 +53,14 @@ export function fullLegend() {
 // Chaque joueur reçoit sa variante de l'énigme (toujours la même pour lui).
 const fnv = (str) => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
 // noST = joueur « pas fan de Stranger Things » : on écarte les variantes qui demandent de connaître la série.
-export function pickVariant(step, pid, noST = false) {
+// Joueur enfant (kid) : il reçoit ses propres variantes, plus simples, si l'étape en a.
+export const isKid = (p) => !!p?.kid;
+export function pickVariant(step, pid, noST = false, kid = false) {
   if (!step.variants?.length) return {};
-  const pool = noST ? step.variants.filter((v) => !v.st) : step.variants;
-  const list = pool.length ? pool : step.variants;
+  const kids = step.variants.filter((v) => v.kid);
+  const adults = step.variants.filter((v) => !v.kid);
+  const pool = kid && kids.length ? kids : (noST || kid ? adults.filter((v) => !v.st) : adults);
+  const list = pool.length ? pool : (adults.length ? adults : step.variants);
   return list[fnv(`${pid}:${step.id}`) % list.length];
 }
 
@@ -68,9 +72,9 @@ export async function loadBonusBank() {
   if (!bankCache) bankCache = (await import('./bonus-bank.js')).BONUS_BANK;
   return bankCache;
 }
-export async function surpriseFor(bonus, pid, noST = false) {
+export async function surpriseFor(bonus, pid, noST = false, kid = false) {
   const bank = await loadBonusBank();
-  const idx = bank.items.map((it, i) => [it, i]).filter(([it]) => !(noST && it.st)).map(([, i]) => i);
+  const idx = bank.items.map((it, i) => [it, i]).filter(([it]) => (kid ? it.kid : !it.kid && !(noST && it.st))).map(([, i]) => i);
   // mélange déterministe propre au joueur
   const order = idx.map((i) => [fnv(`${pid}:surprise:${i}`), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
   const item = bank.items[order[(bonus.n || 0) % order.length]];
@@ -180,7 +184,8 @@ export async function drawStatus() {
 // pour chaque joueur avec sa clé publique, puis oublié.
 export async function runDraw() {
   const { event } = await loadConfig();
-  const people = (await backend.list('participants')).filter((p) => p.firstName);
+  // Les enfants jouent aux énigmes mais ne participent pas au tirage des cadeaux.
+  const people = (await backend.list('participants')).filter((p) => p.firstName && !isKid(p));
   if (people.length < 3) throw new Error('Il faut au moins 3 participants.');
   const missing = people.filter((p) => !p.publicKey);
   const invites = Object.fromEntries((await backend.list('invites')).map((i) => [i.id, i]));
@@ -259,7 +264,7 @@ function phaseState({ event, game }, people, pid, phase) {
   const atStr = phase === 'draw' ? event.revealAt : event.nameRevealAt;
   const forced = phase === 'draw' ? !!game.act2 : !!game.names;
   const forcedAt = phase === 'draw' ? game.act2At : game.namesAt;
-  const players = people.filter((p) => p.uid);
+  const players = people.filter((p) => p.uid && !isKid(p)); // un enfant ne bloque jamais les révélations
   const finished = players.filter((p) => list.every((c) => (p.progress || {})[c]));
   const at = atStr ? new Date(atStr) : null;
   const dateOk = !at || Date.now() >= at.getTime();
@@ -294,7 +299,7 @@ export function scoreBoard(people, cfg) {
   for (const k of keys) {
     if (!(CHAPTERS.includes(k) || k.startsWith('b_'))) continue;
     const order = players
-      .filter((p) => (p.progress || {})[k] && !(p.jokers || []).includes(k) && !(deadline[k] && p.progress[k] > deadline[k]))
+      .filter((p) => !isKid(p) && (p.progress || {})[k] && !(p.jokers || []).includes(k) && !(deadline[k] && p.progress[k] > deadline[k]))
       .sort((a, b) => String(a.progress[k]).localeCompare(String(b.progress[k])));
     rankOf[k] = Object.fromEntries(order.map((p, i) => [p.id, i]));
   }
@@ -305,20 +310,24 @@ export function scoreBoard(people, cfg) {
     let pts = 0;
     const lines = [];
     const add = (n, label, key = '') => { pts += n; lines.push([label, n, key]); };
+    const kid = isKid(p);
     for (const k of ['act1', 'act2']) if (prog[k]) add(POINTS.act, k === 'act1' ? 'Portail' : 'Les lumières', k);
     CHAPTERS.forEach((c, i) => {
       const label = `Chapitre ${i + 1}`;
       if (prog[c]) {
-        if (jokers.has(c)) add(POINTS.joker, `${label} (joker)`, c);
+        if (kid) add(jokers.has(c) ? POINTS.joker : POINTS.step, label + (jokers.has(c) ? ' (joker)' : ''), c);
+        else if (jokers.has(c)) add(POINTS.joker, `${label} (joker)`, c);
         else if (deadline[c] && prog[c] > deadline[c]) add(POINTS.late, `${label} (en retard)`, c);
         else { const r = rankOf[c]?.[p.id] ?? 99; add(POINTS.rank[r] ?? POINTS.step, `${label} (${r + 1}${r ? 'e' : 'er'})`, c); }
-      } else if (deadline[c]) add(POINTS.missed, `${label} (pas fini à temps)`, c);
+      } else if (deadline[c] && !kid) add(POINTS.missed, `${label} (pas fini à temps)`, c);
     });
     for (const k of Object.keys(prog).filter((x) => x.startsWith('b_'))) {
+      if (kid) { add(POINTS.bonus, 'Énigme bonus', k); continue; }
       const r = rankOf[k]?.[p.id] ?? 99;
       add(POINTS.bonusRank[r] ?? POINTS.bonus, `Énigme bonus (${r + 1}${r ? 'e' : 'er'})`, k);
     }
-    if (prog.guess_ok) add(POINTS.guess, 'Santa deviné');
+    // Le verdict du pari reste secret jusqu'à la soirée (Acte IV).
+    if (prog.guess_ok && cfg.game?.act4) add(POINTS.guess, 'Santa deviné');
     if (prog.finale) add(POINTS.finale, 'Mot final');
     out.set(p.id, { pts, lines });
   }
@@ -330,11 +339,12 @@ export function stepGain(people, cfg, pid, stepId) {
 }
 
 export async function checkGuess(secret, pid) { return (await hashAnswer(pid, secret.s)) === secret.h; }
-export async function recordGuess(me, ok) {
+export async function recordGuess(me, ok, who = '') {
   const p = await backend.get(`participants/${me.pid}`);
   const progress = { ...(p.progress || {}) };
   if (progress.guess_ok || progress.guess_ko) return;
   progress[ok ? 'guess_ok' : 'guess_ko'] = new Date().toISOString();
+  if (who) progress.guess_who = who;
   await backend.update(`participants/${me.pid}`, { progress });
   me.participant.progress = progress;
 }

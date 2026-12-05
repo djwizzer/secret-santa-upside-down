@@ -31,6 +31,19 @@ service cloud.firestore {
     }
 
     // Les clés d'invitation : visibles seulement par l'admin.
+    // Identifiant de connexion (prénom) -> compte, pour se reconnecter sans le lien.
+    // Le code secret reste indispensable ; seul le propriétaire du compte peut créer ou mettre à jour son identifiant.
+    match /logins/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if signedIn() && name.size() >= 2 && name.size() <= 80
+        && request.resource.data.keys().hasOnly(['pid', 'k', 'at'])
+        && get(/databases/$(db)/documents/participants/$(request.resource.data.pid)).data.uid == request.auth.uid
+        && request.auth.token.email == request.resource.data.k + '@hawkins.party'
+        && (resource == null || resource.data.pid == request.resource.data.pid);
+      allow delete: if isAdmin();
+    }
+
     match /invites/{pid} {
       allow read, write: if isAdmin();
       // Le joueur lit sa propre invitation (pour connaître l'adresse secrète de sa liste).
@@ -69,6 +82,8 @@ service cloud.firestore {
 
       // L'admin peut renommer, mais jamais toucher aux clés (anti-triche).
       allow update: if isAdmin() && onlyChanged(['firstName', 'lastName', 'noST']);
+      // Mode enfant (hors tirage) : seulement avant le tirage.
+      allow update: if isAdmin() && !drawDone() && onlyChanged(['kid']) && request.resource.data.kid is bool;
       // L'admin peut réinitialiser un compte, seulement avant le tirage.
       allow update: if isAdmin() && !drawDone()
         && request.resource.data.uid == null && request.resource.data.publicKey == null && request.resource.data.encPrivKey == null

@@ -29,10 +29,12 @@ export function mountGame(el, cfg, api) {
 
 // ---------- La guirlande qui parle ----------
 function lights(el, cfg) {
-  el.innerHTML = '<div class="g-wall"></div><div class="row center"><button class="btn" type="button">▶ Regarder la guirlande</button></div>';
+  el.innerHTML = '<div class="g-wall"></div><div class="row center"><button class="btn g-play" type="button">▶ Regarder la guirlande</button></div>';
   const wall = lightsWall($('.g-wall', el));
-  $('button', el).addEventListener('click', () => wall.spell(cfg.word));
-  setTimeout(() => el.isConnected && wall.spell(cfg.word), 800);
+  const btn = $('.g-play', el);
+  const play = async () => { btn.disabled = true; await wall.spell(cfg.word); btn.disabled = false; };
+  btn.addEventListener('click', play);
+  setTimeout(() => el.isConnected && play(), 800);
 }
 
 // ---------- La roue de chiffrement ----------

@@ -166,6 +166,7 @@ async function participants() {
             <button class="btn small a-share">Partager</button>
             <button class="btn small ghost a-rename">Renommer</button>
             <label class="check nost" title="Énigmes de culture générale au lieu de celles sur Stranger Things"><input type="checkbox" class="a-nost" ${p.noST ? 'checked' : ''}><span>Pas fan de Stranger Things</span></label>
+            <label class="check nost" title="Enfant : énigmes adaptées, hors tirage des cadeaux, sa liste est visible par tous"><input type="checkbox" class="a-kid" ${p.kid ? 'checked' : ''} ${draw ? 'disabled' : ''}><span>🧒 Enfant (hors tirage)</span></label>
             ${draw ? '' : `${p.uid ? '<button class="btn small ghost a-reset">Réinitialiser</button>' : ''}<button class="btn small ghost danger-text a-del">Supprimer</button>`}
           </div>
         </div>`).join('') || '<p class="muted">Aucun participant pour l’instant.</p>'}
@@ -185,7 +186,9 @@ async function participants() {
 
 // ---------- Tirage ----------
 async function tirage() {
-  const people = await loadPeople();
+  const all = await loadPeople();
+  const kids = all.filter((p) => p.kid);
+  const people = all.filter((p) => !p.kid); // les enfants ne participent pas au tirage
   const draw = await drawStatus();
   const missing = people.filter((p) => !p.uid);
   return `
@@ -199,6 +202,7 @@ async function tirage() {
         <h2>Lancer le tirage</h2>
         <ul class="checks">
           <li class="${people.length >= 3 ? 'ok' : ''}">Au moins 3 participants (${people.length})</li>
+          ${kids.length ? `<li class="ok">🧒 Hors tirage (enfant) : ${esc(kids.map((p) => p.firstName).join(', '))}</li>` : ''}
           <li class="${!missing.length && people.length ? 'ok' : ''}">Tout le monde inscrit${missing.length ? ` (manque : ${esc(missing.map((p) => p.firstName).join(', '))})` : ''}</li>
         </ul>
         <p class="muted small">Le tirage forme une grande chaîne (personne ne s’offre de cadeau à soi-même ni en échange direct), choisit le mot final et distribue les fragments. Tout est chiffré sur-le-champ : rien ne s’affiche, même pour toi.</p>
@@ -349,6 +353,11 @@ const bind = {
       const url = inviteLink(p.id, p.key);
       if (navigator.share) { try { await navigator.share({ title: 'Secret Santa', text, url }); } catch { /* annulé */ } }
       else window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+    }));
+    document.querySelectorAll('.a-kid').forEach((c) => c.addEventListener('change', async () => {
+      const id = c.closest('.prow').dataset.id;
+      try { await backend.update(`participants/${id}`, { kid: c.checked }); toast(c.checked ? 'Mode enfant : énigmes adaptées, pas de tirage, liste visible par tous' : 'Joueur adulte : il participe au tirage', 'ok'); }
+      catch (err) { c.checked = !c.checked; toast(err.message, 'error'); }
     }));
     document.querySelectorAll('.a-nost').forEach((c) => c.addEventListener('change', async () => {
       const id = c.closest('.prow').dataset.id;

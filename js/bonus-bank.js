@@ -1,7 +1,7 @@
 // Fichier généré par tools/build-bonus.mjs. Réponses hachées.
 // ⚠️ ZONE SPOILER : ne lis pas ce fichier si tu joues.
 export const BONUS_BANK = {
- "salt": "e7869pfdxbdv7g3y",
+ "salt": "z957xgyvogts98c4",
  "items": [
   {
    "q": "Combien de rennes tirent le traîneau du Père Noël, sans compter Rudolph ?",
@@ -10,20 +10,20 @@ export const BONUS_BANK = {
     "Tornade, Danseur, Furie, Fringant, Comète, Cupidon, Tonnerre, Éclair..."
    ],
    "hashes": [
-    "ba52bee518d7a814ff12c457a0e93ad4ebd8f87073e586cf08f7fe254f3cfe1f",
-    "7a09faf91bbdf05c419c65ed9647115aba8e3227d9c46298739ecb567f98e076"
+    "e5b0f9b4f5d7c03836b464f395b700044c29df4cc542ae548cd2fb6f11859c63",
+    "731dd651bb3c3442042f85a2732781816071f93f132e07a51d46ed26d93d7ddf"
    ],
    "rewards": [
     {
-     "s": "dQh6CNf6lqBuzsV40S0BXA==",
-     "iv": "kO8srD8/NyTzUf9z",
-     "ct": "bhGHASx3hSGoLS0dP2/d9n3LNRO3yTly9eLJgJ+MBV2M9ggvtiRjrTFeE0VrxZKNEly/438edzQNz3TrhwQfNf04Av3mUJwR3rH5sVNJLGrbNk6gNFPyg2695jSpVXKxYXWQWoBcFsLg0uWcPfYb9SMS",
+     "s": "xKiaQBDY+PpWlf/52BGQyw==",
+     "iv": "HrOufxVIg2ppQzcc",
+     "ct": "FeJeGNd/jB1xqXKvKZZAocT1a0AjtvfoMp0xujViHcvUed7je2b7WDdSo8D2uCUUfZWZFT2uGWtoJIkf2fiqnZMBXl96wWVpia+Z+pZe4xUh7xBjo5kv2a0/MnWJje8rw28mfHNrAzsmGb8Om0tIG9QY",
      "it": 20000
     },
     {
-     "s": "DQ9Y5wrjEiSbgiG7h9Nm0w==",
-     "iv": "9f3Y36LmyVdn04I7",
-     "ct": "lUpH1hfqwHj+BAglpn9W/JFLViaoOAPfFz32sLcGpU+Vpu/YMiPY9BGhyzmtPyK057wodfw4MosF2gAEEGiirrEyCxtSXdLew2Gj0CaNcBI+molQK04CAiHNFfbGMML+wQcidb8jhVGOS2ZvMyhbZmSY",
+     "s": "qp65+VMLNdcpXynz28hMUw==",
+     "iv": "3keO9hXy+9o5HRgo",
+     "ct": "6QPqFpWK3Q+0D7dFipou0IXF0qV5xd1AIQSN4GnjSumioNCcHPxBKItYob2dZb9upKegqCy1UhCpIhw8xmTxy6ATT5BElA0K+RwqUY/EQoFosCl2eEsVLcPUhD1n96RqF2R1meSiV07c/9WkA33lAfDV",
      "it": 20000
     }
    ]
@@ -35,27 +35,27 @@ export const BONUS_BANK = {
     "F _ _ E"
    ],
    "hashes": [
-    "6e6d3ad3c3299c57b697367336d0eb78094915e3e8ea5eda94dc8423b1bb090f",
-    "d88f2f10e42a8e4557633f774ff3f1477987a7658ed6c170a0488b484f8c8177",
-    "3014aa1d4147872375eededbb2586c97b36fee1e8550483c7da866afa1d3d101"
+    "fa1aee590aee5208faad03fead6e49354731ff9e5d2016e36bee736c019376cb",
+    "6805627bcb21123c3d800faf1bfe709fd8738ee4bb0a4dea682aba986c689a01",
+    "1d54e5535d295fed1d42b2dab362614e94aca3429d4a078b34d649dda9b6ea2c"
    ],
    "rewards": [
     {
-     "s": "hyxF/rX6KFuNnFIOmlmvYg==",
-     "iv": "EQufMfjZE7uRtfLL",
-     "ct": "bAW4X4XKApXizYu3WDHwgp3VCkUK3T2QSWwhoB9gZHK6251PFILHM4/y5mwP0zpFGKrp9vZVcZS1MBu76B6kqEBfnNJgQCejOTQMc9pyPxY11VP/KWqMcXxpVMqdOWaSxLvTmI7ggO87zWuGx0h7Gtvo",
+     "s": "m6NmDxquczOjL3G1yQsFFA==",
+     "iv": "VQbBORx+vVVUfeD3",
+     "ct": "Q9ZmTFINEQxquouF8Vm35KnVWUnOch7rBbdSwa2SjSnkwVhqIN6HC3SQ7YL6sIf1DQnb2vB8HRVpb4TXgfTOLUburPITwu9R1BJJQEN0n16wdFzINcdbCkk7+swBqgrCFWbleEgVFttdi1speLpwgw8W",
      "it": 20000
     },
     {
-     "s": "KJy3Mj+eN00htRML2NEVEg==",
-     "iv": "BIiJpq5aKZCA02Mn",
-     "ct": "awFVoa0zznHlpG4xV3ndX8i7tzjXYx+7hEXBqeqBRnQZyB6PfEqDjXrRAxZOIhIgevM32lG/24VimHaI8a5aD3MGMyEKSj/xDyQEu4kvneWANEi8+iMTiCAru/QQnt8D/3DVgjMl8M6puAY9bcxsMMfj",
+     "s": "UDcmi1nPZQ/LJAkw0GHeqw==",
+     "iv": "rB1Elhu5El0FbVYa",
+     "ct": "3/y3rttmZyVIqicA2N9KxEDTF2N49BV+mrQG32wVjTUfnfroX6xuLx26dyczdqMZQJx2f/YOcMVOqrWVaPlrZjvAiz+726JA8HP/aCqECu5pqPQyG3kitBfMd0mMkF4eJHFOBePGfM25e8TLuQ0sNcqF",
      "it": 20000
     },
     {
-     "s": "lsf7hVxEai7jsm5aEtKi5w==",
-     "iv": "OzDW/U+GUBmLoxiH",
-     "ct": "rAAeIlV+9Trp6U4AR6p8PTfv78YX5S1y3STKia/x7PTsHQxnv63j6asgpGAi5NyuMivZdaLxAcaeyriRt/9uNApPsuBJ5oWez279jD+UdJqz1KYV7AcUY2m0ROn2TakqVos6FDMR4ALNtgIWZOr+a5Xh",
+     "s": "wxrXtW3644XeFWB1+l1nIg==",
+     "iv": "K9Gdh5vjyYQyyl6c",
+     "ct": "pebtEHFb/HtVmE2CRA6DmU8bD7wlU+8g+jtFMiFjLK/E16QU9SjAcyrAsr8IaqzPQk2DJlpJD0m5/7NUebtp6feNUNVgK5+xidUSnSrxR/QctgyD8wtTiA467qhZvM1NY+brSd0e9xFKX1N7KCpSUsAP",
      "it": 20000
     }
    ]
@@ -67,27 +67,27 @@ export const BONUS_BANK = {
     "Pour les cheveux."
    ],
    "hashes": [
-    "08c1a0a0656a258162f272f04e34de3dbdaa1b749304d436bb84e256545b8cab",
-    "734c64dfcac5c42c726c549783f9f6d04a838c7640f628e5b03d794977025ca5",
-    "32f76bf065ed05b2cf653a6e02067ca128cb3e2558e066464e0a29c26f7fff4b"
+    "b1dd4e63b5c7535ad0025fe41e2e9f098aeb67bc52058121102149d1ccc0da27",
+    "106e395b54ef3d6c273959cd78644bee3381cecda18f61df949a84579d2d924c",
+    "b7363ed1c49de38262d13c995d08f331879ad3309224d1e0230151de2d915ca5"
    ],
    "rewards": [
     {
-     "s": "I/ACs3/lGczNolbxIUxw0Q==",
-     "iv": "atWs54tzWVWueULW",
-     "ct": "PkI99yRAaUEtMhpJfLTloNoFDX0A4l35w5j4/NY+kYASKX54ZPmuWGZFWPK2+vkR4qYMWsoJdIHxuUVEAamUNoR6cb8OhIlUlyeuJNSQ8sOySjaXXzZUZgw4x2oXEK31K3dWcdNPkJjfLBJTKUELM5dv",
+     "s": "yZDcctbQ31yI7+DbgT8goA==",
+     "iv": "Attlv73AKbXmlJlr",
+     "ct": "SfoOs+OLOvhjtaxbE/D2ZA4uYq43mtRLsaZ5GKwG4pkO9JDajbBQ8SBkUM7t+YQNpQ12R2KvlpFsJC+PCHcN9KwX0vbArwPkIOeA3gLXq3AxNPdkirFxC6yZd3R5ViF4o3PLIOwVtPAh0oWNDp2c1L1R",
      "it": 20000
     },
     {
-     "s": "JTzAb1aBQUJ5eWLeK5k7MA==",
-     "iv": "aWs5nHE3lt74ZoVg",
-     "ct": "XDQp9mem6ZyWyANGmSXuzmMInT0nMMm1yP4pQiu1LGQeGGhmRSp2655h61U3mynuUWjq/Koxtb1c4mT+wvIvu6MkYi/0Q0bl6oFRvDPOEm3hqpLefgGjz5LJKHWKafi//2n0CnA0YKdP/2YMa+Qi02FQ",
+     "s": "hvMxt5Y/Hzj4Et0f1njD6Q==",
+     "iv": "WIZs8X/Bt8+MVINh",
+     "ct": "c4d5d1h5mr5i5DinKV8fEH01zsfx0ngw4WWsueLUfT+JpZaSweg3KRrCZ3HRp3yyl8E9ukDpSV5hO64lGa7rmVr8Nc7oU2Dhee4CilBDhMVRnEiPqnvE6URKekghv44dUIaOJi8XCajOmQfoMPz6DQ8C",
      "it": 20000
     },
     {
-     "s": "VY1QwbbCEz5Y9ST2MUBoPQ==",
-     "iv": "xG0Uf52CLxN/PbXX",
-     "ct": "wVyY0708SF3IjfqI8QzyBRlyootbwiXD3wcdNXWG8idnIa0MprI5N776L8906zKAL8Yo7pFK3sF5zY8hpqiDq/0dd1brhG3htFxIEcHxDn+O91noAy3LbNt364F6asjWE+47BmlQFSAKZu+EO7y+MGtC",
+     "s": "r7koovRjJGhKjJecGyao7A==",
+     "iv": "ATQE8KytCRYOmcWy",
+     "ct": "+iqm6J1XgCYWTT+0iCiFIwvmVycq5RhBE4F9rHZpmbx7AO4jpWIK2n2lQ30si6k8X0ItlNbMd+JBaVdsn0Q2yHlh81KSRnutQJ9/fYS+vWJMgpqObbVpdDJL65Rc3ofpkIAzsB5iDkcw1el1ZIDIOTX4",
      "it": 20000
     }
    ]
@@ -99,27 +99,27 @@ export const BONUS_BANK = {
     "On le fête avec un gâteau."
    ],
    "hashes": [
-    "ea950a60ba5cc834c10a99bbe524078e1ebb51df35ba8e2a90644b9ebf934b5c",
-    "a42e16890b5229e1a29404682ecc5d107e91866c4f38d7638a5b9b8ad2eda791",
-    "5dc1ea6d25539fdc992b3ed0f64d927c8c43774300c3b1fa57639cce3f300fb8"
+    "d51c7ca6bbbce821ee826905a8a3354a255c9b10dc1d9f73f43cea59d8cac47d",
+    "823b5c55697c81049fc0eb8cd0112bf442432d9be098970014e2df31200352b0",
+    "30d7109dc925b1ede2c7a757013382e8b5a6d17b5fd62b160d71827d8fd0e513"
    ],
    "rewards": [
     {
-     "s": "MQynY7hqdIZ8Be48WpF6Pw==",
-     "iv": "duLjYguJTtkoMnOs",
-     "ct": "LtAAoYel2bHqZUAX+xG5XpYxN574BtQ72NfgXRlncqABbp1w3qCE2Lhpe8NFkVvRV9bS7DTu67MkspIZOPbBRHUtX32feukL5tN7N529qcjQT8EhY5dBvZZvq84RNHAZY1/cjaWDaku7deKQaqa3T96Y",
+     "s": "EXmv4aazGLDW6LRwYUJ1PA==",
+     "iv": "fr4gxG4Si8B8FhDh",
+     "ct": "KQlQPJ1qp0kSf64IY5LgSEyY2QIPnPV6zBHmwao6wiWPKHjdkUBis+NpJZunAUtODB6aoG8FzWz/gi8bJahUs4DPAldtqMdmDyTHNE4UrUpArrPUQZRWGeaIzGjPQB3d3hAW6FVbIVp/iHyN9lZxyYB8",
      "it": 20000
     },
     {
-     "s": "4RyuxrNRjolifKo4AGsM0g==",
-     "iv": "Ul6xDQnWqZLvSG7t",
-     "ct": "SBEmYzuFrKgoTvJQDkwzzimZc2bYmv9zFfRKiSFm8zeFZQ27gHqxDDHDc8Wxovm0kQQtWIhL4aZUEkDAxESoNpldDz9rDWPXXLg1kP7YnYt1LFRetgJkNAdGEp83x/YWeelxzQ8lxgrE3m+5+V6PrnPX",
+     "s": "gZXSA3tcdUuPwIARAtaCfw==",
+     "iv": "lZnOuol0Kxif8u86",
+     "ct": "L8pcy3tBPB+V0r8916QBB6n/X5GMyF29hajVQUTgn9NfT3WZUlthXXUQN0tPmixMG7U5+KC5TvXgCs9n04QCpnPKrSr+jBsZL/BKNAZ+Aiat+hrge3MiWsd0d/u6WHFIPAJyTJjgZzqfxGCusZ9yPMNV",
      "it": 20000
     },
     {
-     "s": "+EDZyP9PwlJiC43TEa1Zwg==",
-     "iv": "spCvYCiepOeoWEWT",
-     "ct": "HnA6aVANBD4xAxHuww48H7BfFpS2EoDWPNCs6O5FNRrlRqCw1Kv6jfS91J5XKbcxldi7FqGMdJZkE+5333Nl87HtOPtGLU+vKbDZLJvWZrXimlq9vvonSH9+MWL41F6GXQmdxDSYtzDjiEgTEqajKnN1",
+     "s": "YOrIDqsjNHES8C+IIZ41nw==",
+     "iv": "m0PXY7J/ZEiBb+O4",
+     "ct": "MpRGvzC2Jl/akxLWZ+osXH3+nUO8ePXH+d9TUM+CUJckSs8MDbFcpUQqaehV999BjPLuBoYOZdDotabt/P8oRSLZ+b0gBVX7SA+EAmPY2vbh8hRJDp47QKumZCpKzULx8SGAo2KUm9/wcke4lZDyCmAZ",
      "it": 20000
     }
    ]
@@ -131,27 +131,27 @@ export const BONUS_BANK = {
     "T _ _ U"
    ],
    "hashes": [
-    "79ea03e053508a70e176619a1045e094b2617124c262c8efe9de89a27a04aec2",
-    "09802aeefd956d45ba891f6d91b789591b749d1f5c08e6121ef3d6f88d44f736",
-    "a4302939be0e748742732f72dfe26da81aa99c178c5a56d3a1550b15b75415b6"
+    "c5430b413f4c922f8c6c00045e052882fd994709db52749e547286c649329298",
+    "10d36d5e57f0df1990994986344071d50f260a2497d62bacbc49228066716eed",
+    "0a7d329cc2d03bfd01fff0c48aa72c33e8e8097a108320e71ca82cca28b8c306"
    ],
    "rewards": [
     {
-     "s": "uRK9V3IqJMhp7hmlD0jfwg==",
-     "iv": "I6hz58fq/N0YH66C",
-     "ct": "oW32FRGb51OuRXKOGiFcLKNeVRQ9rwams+j+Tr41DsEJ3x8BzuoQ6svibrQiU+makSlMYQRLi3K+PFCwkLJ591O4/UN7hlcjBygRz7ZrxuZtcMD4l156ASfparYqtVAnopPMdqRBfKQEHnkZTOazcMCh",
+     "s": "3Zmrb+HZuoyUq9wQ8JlyIw==",
+     "iv": "h3S1GBdbegKnOWS+",
+     "ct": "bsMPbqyntXz3/PWfu3aj2pQz6iqsjPRGFxm4ER/Xp2p5pI6YYdDW7dkYluBYfwdiuWJwscF6KGtHdB3iK0amJa8bTPch8g9O9yGxfNT3cliBSMmYrLyw0Wswadx6ZdIUJe3q/69m9Dz5bzjxzrivuYOb",
      "it": 20000
     },
     {
-     "s": "k1nObYD0t+KhXaPoNJAY1A==",
-     "iv": "n2o47X1j/XLuE/fu",
-     "ct": "oTXeYrhTmm+nz6OyRxGQLHeJo9Oe9pF7UeoGOyJ9Ze81ryHUnr2aqM2C+TzQzesYREs1cNUdTyXDwsRw5plEAazALxz+wJ5cfi9Q5aYPY76CvFu5d2p3ZOJq13QwZ+aoaACTE/WpP6YnApAxkgmpyS4w",
+     "s": "u4cx3aPjYbg0FYfuiCEssg==",
+     "iv": "6s3q0Xv5wjE3HoeR",
+     "ct": "2Xa0U47t1M0Uj1F4Obx4W88l3vYf/2iMxJwQyOTNrOHW+vdvVcWRt2Zq9/FhjpTIMjtQxdI2uDrwGdOIbeDpVklrpZpIdqmE3aT9RW8GPUv5qWvuzni301+eTZwmk+678hkgzI8n0PjcSCaJD+u/dUxt",
      "it": 20000
     },
     {
-     "s": "LAicKsDMdWFN4UFn5/6KAg==",
-     "iv": "EfncU2AsgtDVi4B5",
-     "ct": "m9HQe/YhEzN9GHXsR63KR6x4oxnRZBD3DZ3+SWLaj+xOBdjG8pPAiAhNbHoUNUMiYY+KpyeduJ4jZ6b0IhDE1Q9po+GYQud1WTtKCQMcrw8cJUE+PbeIgeoHTEM+TmWrjsokqyGkxSDF0PADCNfz7/m+",
+     "s": "ItXEHdHDVdXoBLowHV9irw==",
+     "iv": "AUNIwcyYUCz5Ejf3",
+     "ct": "3evYVeRkZ/ns2RED+S8Jh5+UJAMmUYDqQ+wKq1I6KhvhLXyxrcSJO5lNOPs4LBa+68CyHVjgVJ9VdQajmVj+k03idxaxvNB9gFOTXfLBZSKBY7CPVhFdWsPQN3kL2e1gtPx8Tzq+hOFXNnC3+C8hRbpv",
      "it": 20000
     }
    ]
@@ -163,13 +163,13 @@ export const BONUS_BANK = {
     "O _ _ _ W A"
    ],
    "hashes": [
-    "8e9e20dcdbd5f171bda28e9edb3123eefb5660f854f8ffcd41d5509b8f5e0b2a"
+    "bbd220353ba136e4e088df7172004a808201da2745418bcb11bf8de79e5d4667"
    ],
    "rewards": [
     {
-     "s": "27Tay2Kj3iTwzckRvIbzkQ==",
-     "iv": "3Oo7PdYpRCsDVoOu",
-     "ct": "J7Llr02vBWszb0gLe49zdeC6/lYIisaJNqPJvjdpKWj8p+01i0byR8LQGZkgwcqNtLB/IfnKbDCv2vW5F5sOyfIf07Gb/BUznAJ0iYK3FsPJJQSJ3fnCYkFRsxyRAY/DuuSRgEEyGmZTrhV3BZQEpfbq",
+     "s": "ueYfg04c64pE5AKKnPSiYw==",
+     "iv": "xz2zaSjbc2HGNndf",
+     "ct": "cy73P7htggvMcRWnF52JLo8avXyeKzQw3I4S4rffAYsvNW4h7H6lkTlHgYPqoTlVRKbu69gNgKy7NrQgeEiWkpBAhnlFWTS/l+ic1gsIBl0Uv5RikbaOzbcSuqXVw1xQPyCZyqzqKzs+x++u4FORaT3W",
      "it": 20000
     }
    ]
@@ -181,20 +181,20 @@ export const BONUS_BANK = {
     "Sa capitale est Rome."
    ],
    "hashes": [
-    "2aceeb9867c94a662b3358746067d2b17c84ea870732cae5efab3b322137c5ec",
-    "d8198c0d1de1f04bda51df69ff3280938b200c85cfb36049e82ea8d5691df632"
+    "745f79c9999c17cb876ecd17964f27981dbbd83c5a9b136e34fb30d98c3e9116",
+    "b0fdef091cc174d1eb40113bbab3f66f5a7b7b69bf557c89165e2ccdb4be7ce0"
    ],
    "rewards": [
     {
-     "s": "zMTcHrJGcFeW+rm2Vbg8LQ==",
-     "iv": "cZ6IgbCqxlR6Cwbq",
-     "ct": "2MmFeINFi7Pazq/PUF6D+QOxWzD5kPg1UQTzb92Xsdj7RgLc2X8gdPLQh+Ij1Z5CNzA+xmEK725ZLMLVHwdxzfZ8Febn2Mtl+ZD54h8NyqDsK5K80yLvzTMgkUOLqb0yOS1+tND4V0nrHddceumqkARx",
+     "s": "QvlppVNNkEp9XTRkC3bC4g==",
+     "iv": "EkLV+S/RTe4Mmn5b",
+     "ct": "Ib9r0jBl/1QLpsHo06NMlcwIzZWszdYQsV8cWEi1eKbdtajXU7wWYUCGB/94QPU5YREvgsk5+UnmjQNBQtgwa42Nt9KqOLjhnjCIP0SnCX4YqJuyojI49KLF+dmoQeNaIYzcYqf7Ty9o+vjd3fXPbZDI",
      "it": 20000
     },
     {
-     "s": "6NnaOw/tbI+aCF2TcZvxBw==",
-     "iv": "ptCDcF4LmrfHiFnz",
-     "ct": "8tgByjvF8VfNL6oSOzbmwWoFeOZuSTHjXpLQlXmVkVZfaV3RPggWmO2I/0z6lW8LF4k9m/AacOMyDmB3lnYme6RPKNv+0qYoHSbO7z5/FK3YtZTQZRvJkitEgLmSVNpveLmYbMt8wyfV3gaWQyYiLfba",
+     "s": "rL+WtD35VB+MFRs511Eo+g==",
+     "iv": "4t9AETv+cEMrVuk8",
+     "ct": "WtE0TsRQk/qlh3KjKpHfUrk1XJLKFIY3lB3b0kQJEopq9CexymXqUF8gw+k7Ik1fQzZtqZ8uXvDUExR24AzXZ62C/HCtCBz0raNozLxTcAtdvIc4NMg/rlGkQXhdGS3QMnRqfXK3taA5GQHNLWuGaQUU",
      "it": 20000
     }
    ]
@@ -206,27 +206,27 @@ export const BONUS_BANK = {
     "V _ _   C _ _ _ _"
    ],
    "hashes": [
-    "288e8144c3cd86c2defa0b7e0d4b0adaae9eb937d5470e3558ec72148dd0bb74",
-    "99cf65d7d566584123da41a70b183afd0f52dee7b430d73a1288bb20f9ee733b",
-    "93796e43cc05b07e3ddb9e695ae45fe9978d4c58f485bdfb50b7356d0b1436f4"
+    "074ae3a5357893b9f4f52834a03d3e9687bea08c55e371c2ad23ef7b89a4ed39",
+    "451eb4aa6e5ab2de04e6888533f9709aba4dd70d2199455ab164ceab991ef773",
+    "7a0807e77837936007661f925d751f0db4a135278c971049c248e6812f3a547e"
    ],
    "rewards": [
     {
-     "s": "Vs6/ecgw5qAOwgRDyWX/jA==",
-     "iv": "dmdpFDowaPm1X6Lz",
-     "ct": "N/+aZJrMVPgZNq7/Ey5YyTmXE9yJkFCg2kw+X0r4LZWOyATWHpuB7Yp8bq+ZJ97zj+sMXbEcoP332/11mCccOgOYmrp67c9qR6M+M0VMekf1JWTfomzOkYaO+jKo1SCQgxkIHmDDejjnGjO14sqF7TT0",
+     "s": "pzqCwtXeDpKSEWDumJAbxw==",
+     "iv": "uexSKZ2hORWNTaT7",
+     "ct": "EZmd3GF27YVRVhZUm1azlOFHnthhdCvcEHb5HqyRrWTKgJ2W7Ltr++krwjjYHXXcLhZ1mQV6Didq4dZHW15dKelQ6Z3Zbgy+TVq5fr7ov1eYhwMd0js8txvxsxgI9wL0scf2Fe0PTZjqWe4757kEKaM0",
      "it": 20000
     },
     {
-     "s": "CtIZnRZX7Jf1PmpqVlQoyQ==",
-     "iv": "/az8VcgTp/pmkv+T",
-     "ct": "dKf84BxBJ2vKyIWKFa7EhLDeIRduKkOgv43JwTOQwk9gi1yanwTlg+sja1phfWMHQ9mVstvNEIcy3gf+nebbwDCp6zZ38qV8IvRKGXnSAoyirsoh2eSMkSDRrtcXKs0krrH25OJfZj30kU3w3R2GJW0V",
+     "s": "jsvwxwZYOtcIeMHmP6jeQA==",
+     "iv": "m/fua2K+E/9h4dza",
+     "ct": "BO1zt0vwi1ETZdtcNJdim3o6jdfVlKQCFwRxGx8TwMxCIHHhP9WO8bzXu+NvltZh3kTz5SyLEJyIXr3mpncNSjv/kYQ7DDM1i8yDEFw+mh7jSnepGy8Rxl724EGBegGpcv0VKV9WKMyRaW938flMRz8Z",
      "it": 20000
     },
     {
-     "s": "tI6I/Sc/QPp9v4d4ajS1xQ==",
-     "iv": "nfZtYYFThxFc/x/x",
-     "ct": "6lIohClFsKR2Q/Gjz3JiNq0upQNDj/5XbcSFJcGaDJqs5CLq9CVwtjn/lUzz1cOlq93lUP3EpfCgsIyorCFzWZnCpeaNtJAHfkGCt0VlvzOEHzRctrGyMv5T4vL4Hsj+eLAClSAJadWrOBA/92epBGhR",
+     "s": "7xzyqIDBKZWcTCpws1cq1w==",
+     "iv": "08Nwii8bD9K+MO3d",
+     "ct": "lFvKvN+DsIEvsrAMJ1qpDTkPjnTl5IKgmHOReNIy8d9v3SlS8wmvjLtboDRhhu1RC8sYiGzcm/LenO+Nrt3oAihjwI5i64Z/qOE9a7W2PIMJWW8u/Zs0OFjFLOa3FNhOcfKZrcoWJ337vOeym9mr4SfM",
      "it": 20000
     }
    ]
@@ -238,27 +238,27 @@ export const BONUS_BANK = {
     "Les lapins l’adorent."
    ],
    "hashes": [
-    "447ac49e6173be541335d3e97464715b801f1e869da6b5b25acf176ef4bc85c0",
-    "b5cc5824d4f73e08aae918c37e951187c895c0d83fdfa04d5514f03d457c44ab",
-    "a209ef99147cef8c8c0ead8a4026dc52abffb2ceaaa6b2eb705f2fe6846cba27"
+    "2f3298cb342fd8cb7d07885e79e7d073c3bfbc3e02b404c3fed0d280d62613e1",
+    "93bc15da4c71a7e561d580191c19242c1bb6b41b33f7ec867279536825064106",
+    "ac53c42d3d54f9c4687a4f209c063c29aafb03b53f4601ca225c64fae81fb89d"
    ],
    "rewards": [
     {
-     "s": "udsWMLdIQK/ulGy+rWNc7g==",
-     "iv": "mOPXkQhAeummvvcJ",
-     "ct": "F7IGLdDjiHF9STRG3s4BrkHgYXI0cFWxiOegnqyyVbDc7aO8Iw0POLZIM0feSOWYQvYcqZxr3supjWOgbxY9oOk3OCJeD7F8j43WxVnNfLV/MkpllsCLh4JLyS+jbDdrm3EGnZcihT+tL+Ld9oeBmsgV",
+     "s": "QKUuTR6NVPLjxdm9dh6kFw==",
+     "iv": "Tx+ej3nWgZ/LGHqQ",
+     "ct": "gDK14GGryV/2ztaCgriFMsj8Uo1Jl/pvnyq4xfRRh4GhUCu6uoK2VbZuFzNOEx4ftmVsYoTKZO+zVf3vl3JoDv1CE+NzGsu7warI0X6vOnqIb/MajCv9spNhsavi98C13rxOc6qP568BkznfDP5bW/ix",
      "it": 20000
     },
     {
-     "s": "gSXnwiiGiP70Nd6W6GwDVQ==",
-     "iv": "zwM48CZiIcZNWH6p",
-     "ct": "Y33FP3Eq5+kf/ALLmlrES1OcFVqYUUAdrkaR4QaxvnnyTwDkn/AIWyyxsvFIPhXzwkn7SYRPG2svpwDHfpDF1u/cMt8nZoIXWd1uTSzOqnxt+OvNrFrGNbB5Z6+qSSv8m3fffbrk9OFXin02vt90dm8i",
+     "s": "w9ZQ2+wNe6rDBbSUu85pNw==",
+     "iv": "P26xde7Oj6PYDV/B",
+     "ct": "RxLuMnrEPIyt/NbqPY79e8VtfsrLKRiTgWCs2EpkOXQQIZTOr2sMKWG1ivCgpe4c6L8Sw5PIoE1piIE5QEY5XIl4aOyXN9ARXU3TiXZi36xJmldo/6zDOyf0f34UJT2UUMxdN0nxUOQnBsqBSBKar/KB",
      "it": 20000
     },
     {
-     "s": "s7UBwSbzUctSb7s2MBqxsQ==",
-     "iv": "qxxCuQoRj6kD5RHE",
-     "ct": "78wKwk97NRbKsRjNDDKba96s0fBFsV4+Q6FDjgwxQ7kCvL/+IQ8AZLDfYl00pO19UIr4WBx+gT5HIxWy1WPg40gRfXSrAMWALzg1QFwec4ofcDUHaBAQC6Ure/lUEZ56lCuBeC6cMTiJgNwEO2cZ21Yw",
+     "s": "sBcgnCm07DKAdhykF4dgfw==",
+     "iv": "0Q1jNk8eQIqI5DWa",
+     "ct": "vxjuZ/qvk0g1un4OvhfRmO4sP5V6clcJ5JUjsjE0MYA8oj58kJfaGrUgBFyflZrr1GPLONUUBsD1RpRY8MEeJcw798St1zKh+0e4ZUqSz/MVBMq7bgDZNEEHDg3K/7CRypCA9yWeeByJsuXUf/2Me+e4",
      "it": 20000
     }
    ]
@@ -270,13 +270,13 @@ export const BONUS_BANK = {
     "S _ _ _ N"
    ],
    "hashes": [
-    "f9d7b22306ff7aaf9843a7221f0c927dbff7656eb85cf539d0e385e66b4a559a"
+    "3753aa2646a82a82334ab467a93d487e3c441927f7524ff098b6d4ebd462172b"
    ],
    "rewards": [
     {
-     "s": "zRhzkjXmL9VDAOm8RLIccQ==",
-     "iv": "S4sBCHSPv2/LLR2s",
-     "ct": "EkQGu+CSo3uRPYjenYIrOcRL+0kP2ZXNn76HiOMa8FBGyoCqwJjXCFvtPGxIqIa88cDKHMg+D7eAoTEJw7642BWTkMAhGYjZT+ajhnTVqd+nWm6fc1njxek3ZMVdv4LXv13wnzL46I+91MSQ5eVt+xH7",
+     "s": "bqNLIp3WoF29ClNDjE4R4g==",
+     "iv": "TABpD3O+Hp9mJphl",
+     "ct": "2Fk99FOf2RsqUDIhkeL7yT1MXFia8Aa7z5/mVdL6N/ukTBP8Yymy3ZA8TuCsWuVRJr5tnSDep7pVYUvmPi4fVH8BiaSmXyN/0HBaboVlWptfC7yjN0hzYRhFCfnPaLH2FLM6yY3BAhkhNpJ5gdso9gtd",
      "it": 20000
     }
    ]
@@ -288,20 +288,20 @@ export const BONUS_BANK = {
     "16 + 16"
    ],
    "hashes": [
-    "303231160a62aef9e49c50bcf22c4eb2dc31cd8399ce698add75f49d2cc1a142",
-    "13d1d714c5757d5ca007b18509a51c101b1cec7b37b13ff1620b57b64fad3217"
+    "a4d510bd57a0313d57f4442db254c9270b2c48e8bdbb6d9e21bb75c094d624c5",
+    "4ef8d3a8ffff6bf2fc9abe4f513e3b70e8574cc9eb1d7a9cd80fb6e395743544"
    ],
    "rewards": [
     {
-     "s": "gOcMZKIEwbJXU5cAIs7/ag==",
-     "iv": "BUqH09Uu34l4/6zJ",
-     "ct": "q2GH68j1/TtWECbfvu2LTVpu2ENyVFXsKmaipDm1v4ox8+w0uLOmtm3faCgEaGFUe32elJ0/4t7bCSi/SsD5F7F8j1qWS/GHobcBDG+61x57YXkJo/OeK0fUPovhg87pgXLuqAolaMK3jM5lC0o2o1UB",
+     "s": "AutRNzJb/AtVQmVsDRkimA==",
+     "iv": "JFswJBWU6qEGC0z7",
+     "ct": "I/6S3CiKZLoXkh0t0rGnlYqaPBzEgboaVu2nKbI60IIKSEkOQWzbObH5vKrMCwFwRvmMI97LR1kYXmaW6lzG3YuLy2vDEqiq/1ezKRiYJTowcd7H79TXcpKbOdxUgMgNI2b1dHDSpokBX5QD5s57pYR+",
      "it": 20000
     },
     {
-     "s": "4mZn15xhv1EWkMSdeOy43w==",
-     "iv": "N4AeVJqwFR6r2079",
-     "ct": "OeZ7Q4VkzpfINq0zuXw3r67JqrDdCREayf/3ocmK2Ae4N4/pDWCp9YLPvZTNvSlpGM/x9+RPXW3YSlg62Z4aEhryduJT+elmIwioXzDYYTPdOaPprzIT8J/sTOKLeYmpLVzfoFH99kuGeZs8KmFnwAQg",
+     "s": "daWGPz2g+Hot3FcMDWmb2A==",
+     "iv": "tIcB/tuSGjTeDT1Z",
+     "ct": "P2nk0lOFtO8XktpkfWxQJ4Uij3vwJBiRBwRoXMbPt5MKwvBnj65sMn8C1Tv0vR5izfXkopenooURXY6G1s3UmshnrbI85vFyXF8YMBABRWFFIrtMfAHGJ83A5U/aUt3TbU1ifyxi+hGItKe7rI9hcS4y",
      "it": 20000
     }
    ]
@@ -313,20 +313,20 @@ export const BONUS_BANK = {
     "G _ _ _ C H"
    ],
    "hashes": [
-    "9d8455679ed02c0958cb7b5a2b73e1ee27e4e143bf3cf0553f560792c15c25fb",
-    "ff73555e700272b19fc57fe1225fe739cdfd221f365a720b97f50b3d62f5ef9e"
+    "64e5300779bee29eff2bd8170325a65b12b9cbed97f431598eee2e62603b8949",
+    "5a2ad2cb1efe63da66407d3af3f5772de6411ddc6e39fbe1e01309d5e3142db6"
    ],
    "rewards": [
     {
-     "s": "cpn30CoZhlZP4JzhZ7c9NA==",
-     "iv": "YOum1NFmZyHDbrrN",
-     "ct": "uyrLmmbuF5fxmJ5ZILQVpVL1chUmB+3mt9PWDePWMyN7sUOLI92I6FeX293gOd/HH1rnO8HAFHg5pjMekOs4Ti8derd3lygME9WEfDMlyFwbgCxAQbvIbpYeGeQ7Sfvqim2prOBZAM/FIxzg9Vf55oJM",
+     "s": "FJSt5RcJoYhvzVj1qvgBFg==",
+     "iv": "vQD54hNc1dCcMCn7",
+     "ct": "K690TGzSm1T2fEeNMOviw0yfwHSUtTmjixvl/GNM1UFQT8ns4WBgGFj4QkHUzWxLmHVAU5MteSsKl4fcDCZl9a4vgNfssxjTGQiLYnSRPBTqn80ioYzFEPL+TB+T764IceeAw6gjRBNNfDLAGI/FmwGb",
      "it": 20000
     },
     {
-     "s": "i+pvI2ooFVMFn6Afx5xRAw==",
-     "iv": "LBdrvaTKZ3jNwedV",
-     "ct": "hCETEwooeq2HPJ5JAw9ghEUrF3JkPcQ4mMjDhNjAKgu69kk3mn7L8chMVMPxtQbDQ/7OC1xnE+gTWP5g7O5xRPeyLTysYoaUa/dw0+BkWxhr7DHRAu8jMLF5lr+RuSU9sXzy9lqeOY2dlEc6vgHPevvO",
+     "s": "IbycLxyTZLHr7mvBl6pWrg==",
+     "iv": "eqW47CBYOyNdxcCy",
+     "ct": "o2QcYge7waDwWEpqax07+rreSGUQs2wmb+/pzixmEHjRreEV0VZevo6fNg//3GbL/bMDN8ejk83k5RpdXXk7hMMBwraXqSsH4tJ1oueCStRWcvO0du3h0gV3jKrRqd9egRD1qUwUNxk5O958sSYJHEeH",
      "it": 20000
     }
    ]
@@ -338,13 +338,13 @@ export const BONUS_BANK = {
     "K _ _ _ N"
    ],
    "hashes": [
-    "3e90fc92ff75046c9c6c427d4f2216a1903ef3d50c06fc2e64217646f0aff77c"
+    "10fa3fd9cfb9b4cc8b759562cdb3d071ae2a6c62c53290301713e36a0668cd0d"
    ],
    "rewards": [
     {
-     "s": "vIMCGs71pLujgO6sd62DWw==",
-     "iv": "XzNPmhm8bNoqf37K",
-     "ct": "XZB34T92ifqVrdmMasNybFJIttPjZpiRPQfZlGoGK/6vV2fSGAhWteaYoJWqX9NyXt7N4Bi6jvnbCpU5owzZTP01Z8YlML6Y7Dv30YuR7FMbmXtPShkQAB7rXFjcK4k+V66XUmfOYB3ig1VX2j5PnyHV",
+     "s": "8A+eyjnkaFrTRjeIkLohSQ==",
+     "iv": "jNxbV2BIdL5nCPYv",
+     "ct": "y2VpAyikT5PiS05KThFmWW0Ic9HrZReDymXblGCBq/eUL2FQI/9IBDjwJRX99ozWzAtxyrKnSUsokW+hOron4n1M3hG1sG6oEw7n8GxEIXxu1TVLCjwCPNmNYmV0b51Zw3Zjwzz3IGq5fxVde6g5IMvx",
      "it": 20000
     }
    ]
@@ -356,20 +356,20 @@ export const BONUS_BANK = {
     "60 + 60"
    ],
    "hashes": [
-    "7408127c716ac567b9ba78515ad3b036382a927c19b02ad56b66c3fb09d4f849",
-    "b82562c9e31841ddf22ca72628f319ec4ef124cf1286c06f83f681fb119357cd"
+    "964843222a2846bc9d64064fc7d22f1d75232864ce5adea542b370c6dd3cd808",
+    "808079ed24183ce71c04adf66bc2b9114173fdfdfd16881c845bd72f50de2c23"
    ],
    "rewards": [
     {
-     "s": "S2N5nF7u1V0vWpKmYgOXWQ==",
-     "iv": "ycI7HEdyQ1CGrie7",
-     "ct": "+WbOY+l1VlNzX41C/9Vfi6pILcrOGyhEP5guIk4MWMamjCC9QEFk4ptTymWHx46NHXPQR79rif18FvJt3FCM2fgjKI7Gvi3TVMon4apTqMCx6kVZW5l1BWX1Gf7VL3sbprMHWmdhOfia5SUHD37547Jp",
+     "s": "v47+pdyVkIAKPY1WJ+oREQ==",
+     "iv": "0huwQglfdXqgVUJG",
+     "ct": "DTh1wSLX69/BBlzngqUZgoWNbK/YBXPmm9RrXxBdK8pJuIZC1IXRfmw8xhyHKK6Iyf1OiM6QGrHEO8ZryRtG9UWAvUGPOJBUBQjYrP9ORLAPYNlMr9Fgh4IEmIrPJCGrkZNR5AUONk9+TNL/ThkWRuiY",
      "it": 20000
     },
     {
-     "s": "6YDZ8Cqi8ly9GbRR36XpNQ==",
-     "iv": "WH6EG2St/3WNrOsj",
-     "ct": "kpV66s3gKEcauvD2wNSrcHaveh/heiF7SmY3MxLlPMV6abv2jPe1lVw/cPFxpwTzKST7n1KQ1DuKNojO5DSS7mLBvPGt6i5dSxuYthxbN+SJjRcQTVWipbKDoGbZOz0gsTqj3YzVUPr85EWuCTqY/OhL",
+     "s": "z/7/dyREad1mUFyzDr8s9Q==",
+     "iv": "W2i2JoRSY1/hDImi",
+     "ct": "H9SMxWHXOgp/ftY1xzk1pawbhPqP+j+O6peKFcFK4iNKh14ptdOKB5rNihgpj5VxfEjlT5U+Bu+TkHMkGRkbF1xiU32q0LV0+hsVza68MJPSZAnHxNW6ty4KogmM+/xe5Fg2lIY3JCBEVaY/MYd9ljvi",
      "it": 20000
     }
    ]
@@ -381,20 +381,20 @@ export const BONUS_BANK = {
     "C H A _ _ _ _"
    ],
    "hashes": [
-    "74360e1577257575919a800d684197d3d3a514641ccffa17eb4bc8b0d0207a39",
-    "9ce23c996d9f7f0d625abeb4e2a4e21f035ab430dcc26760a8256f34fc7f4be2"
+    "ec624c3c9d59c9348c9d9d5c9422e143827564193d6fc9c0211f43b457155f1d",
+    "5fa29950cd89421707744f2de379afa879f94adaf7b6fd187f50397d138227a1"
    ],
    "rewards": [
     {
-     "s": "glAwchnks3WuwCjvRjF4nQ==",
-     "iv": "WkETH/4khevRwH/b",
-     "ct": "tOXoXE9zyU7JJQmW5dCrF126iTmROwKfTHdOxMrB98EOmq74vmX8RKXZIHTsMcoCGGy+CwEzGH7bK/jEiWnZNjSju8R0UZWQOGwxt1Z2I2d2dedBRKMpgwEaRm7XixLfNir/+Kjif1kwbHlg5FgUoFFc",
+     "s": "TLt3IhQmFZe5Du++V0SMmg==",
+     "iv": "cli04C3uEruDAa6+",
+     "ct": "Dxo+fB3ZQHjDMBngkei8P90wH4C+fQrEymts57znXCWz1YnvskzLRjcDTT/4p3pqnHvL1k/eL+8sZDANAMTcbqkC/CpgkypIidxw2o05DVUHVl3DiHXEmh2ArtTpz5dVLeDYCysYNIqX9L1f7gP6Bn9Y",
      "it": 20000
     },
     {
-     "s": "Vpm99MuDKYK2daL8AtcP8Q==",
-     "iv": "cwaVN8p3Ujal/yEa",
-     "ct": "RxlBK+znbBT4NQxZ144oSHxCa0EpmhYeGOn+CRH/yA4pMwgeDMa0tqcfL1z/F/DNlxrQqdUCB9RqpNR+zWGYqFnsW613ai3z/7Gk9GpfSmOODapYGlQXTdH0GcHB0Bvgn/cycG57rBmR7e9CrtW+QK7j",
+     "s": "OnVmwuUIveXEfgrcV2sbbg==",
+     "iv": "shUYuK0XrDnWoosm",
+     "ct": "pS+Ou67yYf2YTHX2f31mtDWeN/yCb5g3G68ZnTp5+09QL1MuWPLQ3sbXDAb4J5sjIrv9c4GestnX6Ph9j8IrRFMtoZvp9O7Mm/IeN68xj96FC8gThk/5szubeajmMo1kI3ChQx2qPE/x/J3JnFr296rk",
      "it": 20000
     }
    ]
@@ -406,20 +406,20 @@ export const BONUS_BANK = {
     "V _ _ T"
    ],
    "hashes": [
-    "107c147efdc2bfed805b39300b4f0cd1204ccecfef5c9423ed98432b99c97440",
-    "e9c83d2415c095b24253077da17ecce5e8db0158fc5317958b65de7fe3315706"
+    "684054c9f8b26c86bef25ec9f185c90bf5eed714d74f10e8c36197ff2969055c",
+    "2a4996c4d6d007f7a393df584cb770e381e7cf488d0bc00aef039a5714278d37"
    ],
    "rewards": [
     {
-     "s": "byJNastkp7qdaf7eFeiRJg==",
-     "iv": "WXNRNi3SWc3mSdNz",
-     "ct": "bDUHbguC0BIr8edF91RR8MFLH9Nh6XSiWqa2Q0uMoU5yMIA3hQqj+cHnUwOieeOqRKxnoILAkLsdhbL5ljpzJ8OMV22WPSxaRY+GYiIuk2N1MTJXLq6fsBT07U4umaoW9N/Jpurv5JRwlU4Al07Jpp8v",
+     "s": "dZN6Ae3Sc38nF6FzRxkmmg==",
+     "iv": "gBQnUdlieIa7UWDN",
+     "ct": "EabvpSu3DDc/aCEQJYiAuU/7S/xMTR9+yioO7H5osDLb4cO9m/PFpJwMTx76hdaDT+5qC3x8uPEmO8DF5zoAvtUTdRkIOpJK/vqI/mxWh9h9MG1wAZWhEMMZbcNFf4C9kitXJ/wuTuSsl2QHUQdg3oJr",
      "it": 20000
     },
     {
-     "s": "a3CLOz41e3kJttumidz/eA==",
-     "iv": "1mMqKQFQdoyJMnY4",
-     "ct": "PiH++/brVKRLZBcbShQ8VlaXYHBHQ+HVCUnJmWaC4XBrtAsq1rWjovEdPLlUikkNSSNqhm4hiWPKP5cmBA418yiy1XG4S03fQBmo6Zrmo8yQMG1hNosr6YPloMMIjAv+X8NZ6BRPI06OE6kaFu3xaNeb",
+     "s": "kFXPDHehPj+Op//nsu1n3w==",
+     "iv": "TlA2x+ml/lSvlDq7",
+     "ct": "5k+Sq8jzPOgqDeH8FPqYZ8VLZCiZkojtVHWiYb0RVo8tqlHGKQvs47XqMUxKaznRetbDZ6+UY/d6aicQE3KnwwquQMaJDe2M2B9cyND0XMHf2UnOOrRO52uCSjaFdSsxB8QUgJB8ZgH8vqLYS+KJXJgG",
      "it": 20000
     }
    ]
@@ -431,20 +431,20 @@ export const BONUS_BANK = {
     "G _ _ _ A R D"
    ],
    "hashes": [
-    "044c1902cf3b1e828e19f32795772b0a048b44cbeb46a07b78e81a6a502280a2",
-    "b0d6382da2dc8ed1018472532b83571f1aec9c7ce5359f4becdfd916149c3360"
+    "6c4d15976ea1b28f2f652aafb38e5c35e6409189d4064ed704e9cc95f1f2c360",
+    "28910fecf89a78ab38ea94a6e8fca32c9a349ddc3c3a77c787113c7eed65b832"
    ],
    "rewards": [
     {
-     "s": "IJFoQ4NpoIuigwcLm2+3ow==",
-     "iv": "CmIce9CwyIIwUENY",
-     "ct": "wGTZmBVEvRChNcGFXmXPLWQL/+Q17GNqE9i05i1JtX/7Ee3yonr4yGCPTur97JbMhFTfBlOmtCFx8nvRD6Gf6b2PF7WgBHfjiBR/SdHmWjKaOQEKy05H1ouyqkITceyR+ictBT2l7LevuqJJfsPjjdSb",
+     "s": "YMQG4acfDxsmvRmgJ4eY0Q==",
+     "iv": "Ixlw+fh2zz34nQDG",
+     "ct": "VSEiAIMAff81HdRggpbGc7idB5wr9GJkiri9MzUFSDsNAY8X93MuE108uzCU3Vrb3aCcVlaV6x+1lbRYPw3RydWsuQCv1i4OFt0izwprXq8LQi955ZUBE2WHLP7PQMacy+MfpATgi62lKCwRENqsCgPS",
      "it": 20000
     },
     {
-     "s": "4TJI/RF0fxMlhgJotXjidA==",
-     "iv": "nY80O8/VweVRUEQP",
-     "ct": "QmgKkiDNhs6NYpyhOUXEzVFW4npo9PvJCJLDRo7/d3EXAUtgIlcfSZwWDV+HCArsBiR2SZHhlnxlKmQkADvD0jW9bNLQCB0ncrK2pUmGS2uLUqBJlmIfUZ6es3tcyU8qtWdCis5mZ4oVEOCXKsMtPP6p",
+     "s": "Udem0yLd8T02xIohtM1JHg==",
+     "iv": "AX3NL88fda1ZNZUg",
+     "ct": "80eZb8KuWHezFXLxIdS5NfMvtMMrigcM/lviMHiAuSUSmNl1fvUPGI81P1aHyctoJmn8Bwgl8tC/nhszsBquxAYaaXquZ3800mALYLZFGDTPZhkNyaK2rnDXp0AtOBZjE9IOakSemuvDO6LBm1eiCA0W",
      "it": 20000
     }
    ]
@@ -456,13 +456,13 @@ export const BONUS_BANK = {
     "M _ _ S"
    ],
    "hashes": [
-    "0f5e20b8cdd440c916667de4202f329ce41427bcce246afb67a366ce740d7307"
+    "671d5d2a3b7619a6813c3b67d6cdb76bb205969fcef1c2d28f76fe51ff40e10f"
    ],
    "rewards": [
     {
-     "s": "sGrNjRgq7O7PKTZtPk6EZA==",
-     "iv": "rOVe/1o7IvIuPzKe",
-     "ct": "cW8XjXYUaEURffSfJQSIScn2ZYI2D/4PDrvBJZgDQ5nGyqLg4PlF0WPmmNurJ5dKbTBXKnXzpqTovMhl7ToctjwzoXT6n3ZRtcN2BGc64alZ6CWk5JFU9ob0NPwZBXe5qLlWqrRtcJqIKQVh851EWG/T",
+     "s": "1/KVwLqGg/6ZJHy4kS0U9A==",
+     "iv": "DKReDZS/aPiaMrF0",
+     "ct": "n9PBR5gyA2A517IlnEFKUGQFfSGg+0sDx5TqoPHd6gV0JKvN1QGjHPOEUiVOzrZj71vNbjtETHL2NwnSwy/xV9qvJz7ozo03HH/olMW2x1bZyEdRImor1ABxj4w09Dvvgvi/MiThP9x1FHnfcYgsm9W0",
      "it": 20000
     }
    ]
@@ -474,27 +474,27 @@ export const BONUS_BANK = {
     "P _ _ _ _ _ Q U E"
    ],
    "hashes": [
-    "560a2e6114e20306454755aa37c460e5a053012c55f8bd5f5d5fe2ed30c47ef7",
-    "5e85b852c3f01bfa567954079435d2feced41defceeefd9a25efcff4513e05fd",
-    "7bd4492a50d6ef7383bbd2bcfc97bfb3de3ba0fd4d0334cb6dd6d7603d369530"
+    "0ae8e172c2a64750125369d12eeb55ddb4511466b79a2a8b0153f6c9ddc0eebc",
+    "93f30c776ec7ec983b27c7cf79a6979022ca606c607eba0ce9f4570de60beb1b",
+    "7fb5ffb1fa2ad56bbcf96249ec4b4d0c99302619f837a49651639c0942993ae9"
    ],
    "rewards": [
     {
-     "s": "OSbPOYL8H7ZOCGouwD/eOA==",
-     "iv": "8Wu/+bPRsTMKHRw8",
-     "ct": "PaducjkSpEOyFu4g6vRmnsHRw2/MvnJqEEyclcUlIkJPyc0v0YON64SH/of0IUPSA7VYBYqJOl+QYDqk/uj30su5UV5BgS5cLFbXKmpbuBlWsw5jAp9fvLL0OMIElllGp15eGn50Z229Joju8KrooMXh",
+     "s": "fuzDtqS4SRu9RAkO3hTSRw==",
+     "iv": "vTby6v+ofJNElTpF",
+     "ct": "7jNILk1w5hFmR0Q2Xiln5hO3uuEuhR1ey96XPfTjT6CdwJoFPPpADGHc2wfpTCKAqjdqpzKUxhBk42JW5GwUS/FxZH9rgZrc/8duCk/ijFSjmfTEbtHClSTEeYuKB4GiTNL6sUvEIAeBf/mDhTm/xbsm",
      "it": 20000
     },
     {
-     "s": "mkAem/ag2Zr9+a/ktRbqMg==",
-     "iv": "IcPB68PFzXlUDJc6",
-     "ct": "ftqqa6JTGFrl4NgGtv/YNoww+bdqFIR9frb0EXSbKHNrsVIGWCzPxzJfAUQjpOS9w4PIKQLutxpOU64SmR1e89Z384IL4Eb2qHEOPR7jVwzuqLRWMBLiAN6UnTQg682LkVCPECCX+7bayP5LDSdZGAb+",
+     "s": "C6fwDivBFmNgYCO+uNCx+w==",
+     "iv": "MLL4SSc4xJrQQs+h",
+     "ct": "Me+eS3ITqfaM61DgHeSsdwnx+dvZE31sWWfBi4oM1CF0amJy4zQNVMTCp8A3XpvS9IR8AGg9joq7lgzqE9lFH9fZGQvjJk6YhMEBuPlyZQ+DpI8NuAdapO0EA4lH4txwdNBhybOZONsnnQTaVEI7hQRC",
      "it": 20000
     },
     {
-     "s": "ioITR/C4DDe7Xuf7YxEFtg==",
-     "iv": "gaFw5VEF3MHS5G+f",
-     "ct": "pFvN6QU+u5PXX2Pc2ENTf6cppZdEhoYZcwIyYv+q7lLu66EvM2eIoiwwYjRxbiYH84i45aRBBIHg0KumefCX3CaiAcHdkrQIRUkK8lRNVugCF3FQlAJ2H+zSk0/vga43zKA2zheG6yZygDJzF///Ry9P",
+     "s": "WHHrP8wjMbCnUrlalbe+sA==",
+     "iv": "3+WFSQIrqpG1vxz4",
+     "ct": "3rjM6P1C4N3jwlDXKC7s2PC8xILJmYvIGFzWa80zJZoQgmYnpI8nP7Tcm1FYTxlKEMinfKnGWzrbGEx1URTIDfqot1ni/RXUXiNUfVBX7nFqcsPb+mixDqJL1wi3Jyx1tA+we2ovwOXLM91pB872jFre",
      "it": 20000
     }
    ]
@@ -506,20 +506,20 @@ export const BONUS_BANK = {
     "Deux fois quatre."
    ],
    "hashes": [
-    "ba52bee518d7a814ff12c457a0e93ad4ebd8f87073e586cf08f7fe254f3cfe1f",
-    "7a09faf91bbdf05c419c65ed9647115aba8e3227d9c46298739ecb567f98e076"
+    "e5b0f9b4f5d7c03836b464f395b700044c29df4cc542ae548cd2fb6f11859c63",
+    "731dd651bb3c3442042f85a2732781816071f93f132e07a51d46ed26d93d7ddf"
    ],
    "rewards": [
     {
-     "s": "4JoqG+DrsGUajGOqErr80A==",
-     "iv": "nikcI5TTWS4+WUq5",
-     "ct": "f+5xBZqi3IeCY/P1d+s8b+V6eCm6O1ycS0u9rRuiRsxpESod+XsOA4w/0IPgWpPJJlndNmCze2dLFqaDTMdLr7K4D9nMvdqsQs8MsTE3v+XJdgaCzOtRmJKP8prfjWB/Hx6HOYwRvEUnfeleccq595X+",
+     "s": "lcaVYN8IN0X8gkGATovarg==",
+     "iv": "xGA0j0r4OFYJ/gTM",
+     "ct": "cU92DsLJHxpmW7pf1q2TYHjlTb9F3m/MiqlhRa9AuHG3Ng+F0fB2szvmVmC+qhwTCKLRORcOYiGFQu5iq48CObFOvmWh5WEtmGzC5IdT5ALSL0WZYu/NzXz3XHQdQbv6RZrh210m3d6OuEHq52nAqAsw",
      "it": 20000
     },
     {
-     "s": "BlHIe22BO7ZWUMIy8SodJA==",
-     "iv": "iSGoBxy7w+VDoGVd",
-     "ct": "PNaL9cWKYwpfdgaWumrUgHVrW5auMMF+RHPZo7xaoQ8n9lQdSQHXAvX2C64ylFXcDPBFmgvqTax7imxc/n2IbTZBsl/Px2hzPuMbk26UYSkmk1TbRR7I0KeF8xn3xgB61VwysfoV8Isj+UWTTgnH5ifY",
+     "s": "AnMeV9yLLA/7uKyY4+9ehA==",
+     "iv": "bXpCxmoxD+yiBEZL",
+     "ct": "wSRzFja4NRKNXPCLYEyfmovrMf4c89182fxEhQVhBor0+RX3dKGa5ib2t+z2TY1ZJAzKMmu+eAPsvIvodj5Lr52JBL+XdAQmVzDho7DQxZ1452DHLR2+up5nD5xUsG3pjzk+zHtLEt1QGA8/KwP1i+mz",
      "it": 20000
     }
    ]
@@ -531,13 +531,13 @@ export const BONUS_BANK = {
     "O _ _ F"
    ],
    "hashes": [
-    "4f0d6f8f233c341f1d11963cb2a0264194fcc3f8790c3cd2b49018df36ac49f3"
+    "a3c0ae104ae4748500905675d5e71403b87d592238c7b056fbd3b4a34cf7b92e"
    ],
    "rewards": [
     {
-     "s": "9DOmNmBnDqvX3eEgtHle2Q==",
-     "iv": "EAx/T1Vp5DBryrP+",
-     "ct": "LSwLudGZvqKMOZpW6XYhrug/8yWMs22vtVXdEdChNSMmHD327VC56IhKxuM8aeO/Al/dsPGb6aupfKhNEW/EqERGxA8ii8DjEkch4qHyXez4LVMSy310+dweuEJLrnw3HsWOPAJye0aUshyAbCxczTEh",
+     "s": "LiODne/OZbSSOMs/trNrcQ==",
+     "iv": "kwDs6Leh/v94CT4s",
+     "ct": "Z/qyzVdiG0gllDke3/yjdRaRCIL5UgW24wJrfOqlTv3NpIDhBAdRx+/XIf9Dj7tzfTEP2jDRR7B7AbTNQm9Z741P23E6Q/wAahGbG9NaT93MftgIHQngye2Pqvd5Nh5Lf+IKnwiW4A9n4V0kAI0+XjMb",
      "it": 20000
     }
    ]
@@ -549,34 +549,34 @@ export const BONUS_BANK = {
     "B _ _ _ E"
    ],
    "hashes": [
-    "9a30f95be7cbba19d9e8370a446c99f17eac72021dc611e5fe58b5fec78de82a",
-    "5d70d4fd444d29df18d0b48cb8a358be64bef9b5ce14b3f86900c11f3c344f15",
-    "a47b0f23572da289884f6ed7183643af775d3ef0cb4f5dbec25a6c6c0232636b",
-    "3f57414beffa1ae44d1ad84565e153652f9050687ebf3b3bb0cf85dce653411a"
+    "762864d1a501b9f80a72d48ab0077db51f0acf3f6e5b1a3bb0aa39b8088c2c2d",
+    "b8251fab14cea4cfb979e670aa7be215350c9a81f02737e7246e246552426776",
+    "da627a24dc409454042e69eb8870bc16a65802220d1f535f441597d9390c0229",
+    "b9b261e3be79c3c6fe8e3521162cc12e53f99500521bb0e74c6a705f42546496"
    ],
    "rewards": [
     {
-     "s": "IjhDvF0dL3mwZsUFGXZE3Q==",
-     "iv": "u6oQv6JHeBuF4BOS",
-     "ct": "pNRtXgJiEVFNcToXx5Vip8FArmZlFA5XsPdI4R/tbvd2yO23e63vfXsvLIglOZDuVJj/pXDNZgXuWjWSAYAq8rvdTeASSWLk3Lhqv4+f7H5TqLtGHbTGjjpEuiCK/bKy4crVmFqIsSrYZVWvFNQpLgH0",
+     "s": "B/WRLf25tTdDX7u2MmpdcA==",
+     "iv": "0fBao0+J6B8jaQuP",
+     "ct": "n+ApBKkkCOHYe1TcoF46vvu12PsQA2MDu7lkhmHxUaTpAwNasCoPbeAeH7IY3tltw4m1pAy7Hst0fA6dW7uv74k5tWnCDfv0A4YEiUHZcCOV1165ABntExjYWt0FiD2b5dKW4BQuiM5xpsncUMDbRmBl",
      "it": 20000
     },
     {
-     "s": "G5TBILNHXfo3IQLzjbBV9A==",
-     "iv": "DE7cNZTUsya+6RxK",
-     "ct": "mLxRhIXqZOQuWXf8GTWX68kE4XFEHs2gkfkfFzTjUypogCoPkMME5U6uXdL2u7CaxDif3WizchzgG72m/6XDI1t7JLnFtkhmV04D8NXTV0eqI/yFOAO+X+oX5rvO1X5BZW5broPbktmCCIXvmDt4Dl3b",
+     "s": "oYtcUiNEqQIMWeZ220F0yw==",
+     "iv": "A5q652p7msU3FnX9",
+     "ct": "9FeQtyt+ZyzCJU5/pEPu+YDopTK9F9y2b5Q6ZtUQydl3bHG3ltUQYBNTfuc4YvwWBeX0dAaZrICTkd3Mo2TlfzU1/XEbLQjfakEpKOUxoVR9tahlTkiMARoQW7OBkUrqCfOh9tHPQAi/yisWNRabpzX+",
      "it": 20000
     },
     {
-     "s": "4DP3aEKxRja6IyQCFmqaRw==",
-     "iv": "dR8/xVjcMd7Lf015",
-     "ct": "XA9kSoZEooTp3JvyxnzIHqQ21HSpES1zarUqhXu9pyjjjK1goUTauCMF6zIXhrkD+mRqRAKyTKiJYmcFnpPgUwGmMY07Euo3SNu9QbVVe4oy5MvzJOWIOI3uPFnUJlTXqxMLgetVgCLTDcl7NW2EY62i",
+     "s": "X3+R0uHaSsq7twPbqOgrSg==",
+     "iv": "5kYMuquroEB+WT4v",
+     "ct": "bOHszB2ac5Ir01jbgr6MUOs9U0PILRYt2uoIWunPeVpfXDiDBAoARz4vJqQEqjaa1gTRWorIxePyYq12X6ng6P2dc5n8UxBnA7+IfM0Hee3lLHPsjn+bUe+K3PWVGgu5fXVPnT4BCmVzjLVbTR7JXD1T",
      "it": 20000
     },
     {
-     "s": "fN2l8xWd1yLTR/rMlk2CYg==",
-     "iv": "0DUcBX1j/ItXt69n",
-     "ct": "dDLvhmSAlxUxw/oSWiKAmoCLgJeDXvGYPT4cCImCi+L9P93d0t1A1/Wb7OrFGWHZx1DNSKAWG+u7j1eGmtTe2LSwVDI+/2hNuhnp6qmpohB3UPNMm5ai81+xzU/fnjkf9J8YK2XigtkQ8BFo+sJASGyU",
+     "s": "z+Z00NmwTp9fJXzKR2aWNw==",
+     "iv": "mZ85IokjqGBZQuUp",
+     "ct": "wcl2H5z56AlSgPumxmvGHCcqI7z2DA6WCpcb9pHmPCTYPGZxb87NyiikZNvuijFqT1tY8ySq15s7tyQNpAlrcHr1KGh/bG8/Vk+tzkyB+6cwdNf8sW5HSsn5n4mwL+7NLk26N6wC5x16TYbgv4kfP2gu",
      "it": 20000
     }
    ]
@@ -588,41 +588,41 @@ export const BONUS_BANK = {
     "Saint-..."
    ],
    "hashes": [
-    "72645b00d579d201e442dcfa886e27277df7aa58f841b7e4bc54b3500813c394",
-    "bb2afadc6ae85e9c49e536f3d840083a95eb98076763f3d6c3894042ab982ff7",
-    "4c314c34827891b983cf9775d290c1487160e145c6c8d98b83578590f6d04609",
-    "35ec5c5fe94681527d1127fe45465246d57591749100347df90fe310e7c3aa2c",
-    "1365517aaf61923decfe6fb96403c041891a8dbe2d31d93d5605940c709b6620"
+    "109f1a331d25d0a070192ac9392539af297ee1e34bae4ce60efb2f2e542a17da",
+    "0392a75fdf144f70b4c91f8cb6d7d2e3fea2b706ae3d6f17d1d4a650298c9b43",
+    "c8d7132ca8152cd9e445a8740720a42c23e13c3bcffeb24b676b480333621c96",
+    "21e5940a74459cef1924e5601062f9b070d83266c1ad0ec98e51bb71b891de3e",
+    "8a5eee13b22abbbdf473da53d0e05c3a57e93356359605af91349fe60b50074b"
    ],
    "rewards": [
     {
-     "s": "QIyA1oVBKrkL2s7Q5wSvcg==",
-     "iv": "iQNgVo5Uv4c8Lrlv",
-     "ct": "gZTNLKTyx+JzshC40od4VRi1pkevyiY2/Kk9g5xXcDc5kCbyM1BXkKcvJivafpU+OMHBKrcg7wS6DkYFEeuVNaqHhBGyesTnEBIA1kFvJ6xQNGoG8sJtqq7HNqUsTyQ4X4XdA1LfVXYEX/LEV+S5xPy+",
+     "s": "LbWIfObhuK9DVHGaZAaTRw==",
+     "iv": "P5+z65Mr4rswe5tq",
+     "ct": "FYru69XjUCqA8SwOStknKEICQ44nM+mMXrgkB9W18+rbsBQuDYzw2TqulZ/eVfVvtTPUKAKdpS5iV3wvm3s1/6ARwTZCcumyHoXsrPSImVVWjQEAg8Y51a7Dc3D7PSQ7KG6iuRmPucOP/0ZX5to+BtRT",
      "it": 20000
     },
     {
-     "s": "6w+cOxYbBXGzWKLXrtvu+Q==",
-     "iv": "Ga4x6qJ9WxNjgDb5",
-     "ct": "uDvImzXsyXk0+Y8q0tPC0YGIohEvY/L0eOzv+HjSMtoaRioYcBjb0YnwbU7pSKio3w7V36FNLqQI4RnjSE8JBPdAwDGTGzJwVOk+Twp5gbmKLvEHT5Exo5lQVQ7xlQ0J9RcaXuG/LvNLrkqyxsiv3utk",
+     "s": "Y2rVXNJOOPutdpnBZ4L6bA==",
+     "iv": "Z9i5PGsbJmkJCGAl",
+     "ct": "A0mvO3MechwXe8CGMutdccQR2kPgA56nalDtHtXuQbXiUtzdFZxChqe5KpzDzaIJ/I8CtOUVF6JmxjU7rW1l6AF0UC1EER3ccIbdkuXqptQO0Yk1H3LzXnbTNYLOg8Z6DtBdb/SNQ4bGNdDgnYs+g8Ic",
      "it": 20000
     },
     {
-     "s": "F5LPC5ohOs/CkTjcfXymhA==",
-     "iv": "N5qUu7S/ENvn6Ev+",
-     "ct": "8Jn0o2US5p3IVdkO0rjh1Wy+qzi3HD1fcu+n3dj7AWvb43SAWfyuy40/JQ5Sg90kyXyttmFLhrwVz/Tk2rHZ3JE8H4x+l/YRX3sNYPGmNor6RuVClpggRqcILXzYizjcP5eV45dQLVBkLUhPKLN2/McZ",
+     "s": "tIwzoQDoY0HwN6eAIMshSw==",
+     "iv": "Wz75uDtjt9n1sTjl",
+     "ct": "RUs1Ppm2f6Qq4OvCD7qDT3imFEbWZoSyV/m5paYK9ILMGdCcip2cgI8nEyC7Kmt9AfiA5s07YJBdwCFzVUe+2HEF0EAkRJ3ZPtFhItQABzzFcwGRAov0yqqLUuPmTphJHQMMkn3/zFYH+x2K7ofCOXxR",
      "it": 20000
     },
     {
-     "s": "AwHFwkIk78w9oSFiQqR1Ug==",
-     "iv": "ghMzLOPYjtPULQgG",
-     "ct": "mbZslrH3biUEzUSUO41YfCI3kgNat7xmtyf8U1P8otRAXX4jwSLAgOaFmnxpjVBa9ix6daLZcr782QL+pdRnuRNonDT2DFv0HhH3AldecH4N3IPFoAd1Ujcom7/z5xgmvGsC+IPUUqV7I8ppEYEU1BsG",
+     "s": "EgFJqZTUwQV+X+ZNJERhRQ==",
+     "iv": "AM7yM6LQqv0JF9yW",
+     "ct": "3p+HyPGIgLkJyQU1Rir8fxeiSGdm8K2sNX4rq3xidCpV91GpVUg64nTlh5A9+QPs4sE1ZMlMFCyN+Mw+0h1enk9MhQtRIoB8J0IUHN6SYK3rFYjJAsxIb4Vtk/K0OYsvzEK0scJ8T+86ja1+m/nUZNfe",
      "it": 20000
     },
     {
-     "s": "iG1B8RRQaTEMN/1L+iILBg==",
-     "iv": "U/yPcNZy/Mqsnf+7",
-     "ct": "8+QgGzPAvqRDwKhZef4wFO3aPBy5Df3H4hdJEJVudi4zap99WKy92netThOlINDVzj6350YKFc7PnDu5mudLb/Qa5o+AoW9ElHzEkJ1H9b/q88e3qf58Q+/sxmy47lhX28q0UM1oej2jI5yiNHbdroPd",
+     "s": "+z5EYmEpNAZMRlAC+a1F1Q==",
+     "iv": "NIDLjFOFZFFU3JCV",
+     "ct": "hhaN3OkLEv2YtApnZyfKnorJtisE0r+s6NnIiA9JRkOTS15WwxpDZDLI+TioBzh6cw6xFcs7DSHB6/fi8bUyGVoIUcF8uzRkADNmUPAfqLfNmkZ53wgRe/ITK8ggbk/BLkh0cTH0AHeWQv7tEsKnjY5Q",
      "it": 20000
     }
    ]
@@ -634,41 +634,41 @@ export const BONUS_BANK = {
     "On me décore en décembre."
    ],
    "hashes": [
-    "f9d7b22306ff7aaf9843a7221f0c927dbff7656eb85cf539d0e385e66b4a559a",
-    "99cc554636b3ee990acbf9299c5d2c77e9243ffa183c30b624f3b1d44bfb0912",
-    "d0039307bb54a66de697ef4ce12556472f228b3a0d011c83af5df9d019f4afa7",
-    "9d33bd2f87cde9f25e78ed8a11fd01915d27cf5e24f5ac9580c82d1eabbe076e",
-    "50f080e36bb5e9379a8ee414780d154c865cfd26203fb4b34cde90f32e11a56b"
+    "3753aa2646a82a82334ab467a93d487e3c441927f7524ff098b6d4ebd462172b",
+    "6ec24aa03ddba52187ab78af3475b01639519701b4478703842ade1f126b8486",
+    "a6340f48a6b27c5e146fd3ccd4437c85047bfebe5aee78ea92f665e75443b562",
+    "512d4c0e0a92b65729df4af10774d3758920b2261519729fe2082a72186c2ff7",
+    "a4d59b05bbe7c5b2a692ecbd479671fb22e5aec09736caf568acb6f5bb093d07"
    ],
    "rewards": [
     {
-     "s": "DAoVpm++K+AMVzP3qsaafw==",
-     "iv": "jKK6SyatcO6Xi9Oz",
-     "ct": "QsR9q9c8/SUJUL9KQU+EU8qIrRADNcFgzmWdKsn/lWQqqGz2BNAx3s6ooNWnVIQnpqmVF+byVcxqQCD8/DoFdFU3nlaYmYCsCc3JxCKk6VX90cio0iVqn4y1HFKXM4ndrkPj4SNyo398ZFloNKn4H7KE",
+     "s": "i4HLRZEOpXGprRiEn14Aww==",
+     "iv": "42sqAATeSqt8rBgn",
+     "ct": "1nlSA1LNsC2KLeQGu1hiaXuA5Kl7rSScHp8TgnJdX83eafXOfbjRM9zop5Zc5jU3wu/o+Z293I8H3a/riJTQ18m+eNQVN4pZKwud2SbzWomsaY+gNW/a7WPuoarcYarWbyJnt0/mNnXLCQvhT2BGNsez",
      "it": 20000
     },
     {
-     "s": "L0l/3X2puAOLZHxe22fFOQ==",
-     "iv": "RdCkAD+kC1FEzPRJ",
-     "ct": "zhMOj+BPI7CGyLa4BwDObtlYQZmQNFudlh4j/+hvBVEHD+GoNpTH51/OtAkfulXyaLhN0coY0w2iNQO9WwQpiAuZyzxHk6HXv26oJ2TCJzv76ATWmzFxWucJyDJHp6jWwh9xG/Sy8g1VRJacLUB0xEIX",
+     "s": "wYbyN8INYZx2j6VauJ8bIg==",
+     "iv": "+cD3rGGXhe0gI7hA",
+     "ct": "2o056zaz9XE+YURp75YbekNxclQwXW0kLcwafvDDyF4XPZy4SwvknKWG2Ca0Z8gonR4uqBfciu+6emTKf+4YocnwV2nq0Ynk+IgKNJee3gEMwExPX8oS+5lM4Wp+RfDAUR5BMDyRrq5n9JRdbDn6vIGN",
      "it": 20000
     },
     {
-     "s": "M0DzBWGB3HXkher8EPZmjw==",
-     "iv": "RPl0vgbfX3h1tfTZ",
-     "ct": "1w15rixkGfS2EUDZ35m23YfsZI6Hby9dyxYvr338xkexVwLlH9vYhwyK5GC3xbLxXfzFzw11oQsTlgGSLnADq28CfgaqMICcWAm5vvMXFVT9shUDgeyhdmssf31QDVkpzf8kvGK0IlsGL4zk5hN1IACJ",
+     "s": "9zr+kgZZuRvl68TFWVRxLA==",
+     "iv": "Koq0NoFhAlW+Wama",
+     "ct": "LFpt39SdkRaUnlMU+I2Pqa+1U0Mn0GId7ZgUzyoBXsO3ZETthvnPgqpHQg9nU4HxeRcUNYHlODrrPoEt1CM3SDzLeSYcPs0HLm0zo72HiHReoovO2WQoLIgiYJeFHGwPN4sHen78XTsbIk7pFkRzFqmI",
      "it": 20000
     },
     {
-     "s": "S5+nsSRhht9gf/LBtT+6SA==",
-     "iv": "+xXIFnBMyDwPv6hP",
-     "ct": "qV51DfSv7Ak4EvntLbIuQEkpJaYwUB3BJkdpHNZ0HODRUnEZ56sEuq61aHR8WLV5xfpagW7MEQAHMo13Z/B6xszUETMHAb0Pj5L4LUit8PH5j/+3e9LVWx0p5DYRLY1awN+J8uT2a0SCKXfmZnGTbSEj",
+     "s": "F/2lTXR5KpcH/eXsKcFMSA==",
+     "iv": "oTvheoNSvBe+vG0l",
+     "ct": "YyetPVhYtoVuAOzTx7RIYt+Fl5Pc4DMpF/P2VKny8jvpSpUPuORZJPyEUJI2rLenj7JJXEfugWwLJrM/7BsRQZdq2+clxeL6iTPbNsC3MliafvOBJ/AZapWyMlN8OiNkkPO3/EGJdkwwOtfZKFdfrJL+",
      "it": 20000
     },
     {
-     "s": "iIIwPoysmsNHMcEcpnCjKg==",
-     "iv": "PVXF/Hmt2XZ5lhmR",
-     "ct": "KXejo+uJfm2v7BwHSx4HES45GN2MgSSP+h5I8p5j6dDiuh5UOk3BCzIZfZsayTbATph3Hq2GUXlkrNHgw/7cpbzifNKW4FWpaAeP+lw+0abstHzl6m2b+SFU9mwsqfgdhdQTaCpJ+9tyvytQlBi0d8vg",
+     "s": "r74FSHeoZ04VucA0e1V6pw==",
+     "iv": "alG3Lz9bgySzN2mK",
+     "ct": "g7sNIL9ZrihQRG9MvfTsimQRFr6nfj6I0RgWm39W9p15rPp/w+3EB66vow7J/m0GJCJBKbK6BQHp5s39Gyl48w8OixZq8bdRNJlO4JNZXDzKMgTKlTP/bh5/fiw3Y+jhfETGNKg80ietjqVeiZimWw7N",
      "it": 20000
     }
    ]
@@ -680,20 +680,20 @@ export const BONUS_BANK = {
     "Tino R _ _ _ I"
    ],
    "hashes": [
-    "888837ac239a0e94fbb985a19571a039edfd707b0b25f149fbf627c827bb14ab",
-    "3b7871c72469e0753df17c6d01596692da5731be8d933d3065e663c2a0aaa4bb"
+    "d548a4476da31398630c256985a223861a65f4712c829ae26ec8ec592486ccfc",
+    "21e7b3c113775463c67b1b240654462c3beddb61873419c6740f3c18e2138c60"
    ],
    "rewards": [
     {
-     "s": "3q0lHqJFQJK5w/FQZ+oUkg==",
-     "iv": "fcKkKx/2t0xTTfCm",
-     "ct": "htl62+wal8szszWyL/ZmtxsYMs4Qdap5rOk26EALPzQwAFdZU0Y0zRFxOsb/rTQOpbYkTEPDmlg6hmDKFBlgKTgxszxH4rucuIJiiaQ5xCxjw/XnJeSRjumTs+wP2YHkELddBOjQTPa5fIwcP/bLZk4M",
+     "s": "ksmPZ18fxcemC3siV04XeA==",
+     "iv": "wVPLxTJqXxoyX0Xr",
+     "ct": "69iVZwlC58t9Y+rCWGE8fVyALbeyzQhgSot/CH+a2KZZm/ZQmg/JWMhapROKc1J1XphUUtuOA0sWCPOOS+/h1Fm+PkWxk8kpEFZGD4eRO6AK/kgha15KXiEwQtti+xv4MV4uKYFmgVKW0kaRE3t7bmIZ",
      "it": 20000
     },
     {
-     "s": "LLc52xrf1R2VQvUyXe1zeg==",
-     "iv": "xdhOP1uWVEItEb/3",
-     "ct": "5QkvDo4LTFbz+k/mIHuAUrHcpOqNKO27MS1YbLlk1D1zYIPbcQte7eH//SQApU/9KIaNDUbFj4Gp6v0ZYDzBQ1ldkrUr70NlLcxgfy95Bc7mX4iZwezSJAXo9MS+iIZVeomDcIdTyFzVZWDo74SyJW2v",
+     "s": "zF7hGgYMX/B4BUYr+2bBXg==",
+     "iv": "fdnhe/dqHLIuzg8R",
+     "ct": "a993aQt9pKLGqMexUx+S3MHtpT8GT5Nt+sqpkem1W8pVPkqipExWGJOlnMpBhjQIIIPv+6fBI7f3mfVj7t1sSq1dCh91biliguWt8+gPk5ejhCk+5gcvAoHRszbiNzZoz4Iie5uU08/VhJ8s+sOn0zfQ",
      "it": 20000
     }
    ]
@@ -705,34 +705,34 @@ export const BONUS_BANK = {
     "N _ _ _ E"
    ],
    "hashes": [
-    "9079c5744cbb45bd3075e80d8eedab3a510a83d229de2b8b1cb0f27689dd3165",
-    "feb070aa641f9849375a0ee9cc2e69effac27101093610beb6492c610c924a8c",
-    "85947bc7fe609f6dc8c947df9fa477d2cbe6997f9516d62af697fe6b356c4d02",
-    "4631f35e1e0977ba1accc6ad0bb8cbc9610b1d47a5d5c6421d6883700294ccfe"
+    "684b973d2ef1a0ced5909309c55bff64365a0921f13256d93542057a1b26a807",
+    "fa9ffe6d6b5d4f680ba33f5bc5a8904356cc2d9d5660270a9a62358b9b011620",
+    "ac730feda785b8cf889ff175d41996a0d7857d1d8bc27f46d5aa14304952f23e",
+    "c412eea9d2e321eba45368eab1d34271d654e005418d2353526b59131b0db25d"
    ],
    "rewards": [
     {
-     "s": "SwaXio+k+qxDB5uydVDwgw==",
-     "iv": "zOBwac/tlLOxpuUZ",
-     "ct": "UrMS7mB73p4lDlcKwNjGrr/OP66XeRzTuOL0X95hZpq8b7OJgDaDPnp2ezl4HVsNNHdi0Lx3mjVM3ccH0lZmm22ZprvWjB68yMcEMeHgSoySVB5DBNE/qQQGdkxA93UCnlj7hA5iwC0HY6N86MDAL12k",
+     "s": "h0gRvt7jDW9XjT5MOeK6NQ==",
+     "iv": "0GzvcM+Tw36n+bws",
+     "ct": "2/eaVdEY2pcOvAvhFSZJoW9yK+5Dl4hCvGylFL20LsNJA2A75LjgZDSemSkVj0mxtuLX9UPwQe9szBXXYSg+eTY/2JQQ7rYxqbYBBS/ippXU8gURLQAg0V3nvmkt8iuyo6tbqxLPc09MNLu0nlGR4YD8",
      "it": 20000
     },
     {
-     "s": "alvtyDIZr+U+8gyuJ1/soQ==",
-     "iv": "YIjcPk0KwSeL0rqY",
-     "ct": "gKaiG3qyaP+xag4ddQoWcBrHHegary2OcfqNmehXUTpWU70lkzQsf/Eyi11Ct+NVtj9zGpLR97GdLuDitnKPB2/lr9JYZolzWv7/RqULwejGMGH16RypkqknzhaClZhL6qC0y9UYhMa96eBy9x0G0NyB",
+     "s": "5iMQ7keb7N7qZcWvOihEiw==",
+     "iv": "4OIcz4kXX8RQZJ9M",
+     "ct": "MDKA7INLBhJcIRfoQMD2f6FIKKmjK46UzmsjJu8hUDpsUO/jH4jI7cAl6d0DZgurSgG6Gc6pjsLEkuLTnX2ePS1gC4D9b6oYJlVBYI1+i69TT5qw7m92KjgbabvwiVddR7NIbuJicbyLzL2YJA0GXet7",
      "it": 20000
     },
     {
-     "s": "4TkuJ9NRAha3qfk09P7lqg==",
-     "iv": "CgSGfkNhkzdL4q3b",
-     "ct": "RoontlE96R+70F92TGgF/F0OQIW6/qrn8mFJb7CaQ/dSTVx0Ga451o8Rxf2D6xZFRssyCugzrmtpt+absNez4TBERV6WzP8kQX5CwgOxE0y+GHZIPVzaLKfX9Sr79SC+SQ+Iot2TAZauRH2UW8uJz+1v",
+     "s": "IenWoQx29QQnMn2eCRH/Hw==",
+     "iv": "GPGaN197/izcVF2L",
+     "ct": "zUcyZxkOrOwAx3CNr3im3UPUbncARYiqRJWA+mp0zGL9czioYAtDCDOdmo0h5yRCVJBiYk76PTFOftzHcz/mTq/PrnqsFQHzXCn6b2bwyfqLenwaNgHE/hxUWALSsDoNiRwPJneTr6Ofp9BCHbHpvegJ",
      "it": 20000
     },
     {
-     "s": "XKKn1VK/Uh+Ksez2s/p7dA==",
-     "iv": "Wr+hf19k4rl7yb1Z",
-     "ct": "tyYJXpgsxMX6EgEpg8u37wHA10YULzoyBBTP/NPJNs2nyXh9Gn74Z6AElgQB6sMbnzsfsTgomgwuQZ3XyvKj4dYp1U2KCQVVMON5m0A/xk1BrzYri044MiNOdY/vah0SIrwxMoAvmI9jhlIRtDzoB4PN",
+     "s": "GUTntIpEeoMlsjW//5O+Lg==",
+     "iv": "/OkB/EUSwqF9nyHa",
+     "ct": "r8y9U5YYCOlpOZ/k2LDRZy9IsgZYyPWq+cQ0P4ewtrCAvzzEDeMO0azwTDWkMDCizFpzgHwRVFdAK+hL3LZiyspHPF1rEzUM0n8du7UnwobrwH35hritR3kB/ZH90CqRE0pt9SoCdmRBvEx2zLvfEuMn",
      "it": 20000
     }
    ]
@@ -744,20 +744,20 @@ export const BONUS_BANK = {
     "Entre 50 et 60."
    ],
    "hashes": [
-    "1009803b75d5cb92b98341cda80c82ecce2a7fe173d21db4a209a3c16d70596e",
-    "0a1ca271c8e09e4661adc2716da81f12484365c560bdf67213e39aa8839fe939"
+    "a8e80386fe7d89f5980880dd3edd51ce586b0fda6fcd91da3d0e5495a93df86c",
+    "456e0481c3684027edc443877d4f59ab604a3276140dcb9a36e25b1df4a37712"
    ],
    "rewards": [
     {
-     "s": "2dLygZdXc5X2OqLjRUga1w==",
-     "iv": "DsV07droOgQgNrm0",
-     "ct": "Xjh5GSWZVdwkINgnXpQuICVGXElvzw3qDlTIDIVTIY6DQXiva0dgRWtQy0myiycKjB5MbBnNVtH8fE2LGhdFXUiK6nM9xR17rfo0dmPMmjrErRhhRSgZs/hPhFI4iZ09qF4WafYN/3UCH8abRxNiuf/f",
+     "s": "dhJmTad8y/GIKE+ZxRHtAA==",
+     "iv": "sQH0dYLBxY4kbCPk",
+     "ct": "3YS6latvF3hP6kJm3iCHd8fxjLZXyBZBS5B2QnsqB/6++yjmabQv/lkoY771N1TW25ItvCiAmNv0Gr2ngfUwWXxPLVUWg9qAIRIjnc8W/Sgb8c0BNQXOblfJMLBYB+u3T55VgafAO9PtGYQqwrzteptM",
      "it": 20000
     },
     {
-     "s": "tauXfTfTU0xJSYqs++gMdA==",
-     "iv": "G5kYZDPSNAoYbdIw",
-     "ct": "QV0Fur7vo+3f1/s/NoYYJHtnj+GNc15di3DtheiR/EyOM29KkQgAYwzkfm0lUpLtyff0SMcGWkc2dVdunZbWeK9O7qzBOeVqIaB87iMt61UVIVwP/9fGL3jFiWbVWAbEIR6JgB06hG3+llw66AVku/j6",
+     "s": "ipmtzJGbspJ+fwI+VhQ5SQ==",
+     "iv": "TIBw2I/utRouRCyN",
+     "ct": "g4SZnciALGm8AJBfjC8YzJF9HUPY06vWgBvX1K7A/8MxcUvc7hASWu/BFUiPnQnOzeW6GEsNLV13i0PnDsyNF1UFuvfyy19pp3AbWRt1+B3oCfqULE5S1ZmObW25PsbVlB865Gcco9AzqtumlW5MxFaB",
      "it": 20000
     }
    ]
@@ -769,20 +769,20 @@ export const BONUS_BANK = {
     "F _ _ L A N D E"
    ],
    "hashes": [
-    "f434b995e04116d3701fb61b67c2c837e47ba75f7d5e14fff185cd79db63cb2e",
-    "15de1466cebfde5d8f94b42a7c30277c184a26468278b8184f0f7c23e03c3a47"
+    "ed1bf5ee996a302e51a87c6e1c5f1fe4c9dc88da1f82f95886790cd404355685",
+    "41c3fd6460cd0a202dfd94c18a3b465eec084001097913c8b320a04a3a2e6cd1"
    ],
    "rewards": [
     {
-     "s": "OsDvEMJ4Bg1zaEA8AZtTDg==",
-     "iv": "o1wWsPwlPecs7bH/",
-     "ct": "8ag2OXBMw43K54tbKPTuMsUS33yMtGeEHosqNYF61lTILALjr5d8sdLKNrPTwZZ6ImUVmFUll51HVwiIOAAmVsSwwqZjvcCo42RadMBhMXFuvzpBkl1ydY3er3h3F4locjSCopxJ2vaXAMKgY0AhyGzV",
+     "s": "jBHbWZ1wEorv6L7sZYcl2g==",
+     "iv": "1k8qpNsNxAEVzabW",
+     "ct": "jQMO43sw6UA/0PLxFtzTMafTvu4WR+yQMETVJDmZRRhgh+SFNlG5R5KQwclzZ/CXwVaUTK8C0yqqLxemlv5yybkPPqbrkLP/2tKbzTYuKgO+iWkmcJulD7klpb03waACJwSDWgDgQxBmpsVNYYv/u0EQ",
      "it": 20000
     },
     {
-     "s": "9OcAoJYmd0FfOLzv485igQ==",
-     "iv": "r+SZ4WfdCJivZYFq",
-     "ct": "etqk1Z6wSq6spUdBVQnRMZsTxYH92Iv6CVR8sV3D///kHXpdWQhsVzNiGzKrJbs90AH2+Jlp2cOY3F3yk9FlEnSzYCE0I3hFmMGAGmfV5jEQyFaZBhCMv1uQ72a4kSGW4YaeOTaIq80SiLBjKQLoB8ad",
+     "s": "eObvMpwPZ5bfiAJKNxQpRA==",
+     "iv": "oWTsQhTUYmvOMAro",
+     "ct": "a3HKv/GYhV+w9G7faJMgBBmXNhLWdmGGYwhRQwzO75PRNbA/Zn2HSaizAwxtlgi1YauE/6kTA7wBPtkrrDBF6Ryze1H48jNa63ZUnjhZrabg5dSKg8wPIVSTZylOgE8XcXT69MAZdrUPAJwQlmCKMire",
      "it": 20000
     }
    ]
@@ -794,41 +794,41 @@ export const BONUS_BANK = {
     "G _ _ F R E"
    ],
    "hashes": [
-    "c27360f927f520f7e73af6519daaad21387e823fc2a3f3b65fe0e721cb8876bd",
-    "9a88050a9c764cc89bf3959cdce0cd1b8d51d95d5080d91b3d620d572a3f8f50",
-    "57a3a5ba563333475b249c288188b51b9e944863389c844584e55ec1b1e9ded6",
-    "622bbb1ac58b514a902f18b04d61f8d03e80db2547c2b22c4bc68191ffec5bc2",
-    "d3fe17b76d8eb09e8e608d4a627d12d1e5f2972d4ab9be6431a9576b89c3a13d"
+    "c280e97a9152a776da5a8874702382afe9c9dfafde6140891e0d7065251f9ab7",
+    "d43f50c319e9e9b9a7b288a70b0b6bb55d736ce0d11e88249b4558ac9f715e53",
+    "28393a01c0f0e3ddc65020c7f175ce371135f1f2d12319a10fc816dc9b21e484",
+    "9691ac4f62a794ffc460abd3003d5e31740728c746f5ad9b294eb99e206bf122",
+    "96aba1119cd313c39fbd065324444d68030d4d7a2d10f65fcfd7fbbc32282cea"
    ],
    "rewards": [
     {
-     "s": "e4HWusFVw8mAIfzQ66oy4A==",
-     "iv": "9rMYBygCrnAIpBS5",
-     "ct": "oHSM1WYdKDTF5wbNUkahgTJe0WnKr/9eRqQijNfZ2dsHVmIIB/iba9eAv4je3PPIT4bfAdPHsyJuFA9tfoLcCVfHMhW6QvsMuhKimmvNiT8HoAT7hP6fhJsXJC/myq85Dn+AW5+XI5qEPRjSHBV/cgsq",
+     "s": "IdQkfxPq4TOf7J/ImhHZCA==",
+     "iv": "rg61bmVgJfIndDqq",
+     "ct": "7ncASlVJGg/LVN7qtxJiAhem9a8ao9UpeDgbZ3Rw3ZstqsiRBHTpyPm31WZxSiTxIsbvAxtvpbU5bdeIBPVxh2fSSywq7Iepl7HwUu7V9AkH4D0hGStqcN5Wx1lE1gEn7kEqYFzAJQZlKJRuwaRiZV8s",
      "it": 20000
     },
     {
-     "s": "ZzSacu2D1ogp6Tz7LOpUdw==",
-     "iv": "rx7dDfjIEmtTG7eU",
-     "ct": "EAWoImqBolINFqcCzihTCNHadvpO1MsmMgwbkAwO1eTT1Ey3zkXMMR8yRE123/u2UtilJnxFSjIY+tCfUrKlI0Ncj85+r+LB2a8F9XppbIZIgMeTNJaird4K28vtx6A/5bti3PI11Ij+O32jsXlYACN3",
+     "s": "N0Z1lb/2XEEVW5342xcaUA==",
+     "iv": "zQ9Kf3X8ueR+XSlQ",
+     "ct": "1J0T7mJMau6cBuneWGIGoheGvLtqUR/4M2ktejz7SjmJ56lY0aowDKEuAQd9jT7sAeDZKF3ccV5Mm78F2j30E0EaAO9kPAzy1pKxm8FTWTxPby6B8d1V7ft1CAWpJYXmguk3s2kG25Qc5rT4juTHsdla",
      "it": 20000
     },
     {
-     "s": "nKJzyzR1XMAH2WwAEK4BJA==",
-     "iv": "N1KfBg7uM7GjkK/P",
-     "ct": "0xM+kf20L1Ct4tYqS4SUlyeAd3dlWWrYjn75TmXs3g14BJPw3v5BgV7Z76mkYiQEvyDkSePVKGvZP9HANAoCzyEvTWP/ywM5xauMm/sEpb3Y0z6dR37ft0QxgLEjX7aPV+I3KwBUoUnpN7STMJKrQTpK",
+     "s": "HZeycWXKgOM0XTN6I09/Pw==",
+     "iv": "ZhFCKC7xB1ydH1dR",
+     "ct": "1pt6M+Sa+2RwRyF5ckReHLvgvgXMbanzHQ+Kly2WtPEl6RuIXxeda1g1eVmLadKm7wUIFYeD61oU78z48nh6YpvjBLmhYtb2mdAD3OjhByCQWOLJdCcI9H3HJ470H9EuK8hhCj+cTMBtyAgLLQQtBUe9",
      "it": 20000
     },
     {
-     "s": "gSYiWtQrqIbA/IwRk0EXPg==",
-     "iv": "UKbN1WT3yRlnKd0a",
-     "ct": "a/tTuudclzyPY5nArBNUgaqD7AH+USoayvwCQw0Nz+j2UVnwTR/I9LEStf3jv3NvOWzizuKsh8ZkeiYTVJvolzQm0z4cFgbbktS2/5WX0kFEp9rTlk6XHCo7TrJInXe2kQiH1Q5iy/69wRgsiqYSHGWt",
+     "s": "el5I/Gy5N/AJAIk3CrB9wg==",
+     "iv": "TNz5MoOtwNFV6VyS",
+     "ct": "62X06V3lPSs+ZbjRyEUuLQ65rCa2hnZ2GJZoWCtILLLDUJ8b8e9SPw/Nh1hRhwUjR3tT62Fd/zcEryphwvJNovU9HYE71LZMfeX6vV7dgT1M6hKS+BYra81BGNnb2iCmbBhoFJJNA7clVyRzK39HKBCz",
      "it": 20000
     },
     {
-     "s": "iWCb5UMN2F6GwnK1yKj0HQ==",
-     "iv": "Jm70+GDXDl4N+m9R",
-     "ct": "crVjdMdeIz+hJzbnEAhmhOVqCfItbLLMpJ7eDBpGLtDsDLYmgZ25cANnhxUldaGGZcLwGFuOuG/7wvCkFT6mAyeaED9PFFearm0tOavjbCntLg14M2NKuwXoyBZLzeheMC7qhELy4upu3XPf1W5gOfci",
+     "s": "CDYxIzf3Di2gKNjLOpl60A==",
+     "iv": "i4XRxmVsFog8DER9",
+     "ct": "suECk3s7L01Wg39OTmfpRpVn7PSnCnOQLJSNeazB/k+6Et9ShwtIdFEF/IyzY0E+08NYMX1qjXh1r1Fgqqi9CkZb4HDXeQ8EyOe/9M/8XJ2n/mb/16JXTuj5aKPi7L2XxaNQ3vRop0lTSLZy2pqdtP+r",
      "it": 20000
     }
    ],
@@ -841,13 +841,13 @@ export const BONUS_BANK = {
     "H _ _ K I N S"
    ],
    "hashes": [
-    "911d8cfe191ea9e40412b28ace6d48d7de2060e58d4d8f000df97529b71d5ad8"
+    "2e04388114fb7d8d798ed38ad23e1163bdf5e5ee34f8c21eeee9db52c54ac7a2"
    ],
    "rewards": [
     {
-     "s": "uGBYuq+x9Rmblx90qcOP2g==",
-     "iv": "OUdhUvzL9uPU2z1d",
-     "ct": "nEzyPtlqeu82H+tbF5oiFqW9z6Ul5poPt+571q9AGh0Drt3Bd8X6M9DgvtGF5ngwoSlDUPXNGOF56HpXkQ+TUutLQKJQM7Qn886yC6H6TCzF5DSJlI73Sai5wV8IUh61aMJYq8ckzfP1Oy/07quQ3jG9",
+     "s": "XpXCyM3dQ8NMvjkX3BHYqg==",
+     "iv": "M19VBfxBck5Douf0",
+     "ct": "C2AJ7T5soz4YgA52zmuHU85jMEM/nKKTjVw8ttGXEqI2z4O4vVvjU6WuqtyC4Q80DCcO4U3ub3PHdbt8vOz5YVX8KHjvlvlQlziE+f3s5NU9Nio6qDfSfttNpzkWe771aNMaY4evYJFA2f47J/aQVzW0",
      "it": 20000
     }
    ],
@@ -860,41 +860,41 @@ export const BONUS_BANK = {
     "L’E _ _ _ R S"
    ],
    "hashes": [
-    "fa7b41485db1ae8c40f32e2c3b27e3560fdbc55eb25445045abf71637c3aeb55",
-    "92c81a48946fae20fb34e8fb1ea170efd5ff183c2471be4c61e3421695aeb2ef",
-    "8a25a556d3b6937f6f0939eb33e5b4797af47c4594d67fcf8d778998a8a59356",
-    "9cda29ef4781694537bbb6d9c189efa7d7fe7fd84a8f412e2d9b844ba168949f",
-    "244aee77c44362e016544421b62d6207dd7a00852843a1c48c37d9a6e1d54566"
+    "5ecb074c498dc454205ed90c1849a61aa22d195d36a17303e346738df110762c",
+    "f20395f44ed7a2061c8b9fbc96619e89d00bd9dd8291f8d15bdfe0111666b363",
+    "61ab95748e77a1dccc114ca2a9003b27b2c4a5ad13401782b68afc4858c46114",
+    "bc7c24f8d8f8df5c3734f54f3c661db9dd14e1607477e9b9da2ef35c7505504d",
+    "8a0610ddc39b188d33181251cde6748e31a6bce87a15c6cee4dc71f136dfd0d8"
    ],
    "rewards": [
     {
-     "s": "n3tyBt6fUSZu005Mquiq8Q==",
-     "iv": "Rx1Rzv7wZplhqdx4",
-     "ct": "noeP3OqOoJCmapt/hXhoFqmgaehbY7FcpnTr18YaH1yspjkseAmoDGDHmtCNnUh8X9Q5lasyEG3kddDEZ004Xm03K7J8YNCiYoYtwE6zLdz28w6oE1RPoU24LrpccumINhNe0rH1tQNwVYBn6y4/TgLt",
+     "s": "fvTWjtFkZCgFDgfeU9LNFA==",
+     "iv": "6O/6rnRoofgTjTRc",
+     "ct": "tV7T+XadxB+0kcmXZI0WIqMQsMletewWLLujItt1sjuk5zF8aGqqnRbVyEvYoQatRlCGKxShvb9tREyyR1TlNSrI+rbaRGd99SfUQlXmAMGLOFkBv9L96qUjMeazeqUsLISLHNsYFJMvLr8RkVct/r4n",
      "it": 20000
     },
     {
-     "s": "zHFNPudsh/HB9i8TFtiNHA==",
-     "iv": "PuZtwTg5Z5FIjKKO",
-     "ct": "bEsruRdG5w5pMDTfEXcmQC8AX5fNQXaTj97o8izhqQph5dfuECI93KwKcuD9T9Jwv3MWsUWyudGEzEndNaFJD7VcTBXswvfvfZ7Kyi1EGaGwbB2Sz5RQx8b1K38qhQbJ//JByhT+RqgK7QxTCe0Gf+nj",
+     "s": "9R8pDdura4TBVM0HPuE1ug==",
+     "iv": "pndHW1cxBFOmqTWE",
+     "ct": "F2ltoviKd++I/45bGonzd1lnBXP+9V/NWwxVjQF58giPdC4xOAxDIrYxQedhfpHnMul48nnjPO+wH4EMVOXfyuC4hAmnE7RPrvH0Lwu9cmHBkz1WEX83HSQRs3F8qJfk9oBi/ArmNCwGUBWFTzPdUCOb",
      "it": 20000
     },
     {
-     "s": "GTfGcF4yaKWun+P791aLpA==",
-     "iv": "JNwV4Q8kT/BM7zEE",
-     "ct": "PdwVOzj1NYzeoDCMRfcQEL7emdHzF35So7tIVqDrWquBVeOkMFT7ZiSsUyQS43Jc9iML/Z+PuqxXlug6vuZQ3Mhj0fcE+rl9WmTxfRKtKgyQkoMozjxPoKdZagMguRwZrVInxqyatcs1Vgo3b+pycTpN",
+     "s": "9WdxsQnOAdXT+XeMoh3KKw==",
+     "iv": "KNB45mOcxnwLUu4R",
+     "ct": "uYDpEwk+3WJ0/+4dIiof4sIX6VL7vFl+UbCZ5RB0FgX5H8IuOvQQlYeVT2vgGbEucy8pmdCKNhsPuQYoIefLBbVGUZaAj2Y5DUHOrn3lTUC88EI+ZiIfoqQkOXBE7HSzxxHE7r/z7WnBPWdLa4aL0Czi",
      "it": 20000
     },
     {
-     "s": "st1+8c1lt6FTdVUy6m1S5A==",
-     "iv": "RE2fP2GXZ3xxL6Nn",
-     "ct": "zqCpzb1OPr5f6TH1+ussZ1h6BLqOAeef883kLRzKnBzArc1YxJ/eXmcWIMv8xQO55KcxvXu0lPAtkY2gVSWDYu5uskePbbS6xdFTL/3CkFm+lH4xMEdG9T+MxvbRDtRNuLRwZMK0VcJ0iWWnVC7DEkZ1",
+     "s": "+oM1G26tUJFy5F96VdfBcw==",
+     "iv": "migw6xucDonusLeH",
+     "ct": "1y+gF4s6aZ30rLAh7mXquWO1iCXcfrCilBkIjMzfafMVYmJEY684vpFrm2ipMXZVObEvPgeRlvaDOqhwbTuSr6LKv9pvCmQSXzTrMgnOF+bXM5Ss9Bd8LL8BFukkUEMVmyBAIgxG1IWh59UGslWXI4a4",
      "it": 20000
     },
     {
-     "s": "HH6HFcbw+1DMaAoX0wcRdg==",
-     "iv": "pXdJBQGtUofHYxo4",
-     "ct": "qzWpic0xDUzo/zhYrIiZ80h86/SbrJbEatkbdxLJIMBzGVFd4jBk+Cg28t2Qr8oOit/7X9X6vNh1ujOTFr8iiv/q4rG2u1wTyz4hJy41JXjAK4xczdVOpwX/EamdEfJEuPBUILKRu9aVxuVGyCToA2dH",
+     "s": "YkraOLL1s4MT08O+unCuvg==",
+     "iv": "5gVIMZoMErIU2na9",
+     "ct": "P3KkF7OWnqXyoyoMlXHrafMxje9asSqoWc6x9GTCxa/BT+BtMGsPyZXxPwuUaO2jZmBh35Nm5WWPwdufUuO8OYf6xedjz6F7FusL6jFj13ZYNU79j3AbTMgZ22Tcs6ym5M+5avuIr1H02QHCbHLOaLEQ",
      "it": 20000
     }
    ],
@@ -907,20 +907,20 @@ export const BONUS_BANK = {
     "D _ _ _ G O R G O N"
    ],
    "hashes": [
-    "af159b5457e47d9508c4ac147121ca7e727b9bd5a2f96b84446c8eda1998322f",
-    "1244accb9e875fb6aa9cca65e4db88cfd1eb8c69b72139c51f5fefe7d5d84a6a"
+    "5850ff36e0a4d7af68f74cf2fdb563068cee94e45daf3708bc9c08a4540c01c3",
+    "be37545ea9d8c63d0f19465b2a6398cde23b8ff6ce542f505b4512c30e38f392"
    ],
    "rewards": [
     {
-     "s": "7CouFH9JmprAYHZ7pDyKTA==",
-     "iv": "MskRM8txvkfyDANm",
-     "ct": "CAL415NB84VQngCiXObaK2u6gBL0r3IK0G9L6BZBbgk7wyK37nritCA/Q4tzxWctlkEt+F+IWkUjsj3lg3SUUK84YcopZsXK58mm9b1qt+/UorslHdo9Yl5Eruo7K5EOACaFY+UF4rhQv0KJw3C3KWH1",
+     "s": "OVYHU85Fd35bu/Jf7GxGQQ==",
+     "iv": "0bsTMX+mZuolQTbo",
+     "ct": "jBZ5zS+Dq5kt8IYnlcop9LOLNuviMDr5cepoZBfU+BcB0m2ZOJxeJX2TNQ5LWE7+r0wzDSjdmdm4SW5GkuIn20mW4YPeWgxDGUfYOA7laYIA7mwUs0o4EqIzOqkwSJsv/OZekzAOYQQaXJHQQ6l32bmJ",
      "it": 20000
     },
     {
-     "s": "6qd3HogHBoI9UD99DlveTQ==",
-     "iv": "8j3cS+RYXKgLScaC",
-     "ct": "1SrId5diIWN+Qi2Mqa+RiD23lTBHIE51wu5/efRNkJDrU2J+KA5t7C0fG1PDDR+R4tC8tkL51gDmPgNh5H0Fn2AdXjkLmW3nvW0HoigJcz6alGUPQmmWteF997wEeWJQwRa0tY6PdTxBsZdIA69FSgaZ",
+     "s": "vWBFyQ/1VdfVMxHR/aRKTg==",
+     "iv": "ohEC8xaWQdJa9GDC",
+     "ct": "ciNyuFlgaPBIukhKVxZqL3LCPG/a4mtMmPFMeOvrbWjcJ4vH3dyccPixOUsyNN6boKK111otCt1cCSiEZbQlMJNv8k7vFZK3e9+jel4LIGlpzuHva+OfxI4bpIHRBOQAWxK7gge8A4VSb3Y0EvMg3zEu",
      "it": 20000
     }
    ],
@@ -933,48 +933,48 @@ export const BONUS_BANK = {
     "Des petites lampes de Noël."
    ],
    "hashes": [
-    "037b4d9bef09028d6fac63aa17f68dd4420c40bdfd90279623c973a8b2de6586",
-    "623fc28e842f93fd71f7ed81ca4eaef8f3f0a2333a69c31f9722bbfed92512ee",
-    "e117e89b3c7e9d84e76111fb011d7ae49e0075f0908e4e2213d92d3ec4fc9b4c",
-    "a9ac12880ab35b6bdd67b21f6103759cf6f0b54f8faf284e7ac1344698af10d1",
-    "00d53b8c6153ebe3322b5446a2b8bb631db7b89a7839e91e76759f79c48936da",
-    "2acfe97ccef327e255d1fbc2eb27aaf084ef27c77c65b4586c06edf871087c80"
+    "05c9e9c79614e26727832628d2b248b06f9400b30096a51865a8cf7a84916c52",
+    "be6c3b8bdec79b6f2c49b4a473a54898468e1a227d23b258bfd89c68c730510f",
+    "adbdc52c2e827041f48b6a235370e1e0fc89939ac1fda44969fd4312659a8938",
+    "68af64fa25a8cfd094e1da3c14979a063f68e31681c7b2a24d43e51f17d68e88",
+    "167a59e4590c2fbcb13c7d0c20b887b085bcd04f6813c3e16fa4874504db0fe1",
+    "6befc339be283fd6e022fcba74c4eefac850f172c6a3ba1d23c2b0c43445b99a"
    ],
    "rewards": [
     {
-     "s": "av7EnEjlU2kWz1fj8rqKBw==",
-     "iv": "aHVxvcH9pkJycPhK",
-     "ct": "M41rNGX9G+Eqv0BsUZIWtjIZF7p2eTUhv7pTLzGMiwtJ3ixBA6UfVQEPYjzm2f7Wb+QzN/+7r4yFowXdljB1icVK3Ep4Y0g1WdDm4q8GQeOG/0tZN6lRHYgKdx4RbpPn+6MzGK+mNBdNvYyQtt1T5qMg",
+     "s": "JOFGIiiNmfsX9dlZOXBXQg==",
+     "iv": "yDillg6e2Fp4u94e",
+     "ct": "rKufDciljYoWx0SRfse0Gg2Z9EhKmROBZe/4FM62x3inGVM3n43IipJCf/8SU0BAtVgoTYPAFey/nPSHc+1jgZc06Zxjku+5DvI7/dOHkZ6zpPKr8yp9+LyRLzq3peT8TeNKx9t9OY9DLEF+r5go7+q0",
      "it": 20000
     },
     {
-     "s": "f7mJnywYCbgWhF8WzEUSVg==",
-     "iv": "s8SZOPoK7vEqUR8s",
-     "ct": "zANcaGhuJlEknrr3o9I4oeyxYByZ/zM+UiSwE0W23fjjiccwTq3vekaK74W47kflsPOBp5W7++ZK6OXq5xwXqSS1PVkxmjvfseDWQTTSqeNz7XUH+IaAq1R/HNKMTeJW/ej5JLjUegXXs5tl4t3h/J0d",
+     "s": "dJGRAi9Apqu3BKq0ovrZLQ==",
+     "iv": "DLuwHOj1EG2/cBNh",
+     "ct": "K1w1rURZtLLZ1bdRNf+QL07e0t3HaftDJdfLz2V9onT8f3SVmjEa4Lguelwj7/bqyg2WZE4sZ1Kxi2e1Fmh65S9gdaWf0zk+Hk5bmEIOgxZ3rXhGPRIBQOEVOHgpwzvd1TMP6nNwiqVelFGOgr91qNRc",
      "it": 20000
     },
     {
-     "s": "xFM02rTwQc2+TiNUzadTLg==",
-     "iv": "LIIt2LYEGcfZsAi6",
-     "ct": "Ajzlpc5AvnZAzROt3c/w8d3vIi0l0YBplclGO+A/vzrdxvxwo4e2LMWIgqs2ZM22I3h0gNx9SO+1Yx2YXUYn4LfC0AG02e81ZYEVT93oo5Sl5DizXByT1oip4S31cJjQMzBtcNcBjUq577SyMJu8tAPK",
+     "s": "VitSMRxjii1/geWGCPNV6g==",
+     "iv": "ngMFPJ1ji37mLenL",
+     "ct": "5sg4Q8q6IYNFYGXIGPYVtLeHr3FlJcIz58PmwDMD0sDM7LKLZAGRiPUWcKIL+pEENhI801zk2MR/RFL7N+Hq+nIdvy+INNkrHX+0OYUL+IUgqY6FL8R+BWQETbPVrJXq+4Dcz+F5Pj+U1aAZf/ewGtiP",
      "it": 20000
     },
     {
-     "s": "CN7cYbpxwDGwYjtxLYGvpw==",
-     "iv": "pikiVIJOT0ZPUTu+",
-     "ct": "MyXUNpDgVw4E7UnElra24FhmMctgKBPLAZeC4XoKViLCcLDHVvK1cLlMY0Rt5LpnNpG5FuxBvgO9Sqrxy1er9JgVJgAVhXDCfWje58/Jk8iZXe46tYtU7OvxEPLdMXY1MV4f+w9yaH8aM/6sIMp6LHem",
+     "s": "/pBzX8bgBAq0P5u2MpOG6A==",
+     "iv": "m1dmf4CE3RwvEq1Q",
+     "ct": "TL6QMB3D0nfXL8Ds3yNUah9+aAJULYCC7U7wTnTYbM1/YzXsomTroME+d3iyNmObEs3H6hUlJEw62H8e80PmdiQScQDCNVzNB10m345dhRThfrUKP0XwpESi9kJA9oW/RowN8chS5MFqoSDh/uctjsRN",
      "it": 20000
     },
     {
-     "s": "mHszG1wfreBjgyEI4Eu7zA==",
-     "iv": "LoDyNwyc6sxpHn5e",
-     "ct": "x1IiBq+sPbijSBBHUF7JJDsF+qFoLyZimI3cOvv2D1yR1SaQ2rAvgCgkC7KO4jnZV0hCisNCRV7Jvcy0KoxKvpKpLpA2NrsmVBMkTLo+fuJ7HjQdOMdn09mI1Bba2zs98vePUIq/4Bz2w5pUPXFM5cvC",
+     "s": "HdibtUXeR8TTvXjw28bUCg==",
+     "iv": "Ukzbl3CyoqmwlHg4",
+     "ct": "58cE5sMWvBxl3/TnVwmsbvT/OoCth51LXVfnstFZ//puml6+QZq/w6BOzNb4LSWZQAKTQ6b6v9fzHimuTnZ3JRdEa3qVmjnaNXoUQ2hdRley/eXYjLL49VqQCMcSYqebzakX8GZNvhZaGVaZfinnuQtb",
      "it": 20000
     },
     {
-     "s": "JkNLwP6Mt5UMSKbOxjroRQ==",
-     "iv": "BUubJHuaTQNFAlHn",
-     "ct": "SCz33BE8uKPZNO2PsQQqY/U7M8YDYbZrVpMtQJ2OAVKdwy6CyIf61hvWrkCVhJjaoa49W0eDf9ZjZymGy7ZDLguAwUSTGsandI0I2+DCB1f7SFLMCiZmb4NjLGNLwjKle3k3X+YZK1f5eIKzwrV9qm4h",
+     "s": "A1oUyjfwrAh0Rg1UaBXkKw==",
+     "iv": "zuXr19aL6UT/peez",
+     "ct": "i/XOB1+oeG1X2EnU4dKRTNfYnPhjln00z5VgaWa5CTSOBQN+kK+/Ep+lxpyAFQBZ26cu3LmehHfHIWn0J5C88XM52r6bef+gPVyx9XW8elSPYr75mlLNOZG92oLfNyPtsu6C9vAkJwEmMFCOrnfyt4Wc",
      "it": 20000
     }
    ],
@@ -987,13 +987,13 @@ export const BONUS_BANK = {
     "H _ _ _ E R"
    ],
    "hashes": [
-    "479638751e3b376d5fc6ce09944dfd47e6b62eea6f941ce4099b240166503f3e"
+    "3a0338c0b4a79c2d88a5d0abac3a6fe76b84220e52473b010c40438f8ed5bcc8"
    ],
    "rewards": [
     {
-     "s": "aY3rzb+RdkJbb7SwgD3zAQ==",
-     "iv": "I5MUUYqnr2qRtmzw",
-     "ct": "r/aJT0LZeienVMZpnnZkgo+M57SvXH8aIFJuXRcP76jHOE/9Ml2o9Wlj7A2BEzAmH7tlNWfQToXW4LvBg08n0qsSY0jwhVoGADom0U3rhGeETjjz2eWv7Txj0LTIlOq6MwCkAN6+Txx1EN4aTtoWqwuz",
+     "s": "SfLrGP3h+amzWA3a3eQPFg==",
+     "iv": "EbMerS1yMC5xQFLt",
+     "ct": "8uCi8cRMLmHv3ifzLFnEoCN+gdw7Svw/84L0QmjoD3XAGv5YnRE85PgouXPGIctub79YjGW9xa39k+tmQp3t8JmOVZxVNWXY9xcZGYUDt5NbxfsNB1v5hmH4VzRZ7wAWmudHXA5WmzBG0wH0TLw+UD7e",
      "it": 20000
     }
    ],
@@ -1006,13 +1006,13 @@ export const BONUS_BANK = {
     "S T A R _ _ _ _ T"
    ],
    "hashes": [
-    "665094ef562cd5bd886c2fa94adddd5558085cbf4b5f7db00d607eeb6699cc07"
+    "6097ab3e09bb883df017d340ce7194efb71241e3a4c0144d010ba3c651f759fa"
    ],
    "rewards": [
     {
-     "s": "kVZX8VnZuzZk8gFrIzNGfA==",
-     "iv": "UTclva0a5oG8r4MP",
-     "ct": "rJZXGY7K/B0Z9oLY3k7VJM+0dIAWjXFnWr1fBF3FGj20HA1jqKw4piOwJ6iXum1bQzFltz7WwHLk25slJ/44UQKoiXAdStFr4ZYdpprX57QQ5BxuHip8wbjUmQkiHtzT96AsgI7I6bQ9xYU089arneMA",
+     "s": "/yxh6N/wHekTlr6C2XFTqA==",
+     "iv": "0btAJQQB2YuHkwIq",
+     "ct": "Zv0ybFOrdMFWr5l5Oa9p7CBLoa+9ornnJTwrInNiWOQBPJ6xN6ijSspTndoQ3q79kHAgir96ZHR/o31taqjg/FdlKpWfEBPYAGd72Px8L7r2Ms8s8pi4Y8v4C6xw4tP43lzWjY37GXe29I3zeg2aPCM0",
      "it": 20000
     }
    ],
@@ -1025,45 +1025,354 @@ export const BONUS_BANK = {
     "Donjons et ..."
    ],
    "hashes": [
-    "5416dd2ab78993d0f1915871cc1c750adb273ce470651f9bc8b4f3584c838df2",
-    "714fc45a0d47203b7d72d43671ead1d085676e90b670e91841ff1d41834333f8",
-    "2efc231efff428eaf405a88374f5c35be14635140b03dbd75d7e05015e665c97",
-    "99af340b10c832a45cf053bed61152031d8884655b64e7cdf30cce66ac6bf371",
-    "35689fe2989f9ac8ad04858ea0406c2476d5b9fa2bcceb4c1590ad607fb5be1d"
+    "962867590dff83da02a632436736aa053a464a0b7a9db159b59a3b4dc88e5efb",
+    "0bf9964ff430baaaecbe30db25356f1be5fa423ded3a4785dedb32328e8a6f6c",
+    "cd37dd92e46fb2b7d9c3623fab99c3190cdd40f9aa5b84570dc656862eed20da",
+    "71fd20fa6d3d3c13be632e22f50075b67589ef1ae83f5f63b960394bbc0ca105",
+    "edd58dcb4dda28c93e93ac3120dbffe2c038699b047db2b9fe25dddc46ea589b"
    ],
    "rewards": [
     {
-     "s": "Q5RxgJKX/ZfwBwdgdVcFqQ==",
-     "iv": "GKqrZ9TvB+7is8Dn",
-     "ct": "G8hbEqgU/TphZro1XSMX65U3NO3hEJm7jb3Z+BR+XdaSx7BqsDl/gF85f0jOMrOBPnEQB8y9TSgwG1b8IuKYGc0DGRx/oG0tD7z+5H5A5ysJqdVCsaT0ghcxsOZRSt15ZguIt1BINVG6o1IcJ6KFYVwr",
+     "s": "gJ9PTpGAuNaWQzsbfw6Ccg==",
+     "iv": "GntDbrBsgIneeu3Q",
+     "ct": "SQuohcMTMiWJ7SyGtOBRAnb6yuBT1hU9aokCzOajEE8Evyn1MnPCJPBQevUHQrhXv3cILsvXhwLPQB3TXJaYYKRgRxAxRZ6IGJ9XX6AR68j0Pt19UYE1tntjwtP4tc99zkgEasFXP6nUkRIJlQIPfQsR",
      "it": 20000
     },
     {
-     "s": "vrqoBUQVqWEE6tWPG0uVGw==",
-     "iv": "qlR4cIJIpi9KIndw",
-     "ct": "Z2yPRC4evDygfJmiKvazLGlGBqTLxHYKEYjaACSE45Z5vYY6b3BxZ3Fd2w/rgXZk21eTBQHT9Btz8a7+oKgnFyjj2LXR6BcF7Fiw+ubS/JyUjs7xWM9gfZ7btREMYFIpz6mHMYp9mZu4egyQSRK58vfG",
+     "s": "sCehJJdD7u/YEUWSatg95g==",
+     "iv": "7Wab96ghin9GMunG",
+     "ct": "NLczX54k2VevwYMgrO1qkgJonqFSAx9j62V578yVsnoK46wmei5OhVabHXUjNiP+FIi938yzJdqB72MZ72+ZhF4IQI7vI21K/52thjywxwHk32q8WZzAVffVWa4ouEPr9L7qdPb6LxvuUAq1ZI6KwyFw",
      "it": 20000
     },
     {
-     "s": "SydS46dQGbJs+dxqh8ZHhw==",
-     "iv": "/wGq9AuS4bT896xs",
-     "ct": "OnapXtXcOHWrZpVpQiHG2T9zYbF4mmC69rFAlCPh/PlI1y2vuMBmIkb90qbrfEaI6abnBcd78YFqrssV/zDHxSZcppnt46vb8ORGzon3WuDuIAn9BnxAcrJiXRubbXWCD87aZXXvFyfQ3nsLWtK/mTij",
+     "s": "lAVQC2f8CEXra5tVYcRrTQ==",
+     "iv": "T1cim/MlqOXnwApr",
+     "ct": "bwgKqrqWUuZqak+ecAfV/fqyAfpleqbTzVqh8CLMqdL6l6ZaFkquK3DbzGZd33PJS/xWT6rNsJ3EipQtgspCsequbUHSPzbIPJNgbeq1moRkQrR1vGJr793NguR91Gbrpsc31Z0PnkQ4ybsoPntW/LvJ",
      "it": 20000
     },
     {
-     "s": "fbDjTrp8cfUMZywIq5vwvg==",
-     "iv": "a0z3aIC6AhN8Haqk",
-     "ct": "p2eIfGTnuBVmguFh9ntoOkh8fzlr0FPjPy8x+iR04Uj9/0kso16xshMlB3uZq781Sl58Vr/q4OMsS/7BNxUx1TusAFnxPta4R4PM1FuBuVfthFoAMw+I/YPDirB84ZjFGb7X5uB5BHvoPl+icMGbeywA",
+     "s": "YjsGdVlNRy9Rm/WT7yI9tQ==",
+     "iv": "JzQA5H0c1PB8pclN",
+     "ct": "u+ctUvt4GXK8mvqFRjQho2lunpkP8k2glkjNM8loYFpv3AdojirR32/O6k37gbU43M2ahF5ytbXs8N8+rsoHz2BHGxFFF/hegu5eqfJxSLP7LvoEQ2viX2RhC85YEu8KKt3eq3g7ApX4N1bOMbsVAZFU",
      "it": 20000
     },
     {
-     "s": "XSJPm5rBvjMEl2SXxJoHwA==",
-     "iv": "XAFH5yc8ONNyBURe",
-     "ct": "vu+pGV1g4TxpHdPYOQ3GHLSLFiQzFDeOwbGKsQCLLR8rzoDN9+8pI9840g04CFV4QRfr7XjFNUDsqyzNDSlD0BIT2nZLOZKAizvwfRzO13bo3ygJZsBx7JD6vIusd4UqwODvwuRMDVvLIwhI0OdUtFPy",
+     "s": "MuvSCs9j7VCygJUi1FGhng==",
+     "iv": "c9be6NTUsmI1O1gw",
+     "ct": "el/4UjyRvM63vqgWUfK94X2Q5hu+4tSsLKGY0C6aJiGZwFPtDFA3RTFaEae5pi4al1G6TG7yq1egi+7TNWOFjAvRFEANzSaFEbwNPVbopPt4zUhzW0CA+uh5BSPzJFSFivUtBSxSU6IG2kunl2LcNygO",
      "it": 20000
     }
    ],
    "st": true
+  },
+  {
+   "q": "Combien de pattes a une araignée ?",
+   "hints": [
+    "Plus que 6.",
+    "Deux fois 4."
+   ],
+   "hashes": [
+    "e5b0f9b4f5d7c03836b464f395b700044c29df4cc542ae548cd2fb6f11859c63",
+    "731dd651bb3c3442042f85a2732781816071f93f132e07a51d46ed26d93d7ddf"
+   ],
+   "rewards": [
+    {
+     "s": "Jt7l+1HoGlT9zfaewzN9FA==",
+     "iv": "Nhd5nT743xSxIhKe",
+     "ct": "3cKdvB+D0PcJ6hg2cHlCPQuBUbJMIsOCtUPQpm3cqXz3/NqQUfwDRpKDqTfCRy71LWtYS42mdruz6Gw3inAjd0xR2/9ZJBcErygmRm0TWqgxWRrh1arxz5KIMSTtFhsQ2qTs7VphnU9ts5Zck9AXgscX",
+     "it": 20000
+    },
+    {
+     "s": "4Irt/+P/3z08wkdy9W3Uvw==",
+     "iv": "sVPd9sFr9MUv44RK",
+     "ct": "mU33gtFO39RbGpJVEnOZQU534Ck0dYjMvQuB1+rt2rYykdU3/0BctaTw2xvVrdtD31x2r/InSv0bXe3j3G9ClDuz9rpip/OXlHSaG+QPG+ztKykHoDt5PW7hyb59hnOdUSDJzFUZ/l4V4OsUypNLlxBK",
+     "it": 20000
+    }
+   ],
+   "kid": true
+  },
+  {
+   "q": "Je suis plein de trous mais je garde l’eau. Qui suis-je ?",
+   "hints": [
+    "On me trouve dans la cuisine ou la salle de bain.",
+    "É _ _ _ _ E"
+   ],
+   "hashes": [
+    "42ea25bc24892b16b5fc54bf80eb07f6cb42ac5c849f92cd32ed42e6d8c05837",
+    "938feb67da86fb9a364a0ed13e303395880c1cc5e4f5f3d0fea1b51c2da760e4",
+    "c8bd6ba29f8461a7ffe56b9460319eee4f0f5dba4eb3c3373ee2ef36b582252b"
+   ],
+   "rewards": [
+    {
+     "s": "yekkQVcEkedp9KsV+w1U+A==",
+     "iv": "TiojtbQfVq7k5yuF",
+     "ct": "Pu7iwDLTfhdig67hVqABsZndIrVxezdobXutf2B6u4L496GctUC0J0osPOJLonK8UypV8cIlKBdiVjKYKHOCNCZgnLf711D7TTi4cbsg3w5FEvc0XzPEf/nS54dD2Tl2+76Kqof5e5Z/a0nOz9tVFSKY",
+     "it": 20000
+    },
+    {
+     "s": "CZY4of+LSrZAhZ13k3z4DQ==",
+     "iv": "1twY3fjHFsH/dudg",
+     "ct": "OwFy0fy+LnlJy9wvPMRQchiCoOL8td8Ai/XADu3L3kvhOJRl3Wc/czpEE0biVfQMwPR4Bomz+GlJUVexRkKEErOF87Lc1kQf1fXUDCYBvLyFRegdrEAiHCdVHqoZvw3IzUMQHc8pUCv3JYY2nFcUghBH",
+     "it": 20000
+    },
+    {
+     "s": "fKUqkzOTnfbnPx+jnwUcAw==",
+     "iv": "LyzhnO02Os8KLb7e",
+     "ct": "y/C/s2BnUsa1xgDoc2FIGSR+81hYut3k3fPKMcRyZMLlHKROzBg/3VDhppSjnkk6Mw/XXBjqeRpWPlOPSvV7sIThkdDwZXqrT6zWXm4Bs6+0yb5k58h9mIWQm18q8MwclaZxTAu0KvwEiZzLwqrq4N9F",
+     "it": 20000
+    }
+   ],
+   "kid": true
+  },
+  {
+   "q": "Quel animal du Père Noël a le nez rouge ?",
+   "hints": [
+    "C’est un renne.",
+    "R _ _ _ L P H"
+   ],
+   "hashes": [
+    "938b9fab4a6abc47876b087f623f3d40c576e9a627ea476d4cb9dcc722155319",
+    "34bc1c957b54e47e2f4fba4c1513df62ee3da81167513a8f7bae447ed7cfaecd",
+    "7b368ad657f6c31914c172520b76550ee55d18911a9a1e9bca2fe216cabdc3cc"
+   ],
+   "rewards": [
+    {
+     "s": "uvpzOEcyKqN9CzCh6XhdEw==",
+     "iv": "1bGWeeRCUyE4t84w",
+     "ct": "mKJgtcI+1yaz/gwifhbv6x+S7i6v7nVrKK4M1882NKBJSVUAqpei+MLJNgzepvIGpOllwNWlpnZb5B7vJR2QojmvK/d2oQoldHPT0h3KUiAe0tW6MImJUlaJCD4cDX4tdGnreJ2DrP7WXapdk6N73MvF",
+     "it": 20000
+    },
+    {
+     "s": "iRVB96LcohCosOVni+NiJQ==",
+     "iv": "8vZ2O0FtW3uGhnjf",
+     "ct": "tSGn6TH4aKevQINQ4+Y61tBy9UuDEMJJrz3bHCTj2B453hHrl/w1MX2imLvJ0zrkCJiXHugU5+OLLljP9o81AreRl68OdHeDhtxaoyYSabtEPjorz0j6dtQSacgqXPEr956EBt5bMGWD00MWeA+0/36V",
+     "it": 20000
+    },
+    {
+     "s": "W3XqN7fDAlr8qKu8Bn7VuQ==",
+     "iv": "uy5a3Aj9GeIODTnr",
+     "ct": "bUw1wq7KLjQQFW8heumFsFPQm52tamoKy6lh8qh5wC0BUfYXjsR7TbeJ6AzdFgaHDblA6vLGSJmHN4n1OJK8CbxLAE8r/ghCiZVcW6BJWqjzMazdyBL6OIuBG5LYbH/dRZe2W6uKnUlhpzEiGD5VrbHR",
+     "it": 20000
+    }
+   ],
+   "kid": true
+  },
+  {
+   "q": "Plus il fait chaud, plus je fonds. J’ai une carotte pour nez. Qui suis-je ?",
+   "hints": [
+    "On me fabrique dans le jardin en hiver.",
+    "B _ _ _ _ _ E  D E  N E I G E"
+   ],
+   "hashes": [
+    "b8ba8d25857ff1799649f2464fa607d4b59d09f0d4a62514b0fc4c2ab4e2ab97",
+    "37cfc97b88861440e38ac7407d7eb5b338dfd5262a26d1af21b4e542a3287d86",
+    "cc6255f9bd0723fc810ae4396576ee40ca750975d528d3cdf93214c6be48b7a9"
+   ],
+   "rewards": [
+    {
+     "s": "S8P6NHyKlCD3Br23YNWo7g==",
+     "iv": "Qp7a7FDbBI5zECWf",
+     "ct": "Y8rqvIh/wsjT8dgSjQ0MOQbfxe9QLPj7MtRwwed3afAwNOfxHGEer7PHO6qnyIDbduThy3KT/7lbvnN18dRzkPgbFWp39RIn0BT6zaGjXgDuJCvbhRW4xujOAcp6E06whn6wzkcMphGPIhqNda0aD/0+",
+     "it": 20000
+    },
+    {
+     "s": "R5B7MJUpZXRo6wvAYWXShg==",
+     "iv": "EqDoGxiZpiaCtU8x",
+     "ct": "vyiAw369AjdvHoNKgSAHgQDsmTuidwyx2l+RbUKHXApprHzZORl4341Fj66qcHBDhDku/VdGVdodLqHAFPRlynSxZoiUkRsbjHGxCPPNI1k2pSpzkbyyogWnYktZTvdieEGEvPef9OePz2K/OLpNGR3J",
+     "it": 20000
+    },
+    {
+     "s": "ji95AzMasvfSPn6mTArQlw==",
+     "iv": "t9KXL1VMRcCFujsm",
+     "ct": "zf1GXvhUWwL1oQPEIGJoHEKwHZwFqmDFuSZftgrne5baZRVHvpZsFBy79bxDYaATHq+a7j2aIcqh3RODOA7IUDkUHvvlVvVdGbKEX7PD1WyGth+7OKVIxbYG5kp0Nd990SsZY2M1sQn6wyQBPuIFiRPb",
+     "it": 20000
+    }
+   ],
+   "kid": true
+  },
+  {
+   "q": "Combien font 7 × 8 ?",
+   "hints": [
+    "C’est plus que 50.",
+    "5... 6... 7... 8 : 56 = 7 × 8 !"
+   ],
+   "hashes": [
+    "a8e80386fe7d89f5980880dd3edd51ce586b0fda6fcd91da3d0e5495a93df86c",
+    "456e0481c3684027edc443877d4f59ab604a3276140dcb9a36e25b1df4a37712"
+   ],
+   "rewards": [
+    {
+     "s": "xz7ORzYjJ2boPtwlfxm0sA==",
+     "iv": "vfAf2VUHBEjd40Cx",
+     "ct": "C9YXbp5EvPA3tVy8jPboMtmneYoDs6KtnPps0Hwk13Je9gj7/yVfSt7URyr5gZIHVEW72aayIjU+jlpot8Z3g6igyd5bRI4ojMTEf1PReiUIuusuqAli9OfGYxdjNqZ55nd495Lf7/vY+TzndtZn/RQu",
+     "it": 20000
+    },
+    {
+     "s": "AghVvvsMbHuuayyF6nJqlQ==",
+     "iv": "qBeEIiT8fiz3AP2T",
+     "ct": "qgjoT2olCIsSRrrMIoQApugX1QQ20gnUS4wv5DpSO3rolr1gUwT8h/I3uSyzEM8Hc/lg1gjRKHTqy6hDfhKCOw3AGwyTEKWrMXU9e/StfvToSr+PQ4MrKeYXzJg769Lm7NlwusQR/9KIG/QjK/++Pbq7",
+     "it": 20000
+    }
+   ],
+   "kid": true
+  },
+  {
+   "q": "Quelle est la planète la plus proche du Soleil ?",
+   "hints": [
+    "Elle porte le nom d’un dieu messager romain.",
+    "M _ _ _ _ _ E"
+   ],
+   "hashes": [
+    "00ffabf0a47b8c6a4d5c1b8c58c430f75ba29ffae947ed12888e1242ce0efb1e"
+   ],
+   "rewards": [
+    {
+     "s": "vy86RUMsD6EFiEQrTJPbZQ==",
+     "iv": "CyRLyfILANxA1H7d",
+     "ct": "8tjGqG16wvPM0CQkRQLMngItXWs0ZJ/24zcHFOkiYQcmesoECHddO8rNkAnwlkclwxAdQMbr0hl1TXIPXGqFvZ4VVAa5tbm+mrClrLQ+qRpN0odfRL8BmQObkQ0df7jNCnhBbyzjjoY9wqSvTzEbqOtf",
+     "it": 20000
+    }
+   ],
+   "kid": true
+  },
+  {
+   "q": "Qu’est-ce qui a des aiguilles mais ne pique jamais ?",
+   "hints": [
+    "On la regarde pour savoir l’heure.",
+    "Une h _ _ _ _ _ E (ou une montre)."
+   ],
+   "hashes": [
+    "6ec24aa03ddba52187ab78af3475b01639519701b4478703842ade1f126b8486",
+    "a6340f48a6b27c5e146fd3ccd4437c85047bfebe5aee78ea92f665e75443b562",
+    "259b6a3540df69854ec13d6c76b6d949170a08493a5eccb5cf3951c292dd13ea",
+    "51eac7da620c23cfd39f551a8062fcf8dc6767e57375d1a863fc77eb0872ac3f",
+    "6cdb2f223b07e240da58908ba541fe0341bc07f2bbafa12ac9d0b167a243e50d"
+   ],
+   "rewards": [
+    {
+     "s": "x4KR/fyL0w0tAagp7hufKw==",
+     "iv": "wgA+jMNvIn9Bn1la",
+     "ct": "EgkIVYNkQ3mv9wBKfGJagulHFlI0wPm4pJZ6GHnBhfeGr/VpWH62RZtpFxWxgAz2qXGLRQyf/gyqJMnYztRnlkiEiV2wjgBv+y2+YJ8VSePpQ551I4bx/TGziziFmr0+Ax15NGHJ5RkJVMgllY7Hkdmh",
+     "it": 20000
+    },
+    {
+     "s": "VBstsQmqBeEe38RW1cgTnQ==",
+     "iv": "WewJDee7ybu9X+l8",
+     "ct": "ycSp0mJil2iGHAzPaM+PHU32Mj5wTzQOzLgY9EcH6M45nd6KMsm0l5AfYBnWXAHq555BjKQfDuib+a2NradCDZjM9Vo5SoOOcyB6P7rWrQJl1aB11h7E3BCHfCNhy3axauQLTyn3hb4+h3FNYk8GzNn/",
+     "it": 20000
+    },
+    {
+     "s": "y2mtzdJ/UFjm989M6+VHjQ==",
+     "iv": "aXOk3gQdTi35H9Ld",
+     "ct": "jO2meI8A/PbxggYP7MO1pqfCK75kv+4rMyAfVDYIm0pC8TVw8lsEKCrI2VERrV63+ax/2H64FREYc7hEQ1QUrDz3YfwDiyqvIKI+N4yr+ookcrA9ZloQWL7TuXJ9c+4LhtQcxnBTEr+WaPd3/el5oSkQ",
+     "it": 20000
+    },
+    {
+     "s": "dfkddfRu1Ezps06D0X2GoQ==",
+     "iv": "Awk2gTalh/asLPi4",
+     "ct": "xdZji45+TyTTFk2ke6o0UY81PsZSD7JvyxEmJnLgR7WGQJk37ASA6NY97fgH3LN6GNAH1zmDomkawvDqWxvV/AToLsRdKIV03BZUS7VSf9anJQYjAHvhfp1v8sflsnTo3JpSYrEfaj46SVxvY4gY0vEY",
+     "it": 20000
+    },
+    {
+     "s": "TQN6koRxzbQY1xKyUMcOfw==",
+     "iv": "io+p2VsOWEAk0Q/R",
+     "ct": "824Lo8XQlC2eAhFMWewh64dtn9g+ouWxdZkcxs1Vqk2BfLzZcAkzU8xhMx0agQDD5uwHT+V1mUPMURk5HxMG9euXHUVse3Fqg6BZ+h9Ux2NfzzZIa8nb0a909dqxp1nTXtJvf3iS7RHAR+wqYh9acZpJ",
+     "it": 20000
+    }
+   ],
+   "kid": true
+  },
+  {
+   "q": "Dans quel pays vit le Père Noël (selon la légende finlandaise) ?",
+   "hints": [
+    "Il fait très froid, au nord de l’Europe.",
+    "Sa ville : Rovaniemi, en Laponie... dans quel pays ?"
+   ],
+   "hashes": [
+    "ed1bf5ee996a302e51a87c6e1c5f1fe4c9dc88da1f82f95886790cd404355685",
+    "41c3fd6460cd0a202dfd94c18a3b465eec084001097913c8b320a04a3a2e6cd1",
+    "a499b6c2d416f952fb8cac153909765a1e8f0ac310a8ee862ac123245a7c0c93"
+   ],
+   "rewards": [
+    {
+     "s": "VbjeU7mBuaLi1X283TPs9Q==",
+     "iv": "0OYXyzn9Ms1ssHOs",
+     "ct": "n0xiXIpAOrszvqx6CmyS4axtisCQTt1Izhq+OVEL66y6lfOwg0WeCEbio26hNhz1ZfLyraCJc/6XMYHFeJH8+TIlLbbdn+EChIpuj8rECL3WeMwgsisss5if//0MdntQtYt6guUaO+hSjdgwo7NZhfWe",
+     "it": 20000
+    },
+    {
+     "s": "im6WEVw3D/g6Uqcg7Q1t2g==",
+     "iv": "2BBcMYbs0EKpSmcw",
+     "ct": "C/tswLdsCZlRHX+QzVCB/mydOyXplLPNf23j2wWQOlCUhTpIH9z06H3BUuODI7Vh5qNaYD55arggWaEIwoj25qEGRO3zpHUJ4Io+4hxhCvSmcSoAk7o8SSwK5M5eR6oSDzn50e7uF2rJrG3D3ptc6h9P",
+     "it": 20000
+    },
+    {
+     "s": "lGODKxxe+y7ENQkhl2rIqw==",
+     "iv": "Vrl5blhcdnnchiFN",
+     "ct": "EazGx8EYFmqh2dqXiyVWDrxm8bvVgjuQhAdGe7C/n4AJ5SXX25OAWYdHfVWb8jzLH+37vpouY0vD19NdTPdEChn793VwVvkmM8CjpT402F6trEozEIJ97dTdbtPh0lEaKh4qdkTRkRjsO0eZlXFhdtls",
+     "it": 20000
+    }
+   ],
+   "kid": true
+  },
+  {
+   "q": "Je commence la nuit et je finis le matin. Qui suis-je ?",
+   "hints": [
+    "Regarde les lettres, pas l’heure !",
+    "C’est une lettre de l’alphabet."
+   ],
+   "hashes": [
+    "653003f25148909470013c5a37d994365a325541be38f64c93c63197f68e7f78",
+    "36e1f0a2a4a547b7bbf9f7bb88484b5c942c76a7b0d08bf502ccb42a4b9fa55f",
+    "c11c2db03f20f567dc6d43185c888aaf882128d54e4e02b4afabfe5b9e9ea85b"
+   ],
+   "rewards": [
+    {
+     "s": "IyIT3tASNo+4oCOZy4ZXvg==",
+     "iv": "JWCgBoF+kpFAKWFE",
+     "ct": "Y83XptZP2sAPNwcn/VKBXwIigSujgsNUCeIRqiZpx4oH1uoyxgKPwyJFY9EafN/RBwV36sSshl5G/LBLjZgGSBjSzxh+hKxPziLk8tv+E8KhrbEVNnxcMKQznv0N3Kw6bO3tn+mo78PDM4iJNSCFAja5",
+     "it": 20000
+    },
+    {
+     "s": "zeWPBSJnXhApAwqbVZwvTw==",
+     "iv": "HeE9DuazvWD5wP4S",
+     "ct": "LHgZ6/K93DXdHO4tW6r4EiqJ8FY/3t+ZSg/Udruy/h0uqQLRYiqOuxBWLemytAQETk0WW2SDGVjMPxVQbndJYfR8tdQD59Tt3KGyPajRzAqGwZO2aHMHdqpxTvJL2+Fv/3XroeU4xRQSC+AX1ggg5Qg8",
+     "it": 20000
+    },
+    {
+     "s": "dVB0x++tyTQz9ft9cfQcig==",
+     "iv": "wU0BWtYU3XRgkmog",
+     "ct": "JVVDZ2VM4FcnXa0dX0Ji3C2Ao8/X0PsIWIzAxF+EjJMRerjozcE1+I/P9gHsXCGo23qa25GNuTKUlENkxffD2kt4dw7JwHdOoy8lSD/oB51BPJCcs3Wr4YzszXAGMSVAdjevP8zEZm4WDGupOdDlNSYE",
+     "it": 20000
+    }
+   ],
+   "kid": true
+  },
+  {
+   "q": "Combien y a-t-il de jours dans le mois de décembre ?",
+   "hints": [
+    "Compte sur tes poings : décembre est sur une bosse.",
+    "Plus que 30."
+   ],
+   "hashes": [
+    "f0d72c3c73246568282d7cd5675635ee0f3e7b0a746eae634826ec999b494fb0",
+    "d5eea8f795c8d4d979728d775d71d0e79ac79d88c7333f66919041ae1e0ce9d9"
+   ],
+   "rewards": [
+    {
+     "s": "YbjJUGo2BZoEp3bh/Uvxhg==",
+     "iv": "jLAY38bIIXxwKqsm",
+     "ct": "JZ5MqC7fSzfbKH3TN9riELBNJMcA6fSROHyudKQf3MdCIyBGLiV8NiMZEkieOAqReSDAyOEX+jjm7aFHuP9iQ8KrRQfoO3z1nKkpPN4tZkZE+60l8iycHRFx/lHShtwEdZ9geiI18Or68mDVnL36jLJn",
+     "it": 20000
+    },
+    {
+     "s": "cO/NK3X2X71x+MRaEv/ayQ==",
+     "iv": "p4eKvVrFtvH3EMtR",
+     "ct": "d5z1+yHSxYYpHe37Mdg5an3VSifYxIQAe3q1LQr3e9ApIxs7t8iFyh4//D/d/oQNOLBMTzVSDqx4MDyQkSwHHG1UBh7HMYZQVvUp7ienA1MZMjwNc+hP+ntZUZ8qDW8gCdYeEbnOADJF3zm3FRzQojPQ",
+     "it": 20000
+    }
+   ],
+   "kid": true
   }
  ]
 };

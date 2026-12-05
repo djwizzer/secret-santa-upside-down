@@ -39,7 +39,7 @@ for (const s of STORY_SOURCE.steps) {
       rewards.push(await encryptWithSecret(`${salt}:${a}`, JSON.stringify(s.reward), 60000));
     }
     const cfg = gameCfg(v.game);
-    variants.push({ ...(v.st ? { st: true } : {}), question: v.question, hints: v.hints || [v.hint].filter(Boolean), hashes, rewards, j: hide(answers[0]), ...(cfg ? { game: hide(JSON.stringify(cfg)) } : {}) });
+    variants.push({ ...(v.st ? { st: true } : {}), ...(v.kid ? { kid: true } : {}), question: v.question, hints: v.hints || [v.hint].filter(Boolean), hashes, rewards, j: hide(answers[0]), ...(cfg ? { game: hide(JSON.stringify(cfg)) } : {}) });
   }
   const { reward: _r, variants: _v, ...pub } = s;
   steps.push({ ...pub, variants });

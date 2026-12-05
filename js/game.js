@@ -55,6 +55,9 @@ const fnv = (str) => { let h = 2166136261; for (const c of str) { h ^= c.charCod
 // noST = joueur « pas fan de Stranger Things » : on écarte les variantes qui demandent de connaître la série.
 // Joueur enfant (kid) : il reçoit ses propres variantes, plus simples, si l'étape en a.
 export const isKid = (p) => !!p?.kid;
+// Invité : un adulte qui joue aux énigmes et a sa liste, mais hors tirage du Secret Santa.
+export const isGuest = (p) => !!p?.guest && !p?.kid;
+export const outOfDraw = (p) => isKid(p) || isGuest(p);
 export function pickVariant(step, pid, noST = false, kid = false) {
   if (!step.variants?.length) return {};
   const kids = step.variants.filter((v) => v.kid);
@@ -185,7 +188,7 @@ export async function drawStatus() {
 export async function runDraw() {
   const { event } = await loadConfig();
   // Les enfants jouent aux énigmes mais ne participent pas au tirage des cadeaux.
-  const people = (await backend.list('participants')).filter((p) => p.firstName && !isKid(p));
+  const people = (await backend.list('participants')).filter((p) => p.firstName && !outOfDraw(p));
   if (people.length < 3) throw new Error('Il faut au moins 3 participants.');
   const missing = people.filter((p) => !p.publicKey);
   const invites = Object.fromEntries((await backend.list('invites')).map((i) => [i.id, i]));
@@ -271,7 +274,7 @@ function phaseState({ event, game }, people, pid, phase) {
   const atStr = phase === 'draw' ? event.revealAt : event.nameRevealAt;
   const forced = phase === 'draw' ? !!game.act2 : !!game.names;
   const forcedAt = phase === 'draw' ? game.act2At : game.namesAt;
-  const players = people.filter((p) => p.uid && !isKid(p)); // un enfant ne bloque jamais les révélations
+  const players = people.filter((p) => p.uid && !outOfDraw(p)); // enfants et invités ne bloquent jamais les révélations
   const finished = players.filter((p) => list.every((c) => (p.progress || {})[c]));
   const at = atStr ? new Date(atStr) : null;
   const dateOk = !at || Date.now() >= at.getTime();
@@ -293,7 +296,7 @@ export function nameState(cfg, people, pid) { return phaseState(cfg, people, pid
 
 // Calcule les points de tous les joueurs. Renvoie Map(pid -> { pts, lines[] }).
 export function scoreBoard(people, cfg) {
-  const players = people.filter((p) => p.uid);
+  const players = people.filter((p) => p.uid || (isKid(p) && p.parent)); // un enfant géré par son parent n'a pas forcément de compte
   const deadline = {};
   const d1 = revealState(cfg, people, '').openedAt;
   const d2 = nameState(cfg, people, '').openedAt;
@@ -307,7 +310,7 @@ export function scoreBoard(people, cfg) {
   for (const k of keys) {
     if (!(CHAPTERS.includes(k) || k.startsWith('b_'))) continue;
     const order = players
-      .filter((p) => !isKid(p) && (p.progress || {})[k] && !(p.jokers || []).includes(k) && !(deadline[k] && p.progress[k] > deadline[k]))
+      .filter((p) => !isKid(p) && (p.progress || {})[k] && !(p.jokers || []).includes(k) && !(deadline[k] && !outOfDraw(p) && p.progress[k] > deadline[k]))
       .sort((a, b) => String(a.progress[k]).localeCompare(String(b.progress[k])));
     rankOf[k] = Object.fromEntries(order.map((p, i) => [p.id, i]));
   }
@@ -319,15 +322,16 @@ export function scoreBoard(people, cfg) {
     const lines = [];
     const add = (n, label, key = '') => { pts += n; lines.push([label, n, key]); };
     const kid = isKid(p);
+    const solo = outOfDraw(p); // pas de retard ni de malus : les révélations ne le concernent pas
     for (const k of ['act1', 'act2']) if (prog[k]) add(POINTS.act, k === 'act1' ? 'Portail' : 'Les lumières', k);
     CHAPTERS.forEach((c, i) => {
       const label = `Chapitre ${i + 1}`;
       if (prog[c]) {
         if (kid) add(jokers.has(c) ? POINTS.joker : POINTS.step, label + (jokers.has(c) ? ' (joker)' : ''), c);
         else if (jokers.has(c)) add(POINTS.joker, `${label} (joker)`, c);
-        else if (deadline[c] && prog[c] > deadline[c]) add(POINTS.late, `${label} (en retard)`, c);
+        else if (deadline[c] && !solo && prog[c] > deadline[c]) add(POINTS.late, `${label} (en retard)`, c);
         else { const r = rankOf[c]?.[p.id] ?? 99; add(POINTS.rank[r] ?? POINTS.step, `${label} (${r + 1}${r ? 'e' : 'er'})`, c); }
-      } else if (deadline[c] && !kid) add(POINTS.missed, `${label} (pas fini à temps)`, c);
+      } else if (deadline[c] && !solo) add(POINTS.missed, `${label} (pas fini à temps)`, c);
     });
     for (const k of Object.keys(prog).filter((x) => x.startsWith('b_'))) {
       if (kid) { add(POINTS.bonus, 'Énigme bonus', k); continue; }

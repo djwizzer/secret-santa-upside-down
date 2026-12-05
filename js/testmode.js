@@ -46,14 +46,16 @@ async function generate(n, { draw, openAll, progress }) {
   const people = [];
   const gifts = shuffle(GIFTS);
   // + une joueuse enfant (hors tirage) pour tester le mode junior
-  for (let i = 0; i <= n; i++) {
+  // + un invité (hors tirage, joue quand même)
+  for (let i = 0; i <= n + 1; i++) {
     const kid = i === n;
-    const [firstName, lastName] = kid ? ['Holly', 'Wheeler'] : NAMES[i % NAMES.length];
+    const guest = i === n + 1;
+    const [firstName, lastName] = kid ? ['Holly', 'Wheeler'] : guest ? ['Eddie', 'Munson'] : NAMES[i % NAMES.length];
     const pid = newId(); const key = randomId(24); const listId = randomId(24);
     await backend.batch([
       { type: 'set', path: `invites/${pid}`, data: { key, listId } },
       { type: 'set', path: `wishlists/${listId}`, data: { pid } },
-      { type: 'set', path: `participants/${pid}`, data: { firstName, lastName, uid: null, publicKey: null, encPrivKey: null, joinedAt: null, noST: i === 1, ...(kid ? { kid: true } : {}), progress: {}, createdAt: new Date(Date.now() + i).toISOString() } },
+      { type: 'set', path: `participants/${pid}`, data: { firstName, lastName, uid: null, publicKey: null, encPrivKey: null, joinedAt: null, noST: i === 1, ...(kid ? { kid: true } : {}), ...(guest ? { guest: true } : {}), progress: {}, createdAt: new Date(Date.now() + i).toISOString() } },
     ]);
     people.push({ pid, key, listId, firstName });
   }
@@ -109,7 +111,7 @@ export async function pageTest() {
     </div>
     <form id="gen" class="card stack">
       <h3>Générer une partie</h3>
-      <label class="field"><span>Nombre de faux joueurs</span><input type="number" name="n" min="3" max="12" value="${people.filter((p) => !p.kid).length || 9}"></label>
+      <label class="field"><span>Nombre de faux joueurs</span><input type="number" name="n" min="3" max="12" value="${people.filter((p) => !p.kid && !p.guest).length || 9}"></label>
       <label class="toggle"><span><b>Faire le tirage</b><small>et ouvrir l’Acte II et la Soirée</small></span><input type="checkbox" name="draw" checked><i></i></label>
       <label class="toggle"><span><b>Ouvrir tous les chapitres</b></span><input type="checkbox" name="open" checked><i></i></label>
       <label class="toggle"><span><b>Simuler de la progression</b><small>certains joueurs ont déjà résolu des chapitres</small></span><input type="checkbox" name="progress" checked><i></i></label>
@@ -119,7 +121,7 @@ export async function pageTest() {
     <h3 class="section">Incarner quelqu’un</h3>
     <div class="card stack">
       <button class="btn" id="as-admin">⚙️ Tableau de bord admin</button>
-      ${people.map((p) => `<button class="btn ghost as-player" data-pid="${esc(p.id)}">${p.kid ? "🧒" : "🎮"} ${esc(fullName(p))}${p.kid ? " (enfant)" : ""}${p.uid ? '' : ' (pas inscrit)'}</button>`).join('')}
+      ${people.map((p) => `<button class="btn ghost as-player" data-pid="${esc(p.id)}">${p.kid ? "🧒" : p.guest ? "🎟️" : "🎮"} ${esc(fullName(p))}${p.kid ? " (enfant)" : p.guest ? " (invité)" : ""}${p.uid ? '' : ' (pas inscrit)'}</button>`).join('')}
     </div>` : ''}
     ${word ? `
     <h3 class="section">Antisèche de la soirée</h3>

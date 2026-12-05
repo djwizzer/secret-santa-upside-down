@@ -9,7 +9,7 @@ import {
   loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
   drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
   scoreBoard, stepGain, surpriseFor, nameState, NAME_CHAPTERS, chaptersSolved, recordGuess, checkGuess, POINTS,
-  CLUE_CHAPTERS, CLUES_PER_CHAPTER, clueChaptersSolved, revealState, cachedClues, revealClues, isKid,
+  CLUE_CHAPTERS, CLUES_PER_CHAPTER, clueChaptersSolved, revealState, cachedClues, revealClues, isKid, isGuest, outOfDraw,
 } from './game.js';
 import { unhide, normalize } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
@@ -71,13 +71,14 @@ export function fullName(p) { return `${p.firstName || ''} ${p.lastName || ''}`.
 // ---------- Mise en page ----------
 function shell(content, { nav = true, title = '' } = {}) {
   const mini = state.config?.event.miniEnabled;
-  const kidTabs = isKid(state.me?.participant);
+  const kidTabs = outOfDraw(state.me?.participant);
   const tabs = kidTabs ? [
     ['#/', '🏠', 'QG', ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage']], ['#/mini', '🎁', 'Ma liste', ['#/liste', '#/mini']],
+    ...(isGuest(state.me?.participant) && mini ? [['#/minis', '🍬', 'Minis', ['#/minis']]] : []),
     ['#/enigmes', '🔦', 'Énigmes', ['#/enigmes', '#/enigme/']], ['#/tchat', '📻', 'Talkie', ['#/tchat']],
   ] : [
     ['#/', '🏠', 'QG', ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage']], ['#/liste', '🎁', 'Mes listes', ['#/liste', '#/mini']], ['#/sa-liste', '🎯', 'Sa liste', ['#/sa-liste']],
-    ...(mini || (state.people || []).some(isKid) ? [['#/minis', '🍬', 'Minis', ['#/minis']]] : []),
+    ...(mini || (state.people || []).some(outOfDraw) ? [['#/minis', '🍬', 'Minis', ['#/minis']]] : []),
     ['#/enigmes', '🔦', 'Énigmes', ['#/enigmes', '#/enigme/']],
     ['#/tchat', '📻', 'Talkie', ['#/tchat']],
   ];
@@ -171,7 +172,7 @@ async function pageHome() {
   state.people = people;
   const openBonus = (await backend.list('bonus').catch(() => [])).filter((b) => b.open && !progress[b.id]);
   const myWishes = state.me.listId ? await backend.list(`wishlists/${state.me.listId}/wishes`) : [];
-  const myMinis = event.miniEnabled || isKid(p) ? await backend.list(`minilists/${state.me.pid}/items`).catch(() => []) : [];
+  const myMinis = event.miniEnabled || outOfDraw(p) ? await backend.list(`minilists/${state.me.pid}/items`).catch(() => []) : [];
   let miniDone = 0;
   try { miniDone = JSON.parse(localStorage.getItem(boughtKey()) || '[]').length; } catch { /* rien */ }
   const cd = countdown(event.date);
@@ -180,14 +181,16 @@ async function pageHome() {
   const rv = revealState(state.config, people, state.me.pid);
   const nv = nameState(state.config, people, state.me.pid);
   const kid = isKid(p);
+  const solo = outOfDraw(p); // enfant ou invité : hors tirage
   const kidActs = [
     { n: 'I', t: step('act1').title, href: '#/portail', open: game.act1, done: !!progress.act1, sub: progress.act1 ? 'Portail franchi' : 'Une énigme pour entrer' },
     { n: '🎁', t: 'Ta liste de cadeaux', href: '#/mini', open: true, done: myMinis.length > 0, sub: `${myMinis.length} idée${myMinis.length > 1 ? 's' : ''} · tout le monde la voit` },
     { n: 'II', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
     { n: 'III', t: step('act2').title, href: '#/enigme/act2', open: rv.open || !!game.act2, done: !!progress.act2, sub: rv.open || game.act2 ? 'Un message dans les lumières' : 'S’ouvre quand le groupe a fini les 3 premiers chapitres' },
+    ...(isGuest(p) && event.miniEnabled ? [{ n: '🍬', t: 'Les mini-listes', href: '#/minis', open: true, done: false, sub: rv.open && draw ? 'Les mini-listes de tout le monde sont visibles' : 'Elles se dévoilent avec le tirage' }] : []),
     { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
   ];
-  const acts = kid ? kidActs : [
+  const acts = solo ? kidActs : [
     { n: 'I', t: step('act1').title, href: '#/portail', open: game.act1, done: !!progress.act1, sub: progress.act1 ? 'Portail franchi' : 'Une énigme pour entrer' },
     { n: '🎁', t: 'Ta liste d’envies', href: '#/liste', open: true, done: myWishes.length > 0, sub: `${myWishes.length} idée${myWishes.length > 1 ? 's' : ''} de cadeau` },
     { n: 'II', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
@@ -198,7 +201,7 @@ async function pageHome() {
   ];
   const sb = scoreBoard(people, state.config);
   const myLines = sb.get(state.me.pid)?.lines || [];
-  const board = people.filter((x) => x.uid).map((x) => ({ name: x.firstName, pts: sb.get(x.id)?.pts || 0, me: x.id === state.me.pid, kid: isKid(x) }))
+  const board = people.filter((x) => x.uid || (isKid(x) && x.parent)).map((x) => ({ name: x.firstName, pts: sb.get(x.id)?.pts || 0, me: x.id === state.me.pid, kid: isKid(x), guest: isGuest(x) }))
     .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
   // Les enfants ont leur propre ligne (🧒) : ils ne prennent pas de place sur le podium des adultes.
   let rank = 0;
@@ -211,7 +214,7 @@ async function pageHome() {
       <div class="facts">
         ${event.date ? `<div><b>📅</b> ${esc(formatDate(event.date))}</div>` : '<div><b>📅</b> Date à venir</div>'}
         ${event.place ? `<div><b>📍</b> ${esc(event.place)}</div>` : ''}
-        ${kid ? '<div><b>🧒</b> Agent junior du Club</div>' : `<div><b>💶</b> Budget : ${esc(event.budget)} €</div>`}
+        ${kid ? '<div><b>🧒</b> Agent junior du Club</div>' : solo ? '<div><b>🎟️</b> Invité du Club (hors tirage)</div>' : `<div><b>💶</b> Budget : ${esc(event.budget)} €</div>`}
         <div><b>🃏</b> ${jokersRemaining(p, game)} joker${jokersRemaining(p, game) > 1 ? 's' : ''}</div>
         ${myLogin() ? `<div><b>🔑</b> Identifiant : ${esc(myLogin())}</div>` : ''}
       </div>
@@ -220,7 +223,7 @@ async function pageHome() {
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Le Dossier Hawkins</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document(s) déclassifié(s)</small></span><span>›</span></a>
     ${openBonus.length ? `<a class="card dossier-link surprise-link" href="#/enigme/${esc(openBonus[0].id)}"><span class="glyph">🎲</span><span><b>${openBonus.length > 1 ? `${openBonus.length} énigmes bonus t’attendent !` : esc(openBonus[0].title)}</b><small>Fonce : les 3 premiers gagnent le plus de points</small></span><span>›</span></a>` : ''}
-    <a class="card dossier-link" href="#/tchat"><span class="glyph">📻</span><span><b>Le talkie-walkie</b><small>${kid ? 'Le tchat de tout le groupe' : 'Tchat de groupe + messages anonymes avec ton Secret Santa'}</small></span><span>›</span></a>
+    <a class="card dossier-link" href="#/tchat"><span class="glyph">📻</span><span><b>Le talkie-walkie</b><small>${solo ? 'Le tchat de tout le groupe' : 'Tchat de groupe + messages anonymes avec ton Secret Santa'}</small></span><span>›</span></a>
     <h3 class="section">Ton aventure</h3>
     <div class="acts">
       ${acts.map((a) => `
@@ -230,13 +233,13 @@ async function pageHome() {
           <span class="act-state">${a.done ? '✓' : a.open ? '›' : '🔒'}</span>
         </a>`).join('')}
     </div>
-    ${kid ? '' : revealCard(rv, draw)}
-    ${kid ? '' : santaCard(p, draw, nv)}
+    ${solo ? '' : revealCard(rv, draw)}
+    ${solo ? '' : santaCard(p, draw, nv)}
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}
       ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner (top 3) :</b> ${esc(event.boardPrize)}</p>` : ''}
-      ${board.length ? board.map((b) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(b)} ${esc(b.name)}${b.kid ? ' <small class="muted">(junior)</small>' : ''}</span><span class="pts">${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
+      ${board.length ? board.map((b) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(b)} ${esc(b.name)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
       ${kid ? '' : POINTS_HELP}
       ${myLines.length ? `<details class="how"><summary>Le détail de mes points</summary><ul class="pts-lines">${myLines.map(([l, n]) => `<li><span>${esc(l)}</span><b class="${n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</b></li>`).join('')}</ul></details>` : ''}
     </div>`);
@@ -287,7 +290,7 @@ function santaCard(p, draw, nv) {
   const n = clueChaptersSolved(p) * CLUES_PER_CHAPTER;
   const clues = secret.clues.slice(0, n);
   const done = prog.guess_ok || prog.guess_ko;
-  const people = (state.people || []).filter((x) => x.id !== state.me.pid && x.firstName && !isKid(x));
+  const people = (state.people || []).filter((x) => x.id !== state.me.pid && x.firstName && !outOfDraw(x));
   const verdict = !!nv?.open;
   return `${head}<div class="card santa">
     <p class="muted small">${CLUES_PER_CHAPTER} indices par chapitre, sur les chapitres 1 à 3 (${clues.length}/${secret.clues.length}).</p>
@@ -464,7 +467,7 @@ function listSwitch(cur) {
 }
 async function pageMyList(kind = 'big') {
   const { event } = state.config;
-  const kid = isKid(state.me.participant);
+  const kid = outOfDraw(state.me.participant);
   if (kid && kind !== 'mini') { location.hash = '#/mini'; return; }
   const mini = kind === 'mini';
   if (mini && !event.miniEnabled && !kid) { location.hash = '#/liste'; return; }
@@ -498,30 +501,30 @@ const boughtKey = () => `hk-bought-${DEMO ? 'demo-' : ''}${state.me.pid}`;
 async function pageMinis() {
   const { event } = state.config;
   const all = await backend.list('participants');
-  const kids = all.filter((p) => p.firstName && isKid(p) && p.id !== state.me.pid);
+  const kids = all.filter((p) => p.firstName && outOfDraw(p) && p.id !== state.me.pid);
   if (!event.miniEnabled && !kids.length) { location.hash = '#/'; return; }
   const rv = revealState(state.config, all, state.me.pid);
   const open = event.miniEnabled && rv.open && !!(await drawStatus());
   // Les listes des enfants sont visibles tout de suite ; les mini-listes des adultes se dévoilent avec le tirage.
-  const people = all.filter((p) => p.firstName && p.id !== state.me.pid && (open || isKid(p)))
-    .sort((a, b) => (isKid(b) - isKid(a)) || a.firstName.localeCompare(b.firstName));
+  const people = all.filter((p) => p.firstName && p.id !== state.me.pid && (open || outOfDraw(p)))
+    .sort((a, b) => (outOfDraw(b) - outOfDraw(a)) || a.firstName.localeCompare(b.firstName));
   const lists = await Promise.all(people.map((p) => backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => [])));
   let bought = [];
   try { bought = JSON.parse(localStorage.getItem(boughtKey()) || '[]'); } catch { /* rien */ }
   const done = people.filter((p) => bought.includes(p.id)).length;
-  const secret = event.miniEnabled && !open ? `<div class="card center"><h2>🍬 Encore secret...</h2><p>Les mini-listes des adultes se dévoilent <b>au moment de la révélation du tirage</b>${rv.at ? `, le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : ''}.</p>${isKid(state.me.participant) ? '' : '<p>En attendant, remplis la tienne !</p><a class="btn primary" href="#/mini">Ma mini-liste</a>'}</div>` : '';
+  const secret = event.miniEnabled && !open ? `<div class="card center"><h2>🍬 Encore secret...</h2><p>Les mini-listes des adultes se dévoilent <b>au moment de la révélation du tirage</b>${rv.at ? `, le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : ''}.</p>${isKid(state.me.participant) ? '' : isGuest(state.me.participant) ? '<p>En attendant, remplis ta liste !</p><a class="btn primary" href="#/mini">Ma liste</a>' : '<p>En attendant, remplis la tienne !</p><a class="btn primary" href="#/mini">Ma mini-liste</a>'}</div>` : '';
   view().innerHTML = shell(`
     ${open ? `<p class="lead">En plus du Secret Santa, chacun offre un <b>mini-cadeau</b> (${esc(event.miniBudget)} € max) à tous les autres. Coche les personnes pour qui c’est fait : toi seul vois ces cases.</p>` : ''}
-    ${kids.length ? `<p class="lead">🧒 ${kids.length > 1 ? 'Les juniors du Club ne participent pas au tirage, mais leurs listes sont visibles' : `${esc(kids[0].firstName)} ne participe pas au tirage, mais sa liste est visible`} par tout le monde dès maintenant.</p>` : ''}
+    ${kids.length ? `<p class="lead">${kids.length > 1 ? `${esc(kids.map((k) => k.firstName).join(', '))} ne participent pas au tirage, mais leurs listes sont visibles` : `${esc(kids[0].firstName)} ne participe pas au tirage, mais sa liste est visible`} par tout le monde dès maintenant.</p>` : ''}
     ${people.length ? `<div class="card progress-mini"><b>${done} / ${people.length}</b> cadeaux trouvés<div class="bar"><i style="width:${(done / people.length) * 100}%"></i></div></div>` : ''}
     ${people.map((p, i) => `
       <details class="card mini-person ${bought.includes(p.id) ? 'bought' : ''}">
-        <summary><span class="avatar">${isKid(p) ? '🧒' : esc(p.firstName[0])}</span><span class="mp-name"><b>${esc(fullName(p))}</b><small>${isKid(p) ? 'Junior · ' : ''}${lists[i].length} idée${lists[i].length > 1 ? 's' : ''}</small></span>
+        <summary><span class="avatar">${isKid(p) ? '🧒' : isGuest(p) ? '🎟️' : esc(p.firstName[0])}</span><span class="mp-name"><b>${esc(fullName(p))}</b><small>${isKid(p) ? 'Junior · ' : isGuest(p) ? 'Invité · ' : ''}${lists[i].length} idée${lists[i].length > 1 ? 's' : ''}</small></span>
           <label class="check" onclick="event.stopPropagation()"><input type="checkbox" data-pid="${esc(p.id)}" ${bought.includes(p.id) ? 'checked' : ''}><span>Acheté</span></label></summary>
         <div class="wishes">${lists[i].map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien mis dans sa liste.</p>`}</div>
       </details>`).join('')}
     ${secret}
-    ${!people.length && !secret ? '<p class="muted">Personne d’autre pour l’instant.</p>' : ''}`, { title: open || !kids.length ? 'Les mini-cadeaux' : 'Les listes des juniors' });
+    ${!people.length && !secret ? '<p class="muted">Personne d’autre pour l’instant.</p>' : ''}`, { title: open || !kids.length ? 'Les mini-cadeaux' : 'Les listes hors tirage' });
   document.querySelectorAll('.check input').forEach((c) => c.addEventListener('change', () => {
     const set = new Set(bought);
     if (c.checked) set.add(c.dataset.pid); else set.delete(c.dataset.pid);
@@ -632,7 +635,7 @@ function wishForm(base, w = {}, { max = null } = {}) {
 }
 
 async function pageTheirList() {
-  if (isKid(state.me.participant)) { view().innerHTML = shell('<div class="card center"><h2>🧒 Agent junior</h2><p>Toi, tu ne participes pas au tirage des cadeaux : tu es là pour <b>résoudre les énigmes</b> et gagner des points ! Et tout le monde peut voir ta liste de cadeaux.</p><a class="btn primary" href="#/enigmes">Aux énigmes</a></div>', { title: 'Le Tirage' }); return; }
+  if (outOfDraw(state.me.participant)) { view().innerHTML = shell(`<div class="card center"><h2>${isKid(state.me.participant) ? '🧒 Agent junior' : '🎟️ Invité du Club'}</h2><p>Toi, tu ne participes pas au tirage des cadeaux : tu es là pour <b>résoudre les énigmes</b> et gagner des points ! Et tout le monde peut voir ta liste de cadeaux.</p><a class="btn primary" href="#/enigmes">Aux énigmes</a></div>`, { title: 'Le Tirage' }); return; }
   const r = cachedReveal(state.me.pid);
   if (!r) {
     const draw = await drawStatus();
@@ -687,7 +690,9 @@ async function pageRiddles() {
     ${isKid(state.me.participant) ? `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
       <ul><li>📜 <b>1 page de légende</b> : elle servira à trouver le mot final le soir de la fête</li>
       <li>🏆 <b>+${POINTS.step} points</b> au tableau de Hawkins</li>
-      <li>🃏 Bloqué ? Utilise les indices, ou un joker.</li></ul></div>` : `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
+      <li>🃏 Bloqué ? Utilise les indices, ou un joker.</li></ul></div>` : isGuest(state.me.participant) ? `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
+      <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
+      <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li></ul></div>` : `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
       <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
       <li>🎯 Chapitres 1 à 3 : <b>${CLUES_PER_CHAPTER} indices</b> sur la personne <b>que tu vas gâter</b> (au QG), et ils ouvrent la <b>révélation du tirage</b></li>
       <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li>
@@ -719,6 +724,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
   }
   if (!base) throw new Error('Énigme introuvable.');
   const kid = isKid(state.me.participant);
+  const solo = outOfDraw(state.me.participant); // enfant ou invité : hors tirage
   const actOpen = base.id === 'act2' && revealState(state.config, await backend.list('participants'), state.me.pid).open;
   if (base.kind !== 'bonus' && !state.config.game[base.id] && !actOpen) throw new Error('Ce passage n’est pas encore ouvert.');
   const step = { ...base, ...pickVariant(base, state.me.pid, !!state.me.participant.noST, kid) };
@@ -738,7 +744,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
       <div class="question">${step.kind === 'bonus' ? esc(step.question).replace(/\n/g, '<br>') : step.question}</div>
       ${cfg && !solvedReward ? '<div id="game" class="game"></div>' : ''}
       <div id="answer-zone">
-        ${solvedReward ? rewardHtml(solvedReward) + (!kid && (gain || CLUE_CHAPTERS.includes(step.id)) ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? `🎯 <b>${CLUES_PER_CHAPTER} nouveaux indices</b> sur la personne que tu vas gâter. ` : ''}${NAME_CHAPTERS.includes(step.id) ? '🔓 Un pas de plus vers le <b>prénom</b> de ton protégé. ' : ''}${gain ? `🏆 <b>${gain[1] > 0 ? '+' : ''}${gain[1]} pts</b> · ${esc(gain[0])}` : ''} <a href="#/">Voir au QG ›</a></p>` : '') : `
+        ${solvedReward ? rewardHtml(solvedReward) + (!solo && (gain || CLUE_CHAPTERS.includes(step.id)) ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? `🎯 <b>${CLUES_PER_CHAPTER} nouveaux indices</b> sur la personne que tu vas gâter. ` : ''}${NAME_CHAPTERS.includes(step.id) ? '🔓 Un pas de plus vers le <b>prénom</b> de ton protégé. ' : ''}${gain ? `🏆 <b>${gain[1] > 0 ? '+' : ''}${gain[1]} pts</b> · ${esc(gain[0])}` : ''} <a href="#/">Voir au QG ›</a></p>` : '') : `
         ${noForm ? '' : `<form id="ans" class="row">
           <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
           <button class="btn primary">Valider</button>
@@ -748,7 +754,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
           ${step.j ? `<button class="btn small joker" type="button" id="joker" ${jokersLeft ? '' : 'disabled'}>🃏 Utiliser un joker (${jokersLeft} restant${jokersLeft > 1 ? 's' : ''})</button>` : ''}
         </div>`}
       </div>
-      ${solvedReward && kid && gain ? `<p class="card note-clue">🏆 <b>+${gain[1]} pts</b> · bravo ! <a href="#/">Voir au QG ›</a></p>` : ''}
+      ${solvedReward && solo && gain ? `<p class="card note-clue">🏆 <b>+${gain[1]} pts</b> · bravo ! <a href="#/">Voir au QG ›</a></p>` : ''}
       ${solvedReward && onSolvedHref ? `<a class="btn primary big" href="${onSolvedHref}">Continuer</a>` : ''}
     </section>`, { nav: true });
   const hintKey = `hk-hints-${DEMO ? 'demo-' : ''}${state.me.pid}-${step.id}`;
@@ -768,7 +774,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
       await useJoker(state.me, step, salt);
       toast('Joker utilisé !', 'ok'); sfx('success');
       if (step.id === 'act2' && !kid) { if (location.hash === '#/tirage') render(); else location.hash = '#/tirage'; return; }
-      await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? (kid ? '#/mini' : '#/liste') : null });
+      await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? (solo ? '#/mini' : '#/liste') : null });
       bindCommon();
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -787,7 +793,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
       toast('Bonne réponse !', 'ok');
       sfx('success'); setTimeout(() => sfx('walkie'), 500);
       if (step.id === 'act2' && !kid) { if (location.hash === '#/tirage') render(); else location.hash = '#/tirage'; return true; }
-      await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? (kid ? '#/mini' : '#/liste') : null });
+      await pageRiddle(id, { onSolvedHref: step.id === 'act1' ? (solo ? '#/mini' : '#/liste') : null });
       bindCommon();
       typeReveal($('.reward'));
       return true;
@@ -815,7 +821,7 @@ function fragmentHtml(r) {
     </div>`;
 }
 async function pageDraw() {
-  if (isKid(state.me.participant)) { view().innerHTML = shell('<div class="card center"><h2>🧒 Agent junior</h2><p>Toi, tu ne participes pas au tirage des cadeaux : tu es là pour <b>résoudre les énigmes</b> et gagner des points ! Et tout le monde peut voir ta liste de cadeaux.</p><a class="btn primary" href="#/enigmes">Aux énigmes</a></div>', { title: 'Le Tirage' }); return; }
+  if (outOfDraw(state.me.participant)) { view().innerHTML = shell(`<div class="card center"><h2>${isKid(state.me.participant) ? '🧒 Agent junior' : '🎟️ Invité du Club'}</h2><p>Toi, tu ne participes pas au tirage des cadeaux : tu es là pour <b>résoudre les énigmes</b> et gagner des points ! Et tout le monde peut voir ta liste de cadeaux.</p><a class="btn primary" href="#/enigmes">Aux énigmes</a></div>`, { title: 'Le Tirage' }); return; }
   const { game } = state.config;
   const draw = await drawStatus();
   if (!draw) { view().innerHTML = shell('<div class="card center"><h2>Patience...</h2><p>Le tirage n’a pas encore eu lieu. Remplis ta liste en attendant !</p><a class="btn" href="#/liste">Ma liste</a></div>', { title: 'Le Tirage' }); return; }

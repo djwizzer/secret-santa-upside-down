@@ -93,6 +93,8 @@ service cloud.firestore {
       allow update: if isAdmin() && onlyChanged(['firstName', 'lastName', 'noST']);
       // Mode enfant (hors tirage) : seulement avant le tirage.
       allow update: if isAdmin() && !drawDone() && onlyChanged(['kid']) && request.resource.data.kid is bool;
+      // Invité (hors tirage) : seulement avant le tirage.
+      allow update: if isAdmin() && !drawDone() && onlyChanged(['guest']) && request.resource.data.guest is bool;
       // Parent d'un enfant (papa ou maman), modifiable à tout moment.
       allow update: if isAdmin() && onlyChanged(['parent']) && request.resource.data.parent is string;
       // L'admin peut réinitialiser un compte, seulement avant le tirage.

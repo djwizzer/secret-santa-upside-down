@@ -14,13 +14,13 @@ import {
 import { unhide, normalize } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
 import { PROLOGUE, EPILOGUE } from './lore.js';
-import { CHAPTERS, EXPERT, ALL_CHAPTERS, setArcadeScores, checkAutoSurprise } from './game.js';
+import { CHAPTERS, EXPERT, ALL_CHAPTERS, setArcadeScores, checkAutoSurprise, ymdOf, getDuelData, duelOutcomes, ensureDuelDay, ARCADE_META } from './game.js';
 import { ICONS } from './icons.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
 import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
 import { appCardsHtml, bindAppCards, registerSW, saveReminders, isStandalone, notifState, startUpdateWatch } from './pwa.js';
-import { ADVENT, adventToday, adventKey, adventOpened, ACHIEVEMENTS, unlocked, wornHtml } from './extras.js';
+import { ADVENT, adventToday, adventKey, adventOpened, visibleAchievements, unlocked, wornHtml, trophies } from './extras.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage, fitChat } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
 
@@ -89,7 +89,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     ${garland(18)}
     <header class="topbar">
       <a href="#/" class="brand"><span class="brand-small">Secret Santa</span><span class="brand-title ${(state.config?.event.name || 'Christmas in the Upside Down').length > 18 ? 'long' : ''}">${esc(state.config?.event.name || 'Christmas in the Upside Down')}</span></a>
-      <span class="row">${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
+      <span class="row">${state.user && featureOn('radio') ? '<button type="button" class="chip radio-btn" id="radio-btn" title="Radio Hawkins" aria-label="Radio Hawkins">📻</button>' : ''}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
@@ -120,6 +120,10 @@ const routes = {
   tchat: pageChat,
   arcade: (id) => pageArcade(id),
   coop: (id) => pageCoop(id),
+  duel: pageDuel,
+  sondages: pagePolls,
+  trophees: pageTrophies,
+  tv: async () => (await import('./tv.js')).pageTv(),
   test: async () => (await import('./testmode.js')).pageTest(),
   admin: async (...args) => (await import('./admin.js')).pageAdmin(...args),
 };
@@ -131,6 +135,7 @@ function parseHash() {
 }
 let rendering = 0;
 let arcadeLoadedAt = 0;
+let extrasLoadedAt = 0;
 export async function render() {
   const token = ++rendering;
   const { name, args, q } = parseHash();
@@ -142,7 +147,11 @@ export async function render() {
       arcadeLoadedAt = Date.now();
       try { setArcadeScores(await backend.list('arcade')); } catch { /* sans arcade */ }
     }
-    const needsPlayer = ['profil', 'joueur', 'arcade', 'coop', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    if (state.user && (featureOn('duel') || featureOn('polls') || featureOn('tv')) && Date.now() - extrasLoadedAt > 30000) {
+      extrasLoadedAt = Date.now();
+      try { if (featureOn('duel')) await (await import('./duel.js')).loadDuels(); if (featureOn('polls')) await (await import('./polls.js')).loadPolls(true); } catch { /* sans */ }
+    }
+    const needsPlayer = ['duel', 'sondages', 'profil', 'joueur', 'arcade', 'coop', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       if (token === rendering) { location.hash = '#/'; }
       return;
@@ -157,6 +166,8 @@ export async function render() {
   pageGlitch(view());
   window.scrollTo(0, 0);
   document.body.classList.toggle('chat-mode', name === 'tchat');
+  document.body.classList.toggle('tv-mode', name === 'tv');
+  if (state.user && featureOn('radio')) import('./radio.js').then((R) => R.mountRadio()).catch(() => {});
   if (name !== 'tchat') document.body.classList.remove('typing');
   if (name === 'tchat') fitChat();
 }
@@ -189,12 +200,12 @@ function achievementsOf(people, pid) {
   const sb = scoreBoard(people, state.config);
   const ranked = people.filter((x) => (x.uid || (isKid(x) && x.parent)) && !isKid(x)).sort((a, b) => (sb.get(b.id)?.pts || 0) - (sb.get(a.id)?.pts || 0));
   const p = people.find((x) => x.id === pid);
-  return p ? unlocked(p, sb.get(pid), ranked.findIndex((x) => x.id === pid)) : [];
+  return p ? unlocked(p, sb.get(pid), ranked.findIndex((x) => x.id === pid), featureOn) : [];
 }
 function achievementsHtml(ids, { wear = null, title = '🏅 Mes succès' } = {}) {
-  return `<h3 class="section">${title} (${ids.length}/${ACHIEVEMENTS.length})</h3>
+  return `<h3 class="section">${title} (${ids.length}/${visibleAchievements(featureOn).length})</h3>
     ${wear ? `<p class="muted small">Touche un badge débloqué pour le <b>porter</b> : il s’affiche à côté de ton prénom (2 maximum).</p>` : ''}
-    <div class="ach-grid">${ACHIEVEMENTS.map((a) => {
+    <div class="ach-grid">${visibleAchievements(featureOn).map((a) => {
       const on = ids.includes(a.id); const worn = wear?.includes(a.id);
       const inner = `<span class="ach-e">${on ? a.e : '🔒'}</span><b>${esc(a.n)}</b><small>${esc(a.d)}</small>${worn ? '<em class="worn-tag">Porté</em>' : ''}`;
       return wear && on ? `<button type="button" class="ach card on wear-btn ${worn ? 'worn-on' : ''}" data-ach="${a.id}" aria-pressed="${!!worn}">${inner}</button>` : `<div class="ach card ${on ? 'on' : ''}">${inner}</div>`;
@@ -342,6 +353,9 @@ async function pageCoop(id) {
   view().innerHTML = shell(await C.coopPage(state.me, id));
   C.bindCoopPage(state.me, id, render);
 }
+// Nouveautés (duel, sondages, radio, mode soirée) : visibles quand l'organisateur les ouvre,
+// ou sur un téléphone en mode test (hk-beta-test) pour les essayer avant.
+export function featureOn(k) { return !!state.config?.game?.[k] || localStorage.getItem('hk-beta-test') === '1' || (k === 'arcade' && arcadeOpen()) || (k === 'coop' && coopOpen()); }
 function arcadeOpen() { return !!state.config?.game?.arcade || state.isAdmin || localStorage.getItem('hk-arcade-test') === '1'; }
 async function pageArcade(id) {
   if (!arcadeOpen()) { location.hash = '#/'; return; }
@@ -351,6 +365,36 @@ async function pageArcade(id) {
     if (html) { const g = A.ARCADE.find((x) => x.id === id); view().innerHTML = shell(html); A.bindArcadeGame(state.me, id); return; }
   }
   view().innerHTML = shell(await A.arcadeHome(state.me, state.config.game));
+}
+
+async function pageDuel() {
+  if (!featureOn('duel')) { location.hash = '#/'; return; }
+  const D = await import('./duel.js');
+  const people = await backend.list('participants');
+  view().innerHTML = shell(await D.duelPage(state.me, people, state.config));
+  D.bindDuelPage(state.me, people, state.config, render);
+}
+async function pagePolls() {
+  if (!featureOn('polls')) { location.hash = '#/'; return; }
+  const P = await import('./polls.js');
+  const people = await backend.list('participants');
+  view().innerHTML = shell(await P.pollsPage(state.me, people, state.config), { title: '📊 Sondages' });
+  P.bindPollsPage(state.me, state.config, render);
+}
+async function pageTrophies() {
+  if (!state.user) { location.hash = '#/'; return; }
+  const people = await backend.list('participants');
+  if (featureOn('duel')) await (await import('./duel.js')).loadDuels().catch(() => {});
+  if (featureOn('polls')) await (await import('./polls.js')).loadPolls(true).catch(() => {});
+  const sb = scoreBoard(people, state.config);
+  const list = trophies(people, sb, featureOn);
+  view().innerHTML = shell(`
+    <p class="muted">Des titres honorifiques, remis le soir de la fête. Ils changent de main en direct : rien n’est joué !</p>
+    <div class="trophy-grid">${list.map((t) => `<div class="card trophy ${t.holders.some((h) => h.id === state.me?.pid) ? 'mine' : ''}">
+      <span class="tr-e">${t.e}</span><b>${esc(t.n)}</b><small class="muted">${esc(t.d)}</small>
+      <div class="tr-who">${t.holders.length ? t.holders.slice(0, 3).map((h) => `<span>${avatarHtml(h, 30)} ${esc(h.firstName)}</span>`).join('') + (t.holders.length > 3 ? `<span>+${t.holders.length - 3}</span>` : '') : '<span class="muted">Personne… pour l’instant</span>'}</div>
+      ${t.best ? `<em>${t.best} ${esc(t.u)}</em>` : ''}</div>`).join('')}</div>
+    ${state.me ? `<a class="btn ghost" href="#/profil">🏅 Voir mes badges</a>` : ''}`, { title: '🏆 Trophées' });
 }
 
 async function pageChat() {
@@ -432,12 +476,23 @@ async function pageHome() {
   let rank = 0;
   board.forEach((b) => { b.rank = b.kid ? -1 : rank++; });
   const medal = (b) => (b.kid ? '🧒' : ['🥇', '🥈', '🥉'][b.rank] || `${b.rank + 1}.`);
-  board.forEach((b) => { b.badges = unlocked(b.p, sb.get(b.p.id), b.rank).length; });
+  board.forEach((b) => { b.badges = unlocked(b.p, sb.get(b.p.id), b.rank, featureOn).length; });
   const meBoard = board.find((b) => b.me);
   const today = adventToday();
   const todos = remindersFor({ p, game, event, draw, rv, myWishes, myMinis, solo, kid, miniDone, people, today });
   saveReminders(todos);
   const appTip = (!isStandalone() || notifState() === 'default') && !localStorage.getItem('hk-apptip');
+  let duelTile = '';
+  if (featureOn('duel') && !kid) {
+    try { await ensureDuelDay(people, state.config); } catch { /* sans */ }
+    const dd = getDuelData(); const day = dd.days.find((x) => x.d === ymdOf());
+    const o = day && duelOutcomes(day, dd.res).find((x) => x.a === state.me.pid || x.b === state.me.pid);
+    const opp = o && people.find((x) => x.id === (o.a === state.me.pid ? o.b : o.a));
+    const played = o && dd.res.some((r) => r.id === `${day.d}_${state.me.pid}`);
+    duelTile = `<a class="card tile ${o && !played ? 'hot' : ''}" href="#/duel"><span class="tile-e">⚔️</span><b>Duel du jour</b><small>${o ? (played ? (o.state === 'done' ? (o.winner === state.me.pid ? 'Gagné ! 🏆' : o.winner === 'tie' ? 'Égalité' : 'Perdu…') : 'En attente…') : `Contre ${esc(opp?.firstName || '?')} !`) : 'Voir les duels'}</small></a>`;
+  }
+  let pollsTodo = 0;
+  if (featureOn('polls')) { try { const { cachedPolls } = await import('./polls.js'); const uid = backend.user()?.uid; pollsTodo = cachedPolls().filter((x) => !x.closed && (x.votes || {})[uid] == null).length; } catch { /* sans */ } }
   view().innerHTML = shell(`
     <section class="hero card id-card">
       <div class="id-strip"><span>HAWKINS NATIONAL LAB</span><span>${kid ? 'AGENT JUNIOR' : solo ? 'INVITÉ' : 'AGENT'} N°${String(Math.max(1, people.findIndex((x) => x.id === state.me.pid) + 1)).padStart(3, '0')}</span></div>
@@ -471,6 +526,10 @@ async function pageHome() {
       ${today >= 1 && today <= 24 ? `<a class="card tile ${progress[adventKey(today)] ? '' : 'hot'}" href="#/avent"><span class="tile-e">🗓️</span><b>Calendrier</b><small>${progress[adventKey(today)] ? `${adventOpened(p)}/24 portes` : `Porte n°${today} !`}</small></a>` : ''}
       <a class="card tile" href="#/dossier"><span class="tile-e">📁</span><b>Dossier</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document${Object.keys(localRewards(state.me.pid)).length ? 's' : ''}</small></a>
       <a class="card tile" href="#/tchat"><span class="tile-e">📻</span><b>Talkie</b><small>${solo ? 'Le groupe' : 'Groupe + Santa'}</small></a>
+      ${duelTile}
+      ${featureOn('polls') ? `<a class="card tile ${pollsTodo ? 'hot' : ''}" href="#/sondages"><span class="tile-e">📊</span><b>Sondages</b><small>${pollsTodo ? `${pollsTodo} à voter !` : 'Pose ta question'}</small></a>` : ''}
+      <a class="card tile" href="#/trophees"><span class="tile-e">🏆</span><b>Trophées</b><small>Qui mène ?</small></a>
+      ${featureOn('tv') ? '<a class="card tile" href="#/tv"><span class="tile-e">📺</span><b>Mode soirée</b><small>Sur la télé</small></a>' : ''}
     </nav>
     <h3 class="section">Ton aventure</h3>
     <div class="acts">
@@ -492,7 +551,7 @@ async function pageHome() {
       ${myLines.length ? `<details class="how"><summary>Le détail de mes points</summary><ul class="pts-lines">${myLines.map(([l, n]) => `<li><span>${esc(l)}</span><b class="${n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</b></li>`).join('')}</ul></details>` : ''}
     </div>`);
   bindGuess();
-  announceNewBadges(unlocked(p, sb.get(state.me.pid), board.find((b) => b.me)?.rank ?? -1));
+  announceNewBadges(unlocked(p, sb.get(state.me.pid), board.find((b) => b.me)?.rank ?? -1, featureOn));
   $('#clues-pin')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button'); btn.disabled = true;
@@ -531,7 +590,7 @@ function announceNewBadges(ids) {
   try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* rien */ }
   localStorage.setItem(key, JSON.stringify(ids));
   if (!seen) return; // première visite : pas de pluie de toasts
-  const fresh = ACHIEVEMENTS.filter((a) => ids.includes(a.id) && !seen.includes(a.id));
+  const fresh = visibleAchievements(featureOn).filter((a) => ids.includes(a.id) && !seen.includes(a.id));
   fresh.forEach((a, i) => setTimeout(() => { sfx('success'); toast(`🏅 Nouveau succès : ${a.e} ${a.n}`, 'ok'); }, 600 + i * 1200));
 }
 

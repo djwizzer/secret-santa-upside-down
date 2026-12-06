@@ -7,6 +7,8 @@ import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, C
 import { randomId } from './crypto.js';
 import { MAX_WORD } from './words.js';
 import { resetCustomMusic } from './sound.js';
+import { botSay } from './bot.js';
+import { ymdOf } from './game.js';
 
 const view = () => $('#view');
 const TABS = [
@@ -255,6 +257,16 @@ async function jeu() {
         <button type="button" class="btn ${c46 ? 'ghost' : ''} open-ch" data-set="4-6" data-on="${c46 ? '0' : '1'}">${c46 ? '✅ Chapitres 4 à 6 ouverts · fermer' : '🔓 Ouvrir les chapitres 4 à 6'}</button>
         <button type="button" class="btn ${c79 ? 'ghost' : ''} open-ch" data-set="7-9" data-on="${c79 ? '0' : '1'}">${c79 ? '✅ Chapitres 7 à 9 ouverts · fermer' : '🔓 Ouvrir les chapitres 7 à 9'}</button>
         <button type="button" class="btn ${cex ? 'ghost' : ''} open-ch" data-set="ex" data-on="${cex ? '0' : '1'}">${cex ? '✅ Niveau expert ouvert · fermer' : '🔥 Ouvrir le niveau expert'}</button>
+      </div>
+    </div>
+    <div class="card quick-open news-box">
+      <p class="eyebrow">✨ Nouveautés</p>
+      <p class="small muted">Chaque nouveauté reste cachée aux joueurs tant que tu ne l’ouvres pas. Pour tester avant : active le mode test sur ce téléphone, puis reconnecte-toi avec ton compte joueur.</p>
+      ${[['duel', '⚔️ Duel du jour', 'Tirage au sort chaque jour, 2 joueurs s’affrontent sur un jeu d’arcade. +6 pts au gagnant.'], ['polls', '📊 Sondages', 'Chaque joueur peut créer son sondage, tout le monde vote.'], ['radio', '📻 Radio Hawkins', 'Chants de Noël version années 80, bouton 📻 en haut de l’écran.'], ['tv', '📺 Mode soirée', 'Écran pour la télé : classement en direct, trophées, et la révélation finale du podium.'], ['bot', '🤖 Annonces du Dr Winter', 'Message automatique dans le talkie quand une surprise tombe, un chapitre s’ouvre, un duel est tiré au sort, un sondage est créé.']].map(([k, t, d]) => `<label class="toggle"><span><b>${t} ${game[k] ? '· ouvert' : '· caché'}</b><small>${d}</small></span><input type="checkbox" class="feat" data-k="${k}" ${game[k] ? 'checked' : ''}><i></i></label>`).join('')}
+      <div class="row wrap">
+        <button type="button" class="btn" id="beta-test">${localStorage.getItem('hk-beta-test') === '1' ? '🧪 Mode test actif sur ce téléphone · arrêter' : '🧪 Tester les nouveautés sur ce téléphone'}</button>
+        <a class="btn ghost" href="#/tv">📺 Ouvrir le mode soirée</a>
+        <button type="button" class="btn ghost small" id="duel-redo">🔁 Refaire le tirage des duels du jour</button>
       </div>
     </div>
     <div class="card quick-open">
@@ -573,6 +585,26 @@ const bind = {
       try { await launchCoop(id); toast('Nouveau code distribué !', 'ok'); } catch (err) { toast(err.message, 'error'); }
       render();
     });
+    document.querySelectorAll('.feat').forEach((c) => c.addEventListener('change', async () => {
+      const k = c.dataset.k; const on = c.checked;
+      try { await backend.set('config/game', { [k]: on }, true); state.config.game = { ...state.config.game, [k]: on }; toast(on ? 'Ouvert à tout le monde ✅' : 'Fermé (caché aux joueurs)', 'ok'); render(); }
+      catch (err) { toast(err.message, 'error'); c.checked = !on; }
+    }));
+    $('#beta-test')?.addEventListener('click', () => {
+      const on = localStorage.getItem('hk-beta-test') !== '1';
+      if (on) localStorage.setItem('hk-beta-test', '1'); else localStorage.removeItem('hk-beta-test');
+      toast(on ? '🧪 Sur ce téléphone, toutes les nouveautés s’affichent. Connecte-toi avec ton compte joueur pour les essayer.' : 'Mode test arrêté', 'ok');
+      render();
+    });
+    $('#duel-redo')?.addEventListener('click', async () => {
+      if (!await modal({ title: 'Refaire le tirage du jour ?', body: '<p>Les duels d’aujourd’hui sont effacés (et les scores déjà joués aujourd’hui aussi). Un nouveau tirage se fait dès qu’un joueur ouvre le site.</p>', confirm: 'Refaire', danger: true })) return;
+      const d = ymdOf();
+      try {
+        const res = (await backend.list('duelres')).filter((r) => r.d === d);
+        await Promise.all([backend.del(`duels/${d}`), ...res.map((r) => backend.del(`duelres/${r.id}`))]);
+        toast('Tirage du jour effacé', 'ok');
+      } catch (err) { toast(err.message, 'error'); }
+    });
     $('#arcade-test')?.addEventListener('click', () => {
       const on = localStorage.getItem('hk-arcade-test') !== '1';
       if (on) localStorage.setItem('hk-arcade-test', '1'); else localStorage.removeItem('hk-arcade-test');
@@ -594,7 +626,7 @@ const bind = {
       const ids = b.dataset.set === '1-3' ? CLUE_CHAPTERS : b.dataset.set === '7-9' ? LATE_CHAPTERS : b.dataset.set === 'ex' ? EXPERT : NAME_CHAPTERS;
       const on = b.dataset.on === '1';
       const data = Object.fromEntries(ids.map((c) => [c, on]));
-      try { await backend.set('config/game', data, true); state.config.game = { ...state.config.game, ...data }; toast(b.dataset.set === 'ex' ? (on ? '🔥 Niveau expert ouvert !' : 'Niveau expert fermé') : on ? `Chapitres ${b.dataset.set} ouverts 🔦 Les joueurs peuvent jouer !` : `Chapitres ${b.dataset.set} fermés`, 'ok'); }
+      try { await backend.set('config/game', data, true); state.config.game = { ...state.config.game, ...data }; if (on) botSay(state.config, `open_${b.dataset.set.replace('-', '_')}`, b.dataset.set === 'ex' ? '🔥 Le niveau expert est ouvert ! Des énigmes plus dures, et plus de points à gagner.' : `🔦 Les chapitres ${b.dataset.set.replace('-', ' à ')} sont ouverts ! Les 3 premiers sur chaque chapitre gagnent le plus de points.`, '#/enigmes'); toast(b.dataset.set === 'ex' ? (on ? '🔥 Niveau expert ouvert !' : 'Niveau expert fermé') : on ? `Chapitres ${b.dataset.set} ouverts 🔦 Les joueurs peuvent jouer !` : `Chapitres ${b.dataset.set} fermés`, 'ok'); }
       catch (err) { toast(err.message, 'error'); }
       render();
     }));
@@ -614,11 +646,11 @@ const bind = {
     }));
     $('#surprise')?.addEventListener('click', async () => {
       if (!await modal({ title: 'Lancer une énigme surprise ?', body: '<p>Elle apparaît tout de suite au QG de chaque joueur. Pense à prévenir dans le tchat 😉</p>', confirm: '🎲 Lancer' })) return;
-      try { const t = await launchSurprise($('#sur-topic').value); toast(`${t} lancée !`, 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
+      try { const t = await launchSurprise($('#sur-topic').value, state.config); toast(`${t} lancée !`, 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
     });
     $('#surprise-rnd')?.addEventListener('click', async () => {
       if (!await modal({ title: 'Lancer un sujet au hasard ?', body: '<p>Le sujet est tiré au sort, même toi tu ne sais pas lequel ce sera 🎰</p>', confirm: '🎰 Lancer' })) return;
-      try { const t = await launchSurprise('random'); toast(`${t} lancée !`, 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
+      try { const t = await launchSurprise('random', state.config); toast(`${t} lancée !`, 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
     });
     $('#auto-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();

@@ -1,4 +1,5 @@
 // Logique du jeu : énigmes, tirage chiffré, révélation finale.
+import { botSay } from './bot.js';
 import { backend, DEMO, newId } from './backend.js';
 import {
   normalize, hashAnswer, decryptWithSecret, encryptWithSecret, randomId, randomInt, shuffle,
@@ -35,7 +36,65 @@ export function setArcadeScores(list) { arcadeScores = Array.isArray(list) ? lis
 export function arcadeBoard(g, list = arcadeScores) {
   return list.filter((x) => x.game === g.id && typeof x.best === 'number' && x.best > 0).sort((a, b) => (g.low ? a.best - b.best : b.best - a.best) || String(a.at).localeCompare(String(b.at)));
 }
-export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, ch7: false, ch8: false, ch9: false, ex1: false, ex2: false, ex3: false, act4: false, legendFull: false, names: false, arcade: false, coop: false };
+// ---------- Duel du jour ----------
+// Chaque jour, les joueurs (adultes entrés dans le Portail) sont tirés au sort deux par deux.
+// Même jeu d'arcade pour tous, une seule tentative. Le premier qui ouvre le site fixe le tirage du jour (duels/{aaaammjj}).
+// Résultats : duelres/{aaaammjj}_{pid} = { d, pid, game, score, done, at } (done=false tant que la partie n'est pas finie).
+export const ymdOf = (d = new Date()) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+let duelData = { days: [], res: [] };
+export function setDuelData(days, res) { duelData = { days: Array.isArray(days) ? days : [], res: Array.isArray(res) ? res : [] }; }
+export function getDuelData() { return duelData; }
+export function duelEligible(people) { return people.filter((p) => p.uid && p.firstName && !isKid(p) && p.progress?.act1); }
+export function duelDraw(people, d = ymdOf()) {
+  const ids = duelEligible(people).map((p) => p.id).sort((a, b) => fnv(`${d}:${a}`) - fnv(`${d}:${b}`) || a.localeCompare(b));
+  const pairs = [];
+  for (let i = 0; i + 1 < ids.length; i += 2) pairs.push({ a: ids[i], b: ids[i + 1] });
+  return { d, game: ARCADE_META[fnv(`duel:${d}`) % ARCADE_META.length].id, pairs, bye: ids.length % 2 ? ids[ids.length - 1] : null, at: new Date().toISOString() };
+}
+// Résultat de chaque duel d'une journée. state : 'wait' (en cours), 'done' (terminé), 'void' (pas joué à temps : pas grave).
+export function duelOutcomes(day, res = duelData.res, today = ymdOf()) {
+  const g = ARCADE_META.find((x) => x.id === day.game) || ARCADE_META[0];
+  const past = day.d < today;
+  const val = (r) => { const v = r?.done ? Number(r.score) || 0 : 0; return g.low ? (v > 0 ? v : Infinity) : v; };
+  return (day.pairs || []).map(({ a, b }) => {
+    const ra = res.find((r) => r.id === `${day.d}_${a}`), rb = res.find((r) => r.id === `${day.d}_${b}`);
+    let state = 'wait', winner = null;
+    if (ra && rb && ((ra.done && rb.done) || past)) {
+      const va = val(ra), vb = val(rb);
+      if (!ra.done && !rb.done) state = 'void';
+      else { state = 'done'; winner = va === vb ? 'tie' : (g.low ? va < vb : va > vb) ? a : b; }
+    } else if (past) state = 'void';
+    return { a, b, ra, rb, state, winner, game: g };
+  });
+}
+export function duelStats(pid, data = duelData) {
+  const s = { w: 0, t: 0, l: 0, played: 0 };
+  for (const day of data.days) for (const o of duelOutcomes(day, data.res)) {
+    if (o.a !== pid && o.b !== pid) continue;
+    if (o.state !== 'done') continue;
+    s.played++;
+    if (o.winner === pid) s.w++; else if (o.winner === 'tie') s.t++; else s.l++;
+  }
+  return s;
+}
+// Crée le tirage du jour s'il n'existe pas encore (le premier qui passe le fait pour tout le monde).
+export async function ensureDuelDay(people, cfg) {
+  const d = ymdOf();
+  const have = duelData.days.find((x) => x.d === d) || await backend.get(`duels/${d}`).catch(() => null);
+  if (have) { if (!duelData.days.some((x) => x.d === d)) duelData.days.push({ id: d, ...have, d }); return have; }
+  const day = duelDraw(people, d);
+  if (!day.pairs.length) return null;
+  try {
+    await backend.set(`duels/${d}`, day);
+    duelData.days.push({ id: d, ...day });
+    const name = (pid) => people.find((p) => p.id === pid)?.firstName || '?';
+    const g = ARCADE_META.find((x) => x.id === day.game);
+    botSay(cfg, `duel_${d}`, `⚔️ Duels du jour sur « ${g.n} » : ${day.pairs.map((x) => `${name(x.a)} contre ${name(x.b)}`).join(' · ')}. Une seule tentative chacun, bonne chance !`, '#/duel');
+    return day;
+  } catch { return await backend.get(`duels/${d}`).catch(() => null); }
+}
+
+export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, ch7: false, ch8: false, ch9: false, ex1: false, ex2: false, ex3: false, act4: false, legendFull: false, names: false, arcade: false, coop: false, duel: false, polls: false, radio: false, tv: false, bot: false };
 export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Christmas in the Upside Down', revealAt: '', nameRevealAt: '', revealMode: 'group', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', announce: '', exclusions: [] };
 
 export async function loadConfig() {
@@ -154,14 +213,15 @@ export async function checkAutoSurprise(cfg) {
   for (const s of due) {
     if (all.some((b) => b.id === s.id)) continue;
     const doc = { ...surpriseDoc(all, a.topic || 'mix', s.seed), auto: true };
-    try { await backend.set(`bonus/${s.id}`, doc); all.push({ id: s.id, ...doc }); } catch { /* déjà lancée par quelqu'un d'autre */ }
+    try { await backend.set(`bonus/${s.id}`, doc); all.push({ id: s.id, ...doc }); botSay(cfg, `sur_${s.id}`, `🎲 ${doc.title} vient de tomber ! Les 3 plus rapides gagnent le plus de points.`, `#/enigme/${s.id}`); } catch { /* déjà lancée par quelqu'un d'autre */ }
   }
 }
-export async function launchSurprise(topic = 'mix') {
+export async function launchSurprise(topic = 'mix', cfg = null) {
   const all = await backend.list('bonus');
   const id = 'b_' + randomId(10);
   const doc = surpriseDoc(all, topic);
   await backend.set(`bonus/${id}`, doc);
+  botSay(cfg, `sur_${id}`, `🎲 ${doc.title} vient de tomber ! Les 3 plus rapides gagnent le plus de points.`, `#/enigme/${id}`);
   return doc.title;
 }
 
@@ -313,7 +373,7 @@ export const POINTS = {
   rank: [25, 20, 15], step: 10, joker: 4, late: 5, missed: -5,
   bonusRank: [15, 12, 10], bonus: 8,
   expertRank: [35, 30, 25], expert: 20,
-  arcade: [10, 6, 3], quiz: [5, 3, 1], coop: 15,
+  arcade: [10, 6, 3], quiz: [5, 3, 1], coop: 15, duel: 6, duelTie: 3,
   act: 10, guess: 15, finale: 10, advent: 1,
 };
 export function chaptersSolved(p) { return CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
@@ -413,6 +473,13 @@ export function scoreBoard(people, cfg) {
       const r = arcadeBoard(g).filter((x) => players.some((y) => y.id === x.pid)).findIndex((x) => x.pid === p.id);
       const n = (g.quiz ? POINTS.quiz : POINTS.arcade)[r];
       if (r >= 0 && n) add(n, `🕹️ ${g.n} (${r + 1}${r ? 'e' : 'er'})`, `arc_${g.id}`);
+    }
+    if (cfg?.game?.duel) for (const day of duelData.days) {
+      const o = duelOutcomes(day).find((x) => x.a === p.id || x.b === p.id);
+      if (!o || o.state !== 'done') continue;
+      const dd = `${day.d.slice(6, 8)}/${day.d.slice(4, 6)}`;
+      if (o.winner === p.id) add(POINTS.duel, `⚔️ Duel du ${dd} gagné`, `duel_${day.d}`);
+      else if (o.winner === 'tie') add(POINTS.duelTie, `⚔️ Duel du ${dd} (égalité)`, `duel_${day.d}`);
     }
     // Bonus / malus donnés par l'organisateur.
     for (const a of (Array.isArray(p.adj) ? p.adj : [])) { const n = Math.round(Number(a?.n) || 0); if (n) add(n, `⚖️ ${a.why || 'Ajustement de l’organisateur'}`); }

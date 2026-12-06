@@ -415,3 +415,11 @@ const GAMES = {
     return el.isConnected ? score : null;
   },
 };
+
+// Lance un jeu (ou un quiz) dans `el` et renvoie le score (null si on a quitté la page). Utilisé par le duel du jour.
+export function runGame(el, gid) {
+  const g = byId[gid];
+  if (!g) return Promise.resolve(null);
+  return g.quiz ? quiz(el, gid) : GAMES[gid](el);
+}
+export const arcadeFmt = (gid, v) => (byId[gid] ? fmt(byId[gid], v) : String(v));

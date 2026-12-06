@@ -173,13 +173,13 @@ function drawMessages() {
     const mine = isMine(k, m);
     if (!prev || dayKey(prev.at) !== dayKey(m.at)) { html += `<div class="day-sep"><span>${esc(dayLabel(m.at))}</span></div>`; prev = null; }
     const cont = !!prev && (k === 'group' ? prev.pid === m.pid : prev.side === m.side) && (new Date(m.at) - new Date(prev.at) < 5 * 60e3);
-    const av = k === 'group' && !mine ? `<span class="msg-av">${cont ? '' : `<a href="#/joueur/${esc(m.pid)}" aria-label="Profil de ${esc(m.name)}">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}</a>`}</span>` : '';
-    const whoHtml = k === 'group' ? `<a class="who" href="#/joueur/${esc(m.pid)}">${esc(m.name)}${wornHtml(peopleById[m.pid])}</a>` : `<b class="who">${esc(authorName(k, m))}</b>`;
+    const av = m.bot ? `<span class="msg-av">${cont ? '' : '<span class="bot-av">📻</span>'}</span>` : k === 'group' && !mine ? `<span class="msg-av">${cont ? '' : `<a href="#/joueur/${esc(m.pid)}" aria-label="Profil de ${esc(m.name)}">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}</a>`}</span>` : '';
+    const whoHtml = m.bot ? '<b class="who bot-who">📻 Dr Winter · annonce</b>' : k === 'group' ? `<a class="who" href="#/joueur/${esc(m.pid)}">${esc(m.name)}${wornHtml(peopleById[m.pid])}</a>` : `<b class="who">${esc(authorName(k, m))}</b>`;
     const quote = m.rep ? `<button type="button" class="quote" data-goto="${esc(m.rep.id)}"><b>${esc(m.rep.name)}</b><span>${esc(m.rep.text)}</span></button>` : '';
     const pinged = k === 'group' && mentionsMe(m);
     html += `<div class="msg-row ${mine ? 'mine' : ''} ${cont ? 'cont' : ''} ${selected === m.id ? 'sel' : ''}" data-id="${esc(m.id)}">${av}
       <div class="msg-col">
-        <div class="msg ${mine ? 'mine' : ''}${pinged ? ' pinged' : ''}" tabindex="0" aria-haspopup="menu">${mine || cont ? '' : whoHtml}${quote}<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p><small>${esc(time(m.at))}</small></div>
+        <div class="msg ${mine ? 'mine' : ''}${pinged ? ' pinged' : ''}${m.bot ? ' bot' : ''}" tabindex="0" aria-haspopup="menu">${mine || cont ? '' : whoHtml}${quote}<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p>${m.bot && /^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? `<a class="btn small bot-go" href="${esc(m.go)}">Y aller ›</a>` : ''}<small>${esc(time(m.at))}</small></div>
         ${reactsHtml(k, m)}
         ${selected === m.id ? menuHtml(k, m) : ''}
       </div></div>`;

@@ -140,6 +140,45 @@ service cloud.firestore {
         && request.resource.data.kind == 'surprise' && request.resource.data.auto == true && request.resource.data.open == true
         && request.resource.data.title is string && request.resource.data.title.size() < 100;
     }
+    // Duel du jour : le premier joueur qui passe crée le tirage du jour (jamais modifié ensuite, sauf par l'organisateur).
+    match /duels/{d} {
+      allow read: if signedIn();
+      allow create: if signedIn() && d.matches('[0-9]{8}')
+        && request.resource.data.keys().hasOnly(['d', 'game', 'pairs', 'bye', 'at'])
+        && request.resource.data.d == d && request.resource.data.game is string && request.resource.data.pairs is list && request.resource.data.pairs.size() <= 30;
+      allow update, delete: if isAdmin();
+    }
+    // Résultat d'un duel : une seule partie. On crée « en cours » (score 0) puis on termine une seule fois.
+    match /duelres/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && ownsOrParent(request.resource.data.pid)
+        && id == request.resource.data.d + '_' + request.resource.data.pid
+        && request.resource.data.keys().hasOnly(['d', 'pid', 'game', 'score', 'done', 'at'])
+        && request.resource.data.d is string && request.resource.data.d.matches('[0-9]{8}')
+        && request.resource.data.score == 0 && request.resource.data.done == false;
+      allow update: if signedIn() && ownsOrParent(resource.data.pid) && resource.data.done == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['score', 'done', 'at'])
+        && request.resource.data.done == true && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score < 1000000;
+      allow delete: if isAdmin();
+    }
+    // Sondages : chacun crée les siens ; tout le monde vote (seulement sa propre voix) ; l'auteur termine ou supprime.
+    match /polls/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && ownsOrParent(request.resource.data.pid) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['q', 'opts', 'uid', 'pid', 'name', 'at', 'anon', 'closed', 'votes'])
+        && request.resource.data.q is string && request.resource.data.q.size() > 0 && request.resource.data.q.size() <= 140
+        && request.resource.data.opts is list && request.resource.data.opts.size() >= 2 && request.resource.data.opts.size() <= 6
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.anon is bool && request.resource.data.closed == false && request.resource.data.votes == {};
+      allow update: if signedIn() && (
+        (resource.data.closed == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+          && request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.votes[request.auth.uid] is int
+          && request.resource.data.votes[request.auth.uid] >= 0 && request.resource.data.votes[request.auth.uid] < resource.data.opts.size())
+        || (resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])));
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
     // « Je m'en occupe » sur les mini-listes : un seul joueur par idée, il peut annuler.
     // Énigmes collectives : chaque joueur ne lit que SON morceau ; seul l'organisateur distribue.
     match /coop/{id} {
@@ -201,6 +240,14 @@ service cloud.firestore {
     // Tchat de groupe : chaque joueur écrit en son nom, réagit en son nom, supprime ses messages ; l'admin peut tout supprimer.
     match /chat/{id} {
       allow read: if signedIn();
+      // Annonces automatiques du Dr Winter (si l'organisateur les a activées) : création seulement, identifiant fixe.
+      allow create: if signedIn() && id.matches('bot_[A-Za-z0-9_]{1,80}')
+        && get(/databases/$(db)/documents/config/game).data.get('bot', false) == true
+        && request.resource.data.keys().hasOnly(['pid', 'name', 'text', 'at', 'bot', 'go'])
+        && request.resource.data.pid == 'winter' && request.resource.data.name == 'Dr Winter' && request.resource.data.bot == true
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+        && request.resource.data.at is string
+        && (!('go' in request.resource.data) || (request.resource.data.go is string && request.resource.data.go.matches('#/[A-Za-z0-9/_-]{0,60}')));
       allow update: if signedIn() && reactKey() && groupReactOk();
       allow create: if signedIn() && replyOk()
         && request.resource.data.keys().hasOnly(['pid', 'name', 'text', 'at', 'rep'])

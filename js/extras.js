@@ -1,5 +1,6 @@
 // Calendrier de l'Avent, succès (badges) et rappels « À faire ».
-import { CHAPTERS, EXPERT, ALL_CHAPTERS } from './game.js';
+import { CHAPTERS, EXPERT, ALL_CHAPTERS, ARCADE_META, arcadeBoard, duelStats, isKid } from './game.js';
+import { cachedPolls } from './polls.js';
 
 // ---------- Calendrier de l'Avent ----------
 // Une porte par jour du 1er au 24 décembre. Ouvrir une porte = +1 pt (une fois).
@@ -54,10 +55,19 @@ export const ACHIEVEMENTS = [
   { id: 'avent24', e: '🎄', n: 'Calendrier complet', d: 'Ouvrir les 24 portes du calendrier.', ok: (p) => adventOpened(p) >= 24 },
   { id: 'podium', e: '🏆', n: 'Sur le podium', d: 'Être dans le top 3 du tableau de Hawkins.', ok: (p, s, rank) => rank >= 0 && rank < 3 && (s?.pts || 0) > 0 },
   { id: 'sauveur', e: '🎉', n: 'Sauveur de Noël', d: 'Trouver le Mot de Fermeture le soir de la fête.', ok: (p) => !!p.progress?.finale },
+  { id: 'equipe', e: '🤝', n: 'Esprit d’équipe', d: 'Résoudre une énigme collective.', need: 'coop', ok: (p) => Object.keys(p.progress || {}).some((k) => k.startsWith('coop_')) },
+  { id: 'arcking', e: '👑', n: 'Roi de l’arcade', d: 'Être 1er sur une borne d’arcade.', need: 'arcade', ok: (p) => ARCADE_META.filter((g) => !g.quiz).some((g) => arcadeBoard(g)[0]?.pid === p.id) },
+  { id: 'encyclo', e: '📚', n: 'Encyclopédie vivante', d: 'Être sur le podium de 3 quiz différents.', need: 'arcade', ok: (p) => ARCADE_META.filter((g) => g.quiz && arcadeBoard(g).slice(0, 3).some((x) => x.pid === p.id)).length >= 3 },
+  { id: 'duel1', e: '⚔️', n: 'Premier sang', d: 'Gagner un duel du jour.', need: 'duel', ok: (p) => duelStats(p.id).w >= 1 },
+  { id: 'duel5', e: '🤺', n: 'Maître d’armes', d: 'Gagner 5 duels du jour.', need: 'duel', ok: (p) => duelStats(p.id).w >= 5 },
+  { id: 'sondeur', e: '📊', n: 'Sondeur', d: 'Créer un sondage.', need: 'polls', ok: (p) => cachedPolls().some((x) => x.pid === p.id) },
+  { id: 'citoyen', e: '🗳️', n: 'Citoyen modèle', d: 'Voter à 5 sondages.', need: 'polls', ok: (p) => !!p.uid && cachedPolls().filter((x) => (x.votes || {})[p.uid] != null).length >= 5 },
 ];
+// Succès visibles : ceux des fonctions ouvertes (on(key) dit si l'Arcade, les duels... sont actifs).
+export function visibleAchievements(on = () => true) { return ACHIEVEMENTS.filter((a) => !a.need || on(a.need)); }
 // Renvoie la liste des succès débloqués (ids). score = { pts, lines } ; rank = place au podium (ou -1).
-export function unlocked(p, score, rank = -1) {
-  return ACHIEVEMENTS.filter((a) => { try { return a.ok(p, score, rank); } catch { return false; } }).map((a) => a.id);
+export function unlocked(p, score, rank = -1, on = () => true) {
+  return visibleAchievements(on).filter((a) => { try { return a.ok(p, score, rank); } catch { return false; } }).map((a) => a.id);
 }
 
 // Badges portés (2 max) affichés à côté du prénom.
@@ -65,4 +75,27 @@ export function wornHtml(p) {
   const ids = (p?.wear || []).slice(0, 2);
   const list = ids.map((id) => ACHIEVEMENTS.find((a) => a.id === id)).filter(Boolean);
   return list.length ? `<span class="worn" aria-label="Badges : ${list.map((a) => a.n).join(', ')}">${list.map((a) => `<i title="${a.n}">${a.e}</i>`).join('')}</span>` : '';
+}
+
+// ---------- Trophées ----------
+// Titres honorifiques : le (ou les) meilleur(s) de chaque catégorie, en direct. Remis le soir de la fête.
+const nightSolves = (p) => Object.entries(p.progress || {}).filter(([k, v]) => (ALL_CHAPTERS.includes(k) || k.startsWith('b_')) && typeof v === 'string' && new Date(v).getHours() < 5).length;
+export const TROPHIES = [
+  { id: 'champion', e: '🏆', n: 'Champion de Hawkins', d: 'Le plus de points au tableau', v: (p, s) => s?.pts || 0, u: 'pts' },
+  { id: 'eclair', e: '⚡', n: 'L’Éclair', d: 'Le plus de 1res places sur les énigmes', v: (p, s) => (s?.lines || []).filter(([l]) => /\(1er\)/.test(l) && !/🕹️/.test(l)).length, u: '1res places' },
+  { id: 'surprise', e: '🎲', n: 'Chasseur de surprises', d: 'Le plus d’énigmes surprises résolues', v: (p) => Object.keys(p.progress || {}).filter((k) => k.startsWith('b_')).length, u: 'surprises' },
+  { id: 'arcade', e: '🕹️', n: 'Roi de l’Arcade', d: 'Le plus de points gagnés à l’arcade', need: 'arcade', v: (p, s) => (s?.lines || []).filter((l) => String(l[2]).startsWith('arc_')).reduce((a, l) => a + l[1], 0), u: 'pts' },
+  { id: 'duel', e: '⚔️', n: 'Champion des duels', d: 'Le plus de duels gagnés', need: 'duel', v: (p) => duelStats(p.id).w, u: 'victoires' },
+  { id: 'expert', e: '🔥', n: 'Cerveau d’élite', d: 'Le plus de chapitres experts résolus', v: (p) => EXPERT.filter((c) => p.progress?.[c]).length, u: 'experts' },
+  { id: 'nuit', e: '🌙', n: 'Oiseau de nuit', d: 'Le plus d’énigmes résolues entre minuit et 5 h', v: nightSolves, u: 'énigmes' },
+  { id: 'avent', e: '🗓️', n: 'Le plus fidèle', d: 'Le plus de portes du calendrier ouvertes', v: (p) => adventOpened(p), u: 'portes' },
+  { id: 'voix', e: '🗳️', n: 'La voix du peuple', d: 'Le plus de votes aux sondages', need: 'polls', v: (p) => (p.uid ? cachedPolls().filter((x) => (x.votes || {})[p.uid] != null).length : 0), u: 'votes' },
+];
+export function trophies(people, sb, on = () => true) {
+  const ranked = people.filter((p) => (p.uid || (isKid(p) && p.parent)) && !isKid(p));
+  return TROPHIES.filter((t) => !t.need || on(t.need)).map((t) => {
+    const vals = ranked.map((p) => [p, (() => { try { return t.v(p, sb.get(p.id)) || 0; } catch { return 0; } })()]);
+    const best = Math.max(0, ...vals.map((x) => x[1]));
+    return { ...t, best, holders: best > 0 ? vals.filter((x) => x[1] === best).map((x) => x[0]) : [] };
+  });
 }

@@ -195,3 +195,7 @@ export function dtmf(key, dur = 0.16) {
   const f = DTMF[key]; if (!f) return;
   f.forEach((x) => beep(x, dur, 'sine', 0.1));
 }
+
+// Pour la radio : accès au contexte audio et arrêt de la musique d'ambiance.
+export function audioOut() { const c = ac(); return c ? { c, master } : null; }
+export function pauseAmbient() { if (music) { stopMusic(); prefs.music = false; savePrefs(); refreshButtons(); } }

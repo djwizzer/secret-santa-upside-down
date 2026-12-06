@@ -14,7 +14,7 @@ import {
 import { unhide, normalize } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
 import { PROLOGUE, EPILOGUE } from './lore.js';
-import { CHAPTERS, EXPERT, ALL_CHAPTERS, setArcadeScores } from './game.js';
+import { CHAPTERS, EXPERT, ALL_CHAPTERS, setArcadeScores, checkAutoSurprise } from './game.js';
 import { ICONS } from './icons.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
@@ -137,6 +137,7 @@ export async function render() {
   const fn = routes[name] || pageHome;
   try {
     state.config = await loadConfig();
+    if (state.user) checkAutoSurprise(state.config).catch(() => {});
     if (state.config.game.arcade && Date.now() - arcadeLoadedAt > 30000) {
       arcadeLoadedAt = Date.now();
       try { setArcadeScores(await backend.list('arcade')); } catch { /* sans arcade */ }

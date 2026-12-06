@@ -133,6 +133,12 @@ service cloud.firestore {
     match /bonus/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();
+      // Surprises automatiques : le premier joueur qui ouvre le site après l'heure prévue la crée (création seulement).
+      allow create: if signedIn() && id.matches('b_auto_[0-9]{8}_[0-9]')
+        && get(/databases/$(db)/documents/config/game).data.get('autoSurprise', {}).get('on', false) == true
+        && request.resource.data.keys().hasOnly(['kind', 'n', 'pool', 'pn', 'tn', 'topic', 'title', 'open', 'createdAt', 'auto'])
+        && request.resource.data.kind == 'surprise' && request.resource.data.auto == true && request.resource.data.open == true
+        && request.resource.data.title is string && request.resource.data.title.size() < 100;
     }
     // « Je m'en occupe » sur les mini-listes : un seul joueur par idée, il peut annuler.
     // Énigmes collectives : chaque joueur ne lit que SON morceau ; seul l'organisateur distribue.

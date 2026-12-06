@@ -98,7 +98,12 @@ export async function surpriseFor(bonus, pid, noST = false, kid = false) {
   const fits = (it) => (kid ? it.kid : !it.kid && !(noST && it.st));
   const all = bank.items.map((it, i) => [it, i]).filter(([it]) => fits(it));
   let order, k;
-  if (bonus.pool) {
+  const topical = bonus.topic && bonus.topic !== 'mix' ? all.filter(([it]) => it.t === bonus.topic) : [];
+  if (topical.length) {
+    // Surprise à thème : d'abord les énigmes variées du thème, puis les autres du même thème.
+    order = [...shuffle(topical.filter(([it]) => it.v).map(([, i]) => i)), ...shuffle(topical.filter(([it]) => !it.v).map(([, i]) => i))];
+    k = bonus.tn || 0;
+  } else if (bonus.pool) {
     // Nouvelle banque : d'abord les énigmes variées (v2), puis les anciennes.
     order = [...shuffle(all.filter(([it]) => it.v).map(([, i]) => i)), ...shuffle(all.filter(([it]) => !it.v).map(([, i]) => i))];
     k = bonus.pn || 0;
@@ -110,13 +115,54 @@ export async function surpriseFor(bonus, pid, noST = false, kid = false) {
   const item = bank.items[order[k % order.length]];
   return { step: { id: bonus.id, kind: 'bonus', surprise: true, title: bonus.title, intro: 'Une énigme surprise vient de tomber ! Chacun a la sienne. Les plus rapides gagnent le plus de points.', question: item.q, hints: item.hints, hashes: item.hashes, rewards: item.rewards }, salt: bank.salt };
 }
-export async function launchSurprise() {
+export const SURPRISE_TOPICS = [
+  ['mix', '🎲 Tout mélangé'], ['logique', '🧩 Logique et intrus'], ['calcul', '🔢 Calcul et suites'], ['rebus', '🖼️ Rébus et films en émojis'],
+  ['mots', '🔤 Mots et codes secrets'], ['devinettes', '❓ Devinettes'], ['culture', '🌍 Culture générale'], ['stranger', '📺 Stranger Things'],
+];
+const topicLabel = (t) => (SURPRISE_TOPICS.find(([id]) => id === t) || SURPRISE_TOPICS[0])[1];
+// Prépare le document d'une nouvelle surprise (numéros, thème). topic 'random' = thème tiré au hasard.
+export function surpriseDoc(all, topic = 'mix', seed = Math.random()) {
+  if (topic === 'random') topic = SURPRISE_TOPICS[1 + Math.floor(seed * (SURPRISE_TOPICS.length - 1))][0];
+  const sur = all.filter((b) => b.kind === 'surprise');
+  const n = sur.length;
+  return { kind: 'surprise', n, pool: 2, pn: sur.filter((b) => b.pool).length, tn: sur.filter((b) => (b.topic || 'mix') === topic).length, topic,
+    title: `🎲 Énigme surprise n°${n + 1}${topic !== 'mix' ? ` · ${topicLabel(topic).replace(/^\S+\s/, '')}` : ''}`, open: true, createdAt: new Date().toISOString() };
+}
+// Lancement automatique : N surprises par jour, à des heures tirées au hasard (les mêmes pour tout le monde),
+// déclenchées par le premier joueur qui ouvre le site après l'heure prévue (pas besoin de serveur).
+export function autoSlots(cfg, day = new Date()) {
+  const a = cfg?.game?.autoSurprise;
+  if (!a?.on) return [];
+  const per = Math.max(1, Math.min(4, Number(a.perDay) || 1));
+  const from = Math.max(0, Math.min(23, Number.isFinite(+a.from) ? +a.from : 10)), to = Math.max(from + 1, Math.min(24, Number(a.to) || 21));
+  const ymd = `${day.getFullYear()}${String(day.getMonth() + 1).padStart(2, '0')}${String(day.getDate()).padStart(2, '0')}`;
+  const span = ((to - from) * 60) / per;
+  return Array.from({ length: per }, (_, i) => {
+    const min = Math.floor(from * 60 + i * span + (fnv(`${ymd}:${i}:auto`) % Math.max(1, Math.floor(span))));
+    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(min / 60), min % 60);
+    return { id: `b_auto_${ymd}_${i}`, at, seed: (fnv(`${ymd}:${i}:topic`) % 1000) / 1000 };
+  });
+}
+let autoCheckedAt = 0;
+export async function checkAutoSurprise(cfg) {
+  const a = cfg?.game?.autoSurprise;
+  if (!a?.on || Date.now() - autoCheckedAt < 120000) return;
+  autoCheckedAt = Date.now();
+  const due = autoSlots(cfg).filter((s) => s.at <= new Date() && (!a.since || s.at >= new Date(a.since)));
+  if (!due.length) return;
   const all = await backend.list('bonus');
-  const n = all.filter((b) => b.kind === 'surprise').length;
-  const pn = all.filter((b) => b.kind === 'surprise' && b.pool).length;
+  for (const s of due) {
+    if (all.some((b) => b.id === s.id)) continue;
+    const doc = { ...surpriseDoc(all, a.topic || 'mix', s.seed), auto: true };
+    try { await backend.set(`bonus/${s.id}`, doc); all.push({ id: s.id, ...doc }); } catch { /* déjà lancée par quelqu'un d'autre */ }
+  }
+}
+export async function launchSurprise(topic = 'mix') {
+  const all = await backend.list('bonus');
   const id = 'b_' + randomId(10);
-  await backend.set(`bonus/${id}`, { kind: 'surprise', n, pool: 2, pn, title: `🎲 Énigme surprise n°${n + 1}`, open: true, createdAt: new Date().toISOString() });
-  return n + 1;
+  const doc = surpriseDoc(all, topic);
+  await backend.set(`bonus/${id}`, doc);
+  return doc.title;
 }
 
 // Vérifie une réponse. Renvoie la récompense déchiffrée, ou null.

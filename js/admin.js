@@ -3,7 +3,7 @@ import { backend, DEMO, newId } from './backend.js';
 import { state, shell, render, logout, fullName } from './app.js';
 import { $, esc, toast, modal, copyText, formatDate } from './ui.js';
 import { avatarHtml } from './profile.js';
-import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, EXPERT, LATE_CHAPTERS, CLUE_CHAPTERS, NAME_CHAPTERS, revealState, nameState, scoreBoard, launchSurprise } from './game.js';
+import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, EXPERT, LATE_CHAPTERS, CLUE_CHAPTERS, NAME_CHAPTERS, revealState, nameState, scoreBoard, launchSurprise, SURPRISE_TOPICS, autoSlots } from './game.js';
 import { randomId } from './crypto.js';
 import { MAX_WORD } from './words.js';
 import { resetCustomMusic } from './sound.js';
@@ -303,7 +303,25 @@ async function jeu() {
     <h3 class="section">Énigmes bonus</h3>
     <div class="card">
       <p class="small muted">Dans le tableau : ✓ = résolu, 🃏 = résolu avec un joker.</p>
-      <div class="row between surprise-row"><span><b>🎲 Énigme surprise</b><br><small class="muted">Chaque joueur reçoit une énigme courte différente, tirée d’une banque (culture générale, ou Stranger Things pour les fans). Les 3 plus rapides gagnent le plus. Tu joues aussi : tu ne connais pas les réponses !</small></span><button class="btn primary small" id="surprise">Lancer</button></div>
+      <div class="surprise-box">
+        <b>🎲 Énigmes surprises</b>
+        <small class="muted">Chaque joueur reçoit une énigme différente, tirée d’une banque. Les 3 plus rapides gagnent le plus. Tu joues aussi : tu ne connais pas les réponses !</small>
+        <div class="surprise-launch">
+          <label class="field"><span>Sujet</span><select id="sur-topic">${SURPRISE_TOPICS.map(([id, l]) => `<option value="${id}">${l}</option>`).join('')}</select></label>
+          <div class="row wrap"><button type="button" class="btn primary" id="surprise">🚀 Lancer maintenant</button><button type="button" class="btn" id="surprise-rnd">🎰 Lancer un sujet au hasard</button></div>
+        </div>
+        <form id="auto-form" class="auto-box">
+          <label class="switch-row"><input type="checkbox" name="on" ${game.autoSurprise?.on ? 'checked' : ''}><span><b>⏰ Lancement automatique</b><br><small class="muted">Des surprises tombent toutes seules chaque jour, à une heure au hasard dans le créneau choisi.</small></span></label>
+          <div class="auto-grid">
+            <label class="field"><span>Par jour</span><select name="perDay">${[1, 2, 3, 4].map((n) => `<option ${Number(game.autoSurprise?.perDay || 1) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+            <label class="field"><span>Entre</span><select name="from">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${Number(game.autoSurprise?.from ?? 10) === h ? 'selected' : ''}>${h} h</option>`).join('')}</select></label>
+            <label class="field"><span>Et</span><select name="to">${Array.from({ length: 24 }, (_, h) => h + 1).map((h) => `<option value="${h}" ${Number(game.autoSurprise?.to ?? 21) === h ? 'selected' : ''}>${h} h</option>`).join('')}</select></label>
+          </div>
+          <label class="field"><span>Sujet des surprises automatiques</span><select name="topic"><option value="random" ${game.autoSurprise?.topic === 'random' ? 'selected' : ''}>🎰 Un sujet au hasard à chaque fois</option>${SURPRISE_TOPICS.map(([id, l]) => `<option value="${id}" ${(game.autoSurprise?.topic || 'mix') === id ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <button class="btn small primary">Enregistrer le réglage</button>
+          ${game.autoSurprise?.on ? `<p class="small muted">Aujourd’hui : ${autoSlots(state.config).map((x) => `vers ${x.at.getHours()} h ${String(x.at.getMinutes()).padStart(2, '0')}${x.at <= new Date() ? ' (passée)' : ''}`).join(', ')}. Elles se lancent dès qu’un joueur ouvre le site après l’heure prévue.</p>` : ''}
+        </form>
+      </div>
       <p class="small muted">Tu peux aussi ajouter tes propres énigmes pour les autres (tu connais la réponse, donc elles ne comptent pas pour toi 😉).</p>
       ${bonus.map((b) => `
         <div class="row between bonus-row" data-id="${esc(b.id)}">
@@ -596,7 +614,24 @@ const bind = {
     }));
     $('#surprise')?.addEventListener('click', async () => {
       if (!await modal({ title: 'Lancer une énigme surprise ?', body: '<p>Elle apparaît tout de suite au QG de chaque joueur. Pense à prévenir dans le tchat 😉</p>', confirm: '🎲 Lancer' })) return;
-      try { const n = await launchSurprise(); toast(`Énigme surprise n°${n} lancée !`, 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
+      try { const t = await launchSurprise($('#sur-topic').value); toast(`${t} lancée !`, 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
+    });
+    $('#surprise-rnd')?.addEventListener('click', async () => {
+      if (!await modal({ title: 'Lancer un sujet au hasard ?', body: '<p>Le sujet est tiré au sort, même toi tu ne sais pas lequel ce sera 🎰</p>', confirm: '🎰 Lancer' })) return;
+      try { const t = await launchSurprise('random'); toast(`${t} lancée !`, 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
+    });
+    $('#auto-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const prev = state.config.game.autoSurprise || {};
+      const on = f.on.checked;
+      const from = Number(f.from.value);
+      const a = { on, perDay: Number(f.perDay.value), from, to: Math.max(from + 1, Number(f.to.value)), topic: f.topic.value, since: on ? (prev.on && prev.since ? prev.since : new Date().toISOString()) : null };
+      try {
+        await backend.set('config/game', { autoSurprise: a }, true);
+        state.config.game.autoSurprise = a;
+        toast(on ? '⏰ Lancement automatique activé' : 'Lancement automatique coupé', 'ok'); render();
+      } catch (err) { toast(err.message, 'error'); }
     });
     $('#bf').addEventListener('submit', async (e) => {
       e.preventDefault();

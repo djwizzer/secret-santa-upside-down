@@ -951,3 +951,12 @@ body.chat-mode.typing h1.title, body.chat-mode.typing .lead.small { display: non
 .code-grid input { width: 100%; min-height: 52px; text-align: center; font-family: var(--mono); font-size: 2rem; padding: 0; border-radius: 10px; }
 .code-grid input.mine { border-color: var(--gold); color: var(--gold); background: rgba(255, 210, 59, .08); }
 .quick-open .btn { white-space: normal; max-width: 100%; text-align: left; }
+
+/* Énigmes surprises : lancement manuel / auto */
+.surprise-box{display:flex;flex-direction:column;gap:.6rem;margin:.8rem 0;padding:.9rem;border:1px solid rgba(255,60,60,.35);border-radius:14px;background:rgba(255,30,30,.06)}
+.surprise-launch{display:flex;flex-direction:column;gap:.5rem}
+.surprise-launch .row.wrap{display:flex;flex-wrap:wrap;gap:.5rem}
+.auto-box{display:flex;flex-direction:column;gap:.5rem;padding-top:.7rem;border-top:1px dashed rgba(255,255,255,.15)}
+.auto-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.switch-row{display:flex;gap:.6rem;align-items:flex-start;cursor:pointer}
+.switch-row input{width:1.3rem;height:1.3rem;margin-top:.15rem;accent-color:#e50914;flex:none}

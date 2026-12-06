@@ -1079,10 +1079,8 @@ async function pageDossier() {
 }
 
 // ---------- Énigmes ----------
-const LEGEND_HELP = `<details class="card how legend-help"><summary>❓ À quoi sert la légende ?</summary>
-  <p>Le soir de la fête, chaque cadeau porte un <b>symbole</b> et une <b>lettre</b> (ceux que le tirage t’a donnés). Mises dans le bon ordre, toutes les lettres forment le <b>mot final</b> qui déclenche la grande révélation : qui a offert quoi à qui.</p>
-  <p>La légende dit <b>à quelle place</b> va chaque symbole. Exemple : si la légende dit <b>❄ = 1</b> et que le paquet avec un flocon porte la lettre <b>S</b>, le mot commence par S.</p>
-  <p>Chacun ne récupère que quelques pages : il faudra mettre vos légendes en commun le soir J !</p>
+const LEGEND_HELP = `<details class="legend-help"><summary>❓ À quoi ça sert ?</summary>
+  <p>À la fête, chaque cadeau porte un <b>symbole</b> et une <b>lettre</b>. La légende donne la <b>place</b> de chaque symbole (❄ = 1 : la lettre du flocon est la 1re). Mettez vos pages en commun pour trouver le <b>mot final</b> !</p>
 </details>`;
 function legendTable(map, highlight = null) {
   const rows = [...map.entries()].sort((a, b) => a[0] - b[0]);
@@ -1170,8 +1168,7 @@ async function pageRiddles() {
       <a class="sur-card" href="#/enigme/${esc(b.id)}"><span class="sur-dice">🎲</span><span class="sur-body"><em class="sur-tag">● À RÉSOUDRE</em><b>${esc(b.title.replace(/^🎲\s*/, ''))}</b><small>+${POINTS.bonusRank[0]} pts au 1er · +${POINTS.bonusRank[1]} au 2e · +${POINTS.bonusRank[2]} au 3e</small></span><span class="sur-go">Jouer ›</span><b class="pill-n abs">1</b></a>`).join('')}</div>` : '<p class="muted small">✅ Aucune énigme surprise en attente. La prochaine peut tomber à tout moment !</p>'}${doneN ? `<p class="muted small">${doneN} déjà résolue${doneN > 1 ? 's' : ''} : retrouve-les dans ton historique ci-dessous.</p>` : ''}`; })()}
     ${await historyHtml(story, allBonus)}
     <h3 class="section">Ta légende</h3>
-    ${LEGEND_HELP}
-    <div class="card">${legendTable(state.config.game.legendFull ? fullLegend() : collectedLegend(state.me.pid))}</div>`, { title: 'Les chapitres' });
+    <div class="card">${legendTable(state.config.game.legendFull ? fullLegend() : collectedLegend(state.me.pid))}${LEGEND_HELP}</div>`, { title: 'Les chapitres' });
   document.querySelectorAll('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Ce chapitre n’est pas encore ouvert.'); }));
 }
 
@@ -1363,8 +1360,7 @@ async function pageParty() {
       </ol>
     </section>
     <h3 class="section">Ta légende</h3>
-    ${LEGEND_HELP}
-    <div class="card">${legendTable(legend)}</div>
+    <div class="card">${legendTable(legend)}${LEGEND_HELP}</div>
     <h3 class="section">La guirlande</h3>
     <div id="wall"></div>
     <div class="row center"><button class="btn primary big" id="go">Allumer !</button></div>`, { title: 'La Soirée' });

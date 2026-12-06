@@ -476,7 +476,7 @@ async function pageHome() {
     { n: 'II', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
     { n: 'III', t: step('act2').title, href: '#/tirage', open: rv.open && !!draw, done: !!cachedReveal(state.me.pid) || !!progress.act2, sub: !draw ? 'Le tirage n’a pas encore eu lieu' : rv.open ? 'Découvre qui tu dois gâter' : revealWaitText(rv) },
     { n: '🔓', t: 'Le prénom de ton protégé', href: '#/tirage', open: rv.open && nv.open && !!draw, done: nv.open && !!cachedReveal(state.me.pid), sub: nv.open ? 'Révélé ! Ouvre ton tirage' : `${nv.finished}/${nv.total} ont fini les chapitres 4 à 6${nv.at ? ` · le ${formatDate(nv.at.toISOString())}` : ''}` },
-    ...(event.miniEnabled ? [{ n: '🍬', t: 'Les mini-cadeaux', href: '#/minis', open: true, done: miniDone >= people.length - 1 && people.length > 1, sub: rv.open && draw ? `${miniDone} / ${Math.max(0, people.length - 1)} trouvés · ${myMinis.length} idée(s) dans ta mini-liste` : `${myMinis.length} idée(s) dans ta mini-liste · celles des autres se dévoilent avec le tirage` }] : []),
+    ...(event.miniEnabled ? [{ n: '🍬', t: 'Les mini-cadeaux', href: '#/minis', open: true, done: false, sub: rv.open && draw ? `Facultatif · pour offrir un p’tit cadeau en plus · ${myMinis.length} idée(s) dans ta mini-liste` : `Facultatif · ${myMinis.length} idée(s) dans ta mini-liste · celles des autres se dévoilent avec le tirage` }] : []),
     { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
   ];
   const sb = scoreBoard(people, state.config);
@@ -595,7 +595,7 @@ function remindersFor({ p, game, event, draw, rv, myWishes, myMinis, solo, kid, 
   const out = [];
   if (game.act1 && !prog.act1) out.push(['#/portail', '🚪 Franchis le Portail (Acte I)']);
   if (!solo && !myWishes.length) out.push(['#/liste', '🎁 Ta liste d’envies est vide : ajoute des idées']);
-  if ((solo || event.miniEnabled) && !myMinis.length) out.push(['#/mini', solo ? '🎁 Ta liste de cadeaux est vide' : '🍬 Ta mini-liste est vide']);
+  if (solo && !myMinis.length) out.push(['#/mini', '🎁 Ta liste de cadeaux est vide']);
   if (!p.avatar || Object.values(p.profile || {}).filter(Boolean).length < 2) out.push(['#/profil', '👤 Complète ton profil (avatar, tailles, goûts)']);
   const todo = CHAPTERS.filter((c) => game[c] && !prog[c]);
   if (todo.length) {
@@ -604,10 +604,6 @@ function remindersFor({ p, game, event, draw, rv, myWishes, myMinis, solo, kid, 
     out.push([`#/enigme/${todo[0]}`, `🔦 ${todo.length} chapitre${todo.length > 1 ? 's' : ''} à résoudre${urgent ? ` · plus que ${days} jour${days > 1 ? 's' : ''} avant la révélation !` : ''}`]);
   }
   if (today >= 1 && today <= 24 && !prog[adventKey(today)]) out.push(['#/avent', `🗓️ Ouvre la porte n°${today} du calendrier`]);
-  if (!solo && !kid && event.miniEnabled && draw && rv.open) {
-    const left = Math.max(0, people.filter((x) => x.firstName && x.id !== p.id).length - miniDone);
-    if (left) out.push(['#/minis', `🍬 ${left} mini-cadeau${left > 1 ? 'x' : ''} à trouver`]);
-  }
   return out;
 }
 // Toast quand un nouveau succès est débloqué (mémorisé sur l'appareil).
@@ -814,7 +810,7 @@ async function pageMyList(kind = 'big') {
   view().innerHTML = shell(`
     ${listsNav(kind)}
     <p class="lead">${kid ? 'Ta liste de cadeaux. <b>Tout le monde peut la voir</b> : ajoute plein d’idées (avec un lien ou une photo si tu peux) !' : mini
-      ? `Des petits plaisirs à <b>${esc(event.miniBudget)} € maximum</b>. Tout le monde voit cette liste : chacun t’offrira un mini-cadeau.`
+      ? `Des petits plaisirs à <b>${esc(event.miniBudget)} € maximum</b>. Elle est <b>facultative</b> : elle sert si quelqu’un veut te faire un autre p’tit cadeau, en plus de ton Secret Santa. Tout le monde peut la voir.`
       : `Le gros cadeau (budget : <b>${esc(event.budget)} €</b>). Seul ton Secret Santa pourra voir cette liste.`}</p>
     <button class="btn primary" id="add">+ Ajouter ${kid ? 'une idée' : mini ? 'un mini-cadeau' : 'une envie'}</button>
     <div class="wishes">${wishes.map((w) => wishCard(w, true)).join('') || `<p class="muted">${mini ? 'Ta mini-liste est vide. Pense à plusieurs petites idées : chacun en choisira une !' : 'Ta liste est vide pour l’instant.'}</p>`}</div>
@@ -874,7 +870,7 @@ async function pageMinis() {
   const secret = event.miniEnabled && !open ? `<div class="card center"><h2>🍬 Encore secret...</h2><p>Les mini-listes des adultes se dévoilent <b>au moment de la révélation du tirage</b>${rv.at ? `, le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : ''}.</p>${isKid(state.me.participant) ? '' : isGuest(state.me.participant) ? '<p>En attendant, remplis ta liste !</p><a class="btn primary" href="#/mini">Ma liste</a>' : '<p>En attendant, remplis la tienne !</p><a class="btn primary" href="#/mini">Ma mini-liste</a>'}</div>` : '';
   view().innerHTML = shell(`
     ${listsNav('minis')}
-    ${open ? `<p class="lead">En plus du Secret Santa, chacun offre un <b>mini-cadeau</b> (${esc(event.miniBudget)} € max) à tous les autres. Coche les personnes pour qui c’est fait : toi seul vois ces cases.</p>` : ''}
+    ${open ? `<p class="lead"><b>Facultatif</b> : si tu veux faire un autre p’tit cadeau (${esc(event.miniBudget)} € max) à quelqu’un d’autre que ton protégé, pioche une idée dans sa mini-liste. Tu peux cocher ceux pour qui c’est fait : toi seul vois ces cases.</p>` : ''}
     ${kids.length ? `<p class="lead">${kids.length > 1 ? `${esc(kids.map((k) => k.firstName).join(', '))} ne participent pas au tirage, mais leurs listes sont visibles` : `${esc(kids[0].firstName)} ne participe pas au tirage, mais sa liste est visible`} par tout le monde dès maintenant.</p>` : ''}
     ${people.length ? `<div class="card progress-mini"><b>${done} / ${people.length}</b> cadeaux trouvés<div class="bar"><i style="width:${(done / people.length) * 100}%"></i></div></div>` : ''}
     ${people.map((p, i) => `
@@ -1380,7 +1376,7 @@ async function pageRules() {
       <h3>Le principe</h3>
       <p>Chacun offre un cadeau à une seule personne, tirée au sort en secret. Budget : <b>${esc(event.budget)} €</b>.</p>
       <h3>Le déroulé</h3>
-      ${event.miniEnabled ? `<p><b>🍬 Les mini-cadeaux</b> : en plus, chacun remplit une mini-liste (${esc(event.miniBudget)} € max par objet), dévoilée à tous au moment de la révélation du tirage. Tout le monde offre un petit cadeau à tout le monde.</p>` : ''}
+      ${event.miniEnabled ? `<p><b>🍬 Les mini-cadeaux</b> : en plus, chacun remplit une mini-liste (${esc(event.miniBudget)} € max par objet), dévoilée à tous au moment de la révélation du tirage. Elle est <b>facultative</b> : elle sert si tu veux faire un autre p’tit cadeau à quelqu’un d’autre que ton protégé.</p>` : ''}
       <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies. Seule la personne qui doit te gâter pourra la voir.</p>
       <p><b>Acte II · Les chapitres 1 à 3</b> : chacun fait avancer l’histoire (Dossier Hawkins), donne une page de la <b>légende</b>, des points, et ensemble ils ouvrent la <b>révélation du tirage</b>. <b>Ton propre Secret Santa reste secret jusqu’à la soirée</b> : tu le découvres quand il te remet ton cadeau !</p>
       <p><b>Acte III · Le Tirage</b> : ${event.revealAt ? `le <b>${esc(formatDate(event.revealAt))}</b>` : 'à la date fixée par l’organisateur'}, si tout le groupe a fini les chapitres 1 à 3, chacun découvre la <b>liste d’envies</b> de la personne qu’il gâte (mais pas encore son prénom !), peut lui <b>écrire anonymement</b>, et les mini-listes se dévoilent. Tu reçois aussi ton <b>sceau</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>

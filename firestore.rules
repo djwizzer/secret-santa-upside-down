@@ -142,24 +142,50 @@ service cloud.firestore {
         && request.resource.data.at is string;
       allow delete: if signedIn() && (ownsOrParent(resource.data.by) || isAdmin());
     }
-    // Tchat de groupe : chaque joueur écrit en son nom, personne ne modifie, l'admin peut supprimer.
+    // Réponse citée (facultative) : { id, name, text } courts.
+    function replyOk() {
+      let d = request.resource.data;
+      return !('rep' in d) || (d.rep is map && d.rep.keys().hasOnly(['id', 'name', 'text'])
+        && d.rep.id is string && d.rep.id.size() <= 40 && d.rep.name is string && d.rep.name.size() <= 40
+        && d.rep.text is string && d.rep.text.size() <= 160);
+    }
+    // Réactions : seul le champ « re » change, et une seule clé de « re » (celle de l'auteur de la réaction).
+    function reactKey() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['re'])
+        && request.resource.data.re is map && request.resource.data.re.size() <= 60
+        && request.resource.data.re.diff(resource.data.get('re', {})).affectedKeys().size() == 1;
+    }
+    function reactVal(k) { return request.resource.data.re[k] is string && request.resource.data.re[k].size() <= 16; }
+    function changedReacts() { return request.resource.data.re.diff(resource.data.get('re', {})).affectedKeys(); }
+    // Dans le groupe, la clé est l'uid du compte qui réagit.
+    function groupReactOk() { return changedReacts().hasOnly([request.auth.uid]) && reactVal(request.auth.uid); }
+    // Dans un canal anonyme, la clé est le côté (santa ou kid).
+    function sideReactOk() {
+      return changedReacts().hasOnly(['santa', 'kid'])
+        && (!('santa' in request.resource.data.re) || reactVal('santa'))
+        && (!('kid' in request.resource.data.re) || reactVal('kid'));
+    }
+
+    // Tchat de groupe : chaque joueur écrit en son nom, réagit en son nom, supprime ses messages ; l'admin peut tout supprimer.
     match /chat/{id} {
       allow read: if signedIn();
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['pid', 'name', 'text', 'at'])
+      allow update: if signedIn() && reactKey() && groupReactOk();
+      allow create: if signedIn() && replyOk()
+        && request.resource.data.keys().hasOnly(['pid', 'name', 'text', 'at', 'rep'])
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
         && request.resource.data.at is string
         && ownsOrParent(request.resource.data.pid)
         && request.resource.data.name == get(/databases/$(db)/documents/participants/$(request.resource.data.pid)).data.firstName;
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && ownsOrParent(resource.data.pid));
     }
     // Messages anonymes Santa ⇄ protégé : le canal n'est connu que par son identifiant secret,
     // livré chiffré aux deux personnes lors du tirage. Impossible de lister les canaux.
     match /santa/{cid}/msgs/{id} {
       allow read: if signedIn() && cid.size() >= 16;
-      allow create: if signedIn() && cid.size() >= 16
-        && request.resource.data.keys().hasOnly(['side', 'text', 'at'])
+      allow update: if signedIn() && cid.size() >= 16 && reactKey() && sideReactOk();
+      allow create: if signedIn() && cid.size() >= 16 && replyOk()
+        && request.resource.data.keys().hasOnly(['side', 'text', 'at', 'rep'])
         && request.resource.data.side in ['santa', 'kid']
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500

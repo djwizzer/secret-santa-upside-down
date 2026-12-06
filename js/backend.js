@@ -101,7 +101,14 @@ function demoImpl() {
     if (op.type === 'set') s.docs[op.path] = op.merge ? { ...(s.docs[op.path] || {}), ...clone(op.data) } : clone(op.data);
     else if (op.type === 'update') {
       if (!s.docs[op.path]) throw err('not-found');
-      s.docs[op.path] = { ...s.docs[op.path], ...clone(op.data) };
+      const d = { ...s.docs[op.path] };
+      for (const [k, v] of Object.entries(clone(op.data))) {
+        if (!k.includes('.')) { d[k] = v; continue; }
+        const parts = k.split('.'); let o = d;
+        for (const p of parts.slice(0, -1)) { o[p] = o[p] && typeof o[p] === 'object' ? { ...o[p] } : {}; o = o[p]; }
+        o[parts[parts.length - 1]] = v;
+      }
+      s.docs[op.path] = d;
     } else if (op.type === 'delete') delete s.docs[op.path];
   };
   return {

@@ -2,7 +2,7 @@
 // Les canaux anonymes utilisent un identifiant secret (cid) tiré au sort avec le tirage et livré
 // chiffré aux deux personnes : ni le protégé ni l'organisateur ne savent qui est le Santa.
 import { backend, DEMO, newId } from './backend.js';
-import { $, esc, toast } from './ui.js';
+import { $, esc, toast, modal } from './ui.js';
 import { sfx } from './sound.js';
 import { cachedReveal, cachedClues, outOfDraw } from './game.js';
 import { avatarHtml } from './profile.js';
@@ -70,9 +70,19 @@ function open(k, path, side) {
   let first = true;
   c.unsub = backend.watch(path, MAX, (list) => {
     const before = c.msgs.length ? c.msgs[c.msgs.length - 1].at : '';
+    const prevMsgs = c.msgs;
     c.msgs = list;
     const fresh = !first && list.some((m) => m.at > before && !isMine(k, m));
     const ping = k === 'group' && !first && list.find((m) => m.at > before && mentionsMe(m));
+    if (!first) {
+      const old = Object.fromEntries(prevMsgs.map((m) => [m.id, m.re || {}]));
+      const mk = k === 'group' ? backend.user()?.uid : side;
+      for (const m of list) {
+        if (!isMine(k, m) || !old[m.id]) continue;
+        const nu = Object.entries(m.re || {}).find(([w, e]) => e && w !== mk && old[m.id][w] !== e);
+        if (nu) { toast(`${nu[1]} ${k === 'group' ? reactorName(k, nu[0]) : (k === 'santa' ? 'Ton Santa' : 'Ton protégé')} a réagi à ton message`); break; }
+      }
+    }
     if (ping && currentKey() !== 'group') toast(`📣 ${ping.name} t’a mentionné dans le talkie !`);
     first = false;
     if (currentKey() === k) { drawMessages(); markSeen(k); if (fresh) sfx('walkie'); } else if (fresh) sfx('click');
@@ -102,19 +112,87 @@ function time(iso) {
   return new Date().toDateString() === d.toDateString() ? hm : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${hm}`;
 }
 let otherLabel = '';
+const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🎄', '🔥', '🎅'];
+const EMOJIS = ['😀', '😂', '🤣', '😍', '🥰', '😎', '🤔', '😱', '😭', '😡', '🥳', '🤫', '👍', '👏', '🙏', '💪', '❤️', '🔥', '✨', '🎄', '🎅', '🤶', '🦌', '⛄', '❄️', '🎁', '🍪', '🥂', '🔦', '📻', '👾', '🧇'];
+let selected = null;   // id du message dont le menu est ouvert
+let replyTo = null;    // { id, name, text }
+let lastTap = { id: null, t: 0 };
+
+const myKey = (k) => (k === 'group' ? backend.user()?.uid : channels[k]?.side);
+const authorName = (k, m) => (k === 'group' ? m.name : isMine(k, m) ? 'Toi' : otherLabel);
+const dayKey = (iso) => new Date(iso).toDateString();
+function dayLabel(iso) {
+  const d = new Date(iso); const today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'Aujourd’hui';
+  if (d.toDateString() === y.toDateString()) return 'Hier';
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function reactorName(k, key) {
+  if (k !== 'group') return key === channels[k]?.side ? 'Toi' : otherLabel || 'L’autre';
+  if (key === backend.user()?.uid) return 'Toi';
+  return Object.values(peopleById).find((p) => p.uid === key && !p.kid)?.firstName || '?';
+}
+function reactsHtml(k, m) {
+  const by = {};
+  for (const [who, e] of Object.entries(m.re || {})) if (e) (by[e] ||= []).push(who);
+  const list = Object.entries(by);
+  if (!list.length) return '';
+  const mk = myKey(k);
+  return `<div class="reacts">${list.map(([e, ws]) => `<button type="button" class="react ${ws.includes(mk) ? 'mine' : ''}" data-id="${esc(m.id)}" data-e="${esc(e)}" title="${esc(ws.map((w) => reactorName(k, w)).join(', '))}" aria-label="${esc(e)} ${ws.length} : ${esc(ws.map((w) => reactorName(k, w)).join(', '))}">${esc(e)}${ws.length > 1 ? `<span>${ws.length}</span>` : ''}</button>`).join('')}</div>`;
+}
+function menuHtml(k, m) {
+  const mine = isMine(k, m);
+  const cur = (m.re || {})[myKey(k)] || '';
+  return `<div class="msg-menu" role="menu">
+    <div class="quick">${QUICK.map((e) => `<button type="button" class="q ${cur === e ? 'on' : ''}" data-q="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}</div>
+    <div class="mm-acts">
+      <button type="button" data-act="reply">↩️ Répondre</button>
+      <button type="button" data-act="copy">📋 Copier</button>
+      ${k === 'group' && mine ? '<button type="button" data-act="del" class="danger">🗑️ Supprimer</button>' : ''}
+    </div></div>`;
+}
 function drawMessages() {
   const k = currentKey();
   const box = $('#chat-list');
   const c = channels[k];
   if (!box || !c) return;
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-  box.innerHTML = c.msgs.length ? c.msgs.map((m) => {
+  let html = ''; let prev = null;
+  for (const m of c.msgs) {
     const mine = isMine(k, m);
-    const who = k === 'group' ? m.name : otherLabel;
-    const av = k === 'group' && !mine ? `<span class="msg-av">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}</span>` : '';
-    return `<div class="msg-row ${mine ? 'mine' : ''}">${av}<div class="msg ${mine ? 'mine' : ''}${k === 'group' && mentionsMe(m) ? ' pinged' : ''}">${mine ? '' : `<b class="who">${esc(who)}</b>`}<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p><small>${esc(time(m.at))}</small></div></div>`;
-  }).join('') : `<p class="muted center">${k === 'group' ? 'Silence radio... Lance la conversation !' : k === 'santa' ? 'Pose une question à ton Secret Santa : ta taille, tes goûts, une envie précise...' : 'Écris à ton protégé : il ne saura pas que c’est toi.'}</p>`;
-  if (atBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = '1'; }
+    if (!prev || dayKey(prev.at) !== dayKey(m.at)) { html += `<div class="day-sep"><span>${esc(dayLabel(m.at))}</span></div>`; prev = null; }
+    const cont = !!prev && (k === 'group' ? prev.pid === m.pid : prev.side === m.side) && (new Date(m.at) - new Date(prev.at) < 5 * 60e3);
+    const av = k === 'group' && !mine ? `<span class="msg-av">${cont ? '' : avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}</span>` : '';
+    const quote = m.rep ? `<button type="button" class="quote" data-goto="${esc(m.rep.id)}"><b>${esc(m.rep.name)}</b><span>${esc(m.rep.text)}</span></button>` : '';
+    const pinged = k === 'group' && mentionsMe(m);
+    html += `<div class="msg-row ${mine ? 'mine' : ''} ${cont ? 'cont' : ''} ${selected === m.id ? 'sel' : ''}" data-id="${esc(m.id)}">${av}
+      <div class="msg-col">
+        <div class="msg ${mine ? 'mine' : ''}${pinged ? ' pinged' : ''}" tabindex="0" aria-haspopup="menu">${mine || cont ? '' : `<b class="who">${esc(authorName(k, m))}</b>`}${quote}<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p><small>${esc(time(m.at))}</small></div>
+        ${reactsHtml(k, m)}
+        ${selected === m.id ? menuHtml(k, m) : ''}
+      </div></div>`;
+    prev = m;
+  }
+  box.innerHTML = html || `<p class="muted center">${k === 'group' ? 'Silence radio... Lance la conversation !' : k === 'santa' ? 'Pose une question à ton Secret Santa : ta taille, tes goûts, une envie précise...' : 'Écris à ton protégé : il ne saura pas que c’est toi.'}</p>`;
+  if (atBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = '1'; $('#chat-new')?.setAttribute('hidden', ''); }
+  else if (c.msgs.length && c.msgs[c.msgs.length - 1].at > (box.dataset.lastAt || '')) $('#chat-new')?.removeAttribute('hidden');
+  if (c.msgs.length) box.dataset.lastAt = c.msgs[c.msgs.length - 1].at;
+}
+
+async function toggleReact(k, id, e) {
+  const c = channels[k]; const m = c?.msgs.find((x) => x.id === id); const mk = myKey(k);
+  if (!m || !mk) return;
+  const val = (m.re || {})[mk] === e ? '' : e;
+  m.re = { ...(m.re || {}), [mk]: val };
+  selected = null; drawMessages();
+  if (val) sfx('click');
+  try { await backend.update(`${c.path}/${id}`, { [`re.${mk}`]: val }); } catch (err) { toast(err.message, 'error'); }
+}
+function showReply() {
+  const bar = $('#reply-bar');
+  if (!bar) return;
+  bar.hidden = !replyTo;
+  bar.innerHTML = replyTo ? `<div><b>↩️ Réponse à ${esc(replyTo.name)}</b><span>${esc(replyTo.text)}</span></div><button type="button" class="x" aria-label="Annuler la réponse">✕</button>` : '';
 }
 
 const TABS = [['group', '📻 Groupe'], ['santa', '🎅 Mon Santa'], ['protege', '🎁 Mon protégé']];
@@ -149,9 +227,13 @@ export async function chatPage(player, namesOpen = true) {
     <p class="lead small">${intro}</p>
     ${locked ? `<div class="card center"><p>🔒 ${locked}</p><a class="btn" href="${k === 'santa' ? '#/' : '#/tirage'}">${k === 'santa' ? 'Aller au QG' : 'Mon tirage'}</a></div>` : `
     <div class="card chat">
-      <div id="chat-list" class="chat-list"></div>
+      <div id="chat-list" class="chat-list" aria-live="polite"></div>
+      <button type="button" id="chat-new" class="chat-new" hidden>↓ Nouveaux messages</button>
+      <div id="reply-bar" class="reply-bar" hidden></div>
+      <div id="emoji-pad" class="emoji-pad" hidden>${EMOJIS.map((e) => `<button type="button" data-emo="${e}" aria-label="${e}">${e}</button>`).join('')}</div>
       ${k === 'group' ? '<div id="mention-sug" class="mention-sug" role="listbox" aria-label="Mentionner quelqu’un" hidden></div>' : ''}
       <form id="chat-form" class="chat-form">
+        <button type="button" class="btn ghost emo-btn" id="emo-btn" aria-label="Émojis" aria-expanded="false">😊</button>
         <input name="t" aria-label="Ton message" maxlength="500" autocomplete="off" placeholder="${k === 'group' ? 'Ton message... (@prénom pour mentionner)' : 'Ton message...'}" required>
         <button class="btn primary" aria-label="Envoyer">📻</button>
       </form>
@@ -163,6 +245,7 @@ export function bindChatPage() {
   markSeen(k);
   updateChatBadge();
   bindMentions();
+  bindMessageActions(k);
   $('#chat-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = e.target.t;
@@ -172,7 +255,10 @@ export function bindChatPage() {
     input.value = '';
     const at = new Date().toISOString();
     const data = k === 'group' ? { pid: me.pid, name: me.participant.firstName, text, at } : { side: c.side, text, at };
-    try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); } catch (err) { input.value = text; toast(err.message, 'error'); }
+    const rep = replyTo; if (rep) data.rep = rep;
+    replyTo = null; showReply(); $('#emoji-pad').hidden = true;
+    const box = $('#chat-list'); if (box) box.scrollTop = box.scrollHeight;
+    try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); } catch (err) { input.value = text; replyTo = rep; showReply(); toast(err.message, 'error'); }
   });
 }
 
@@ -206,4 +292,73 @@ function bindMentions() {
     box.hidden = true;
   });
   $('#chat-form').addEventListener('submit', () => { box.hidden = true; });
+}
+
+// Menu d'un message (réactions, répondre, copier, supprimer), double-tap = ❤️.
+function bindMessageActions(k) {
+  const box = $('#chat-list');
+  const input = $('#chat-form [name=t]');
+  if (!box) return;
+  selected = null; replyTo = null; showReply();
+  box.addEventListener('click', async (e) => {
+    const c = channels[k];
+    const react = e.target.closest('.react');
+    if (react) return toggleReact(k, react.dataset.id, react.dataset.e);
+    const q = e.target.closest('[data-q]');
+    if (q) return toggleReact(k, selected, q.dataset.q);
+    const goto = e.target.closest('.quote');
+    if (goto) {
+      const row = box.querySelector(`.msg-row[data-id="${CSS.escape(goto.dataset.goto)}"]`);
+      if (!row) return toast('Ce message est trop ancien ou a été supprimé.');
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400);
+      return;
+    }
+    const act = e.target.closest('[data-act]');
+    if (act) {
+      const m = c?.msgs.find((x) => x.id === selected);
+      selected = null;
+      if (!m) return drawMessages();
+      if (act.dataset.act === 'reply') {
+        replyTo = { id: m.id, name: authorName(k, m).slice(0, 40), text: m.text.slice(0, 120) };
+        showReply(); input?.focus();
+      } else if (act.dataset.act === 'copy') {
+        try { await navigator.clipboard.writeText(m.text); toast('Message copié 📋'); } catch { toast('Copie impossible sur cet appareil.', 'error'); }
+      } else if (act.dataset.act === 'del') {
+        drawMessages();
+        if (await modal({ title: 'Supprimer ce message ?', body: '<p>Il disparaîtra pour tout le monde.</p>', confirm: 'Supprimer', danger: true })) {
+          try { await backend.del(`${c.path}/${m.id}`); c.msgs = c.msgs.filter((x) => x.id !== m.id); toast('Message supprimé'); } catch (err) { toast(err.message, 'error'); }
+        }
+      }
+      return drawMessages();
+    }
+    const bubble = e.target.closest('.msg');
+    if (bubble) {
+      if (e.target.closest('a')) return;
+      const id = bubble.closest('.msg-row').dataset.id;
+      const now = Date.now();
+      if (lastTap.id === id && now - lastTap.t < 320) { lastTap = { id: null, t: 0 }; selected = null; return toggleReact(k, id, '❤️'); }
+      lastTap = { id, t: now };
+      selected = selected === id ? null : id;
+      drawMessages();
+      if (selected) box.querySelector('.msg-row.sel .msg-menu')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
+    if (selected) { selected = null; drawMessages(); }
+  });
+  box.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('msg')) { e.preventDefault(); e.target.click(); }
+    if (e.key === 'Escape' && selected) { selected = null; drawMessages(); }
+  });
+  box.addEventListener('scroll', () => { if (box.scrollHeight - box.scrollTop - box.clientHeight < 80) $('#chat-new')?.setAttribute('hidden', ''); });
+  $('#chat-new')?.addEventListener('click', () => { box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); $('#chat-new').hidden = true; });
+  $('#reply-bar')?.addEventListener('click', (e) => { if (e.target.closest('.x')) { replyTo = null; showReply(); } });
+  const pad = $('#emoji-pad'); const eb = $('#emo-btn');
+  eb?.addEventListener('click', () => { pad.hidden = !pad.hidden; eb.setAttribute('aria-expanded', String(!pad.hidden)); });
+  pad?.addEventListener('mousedown', (e) => e.preventDefault());
+  pad?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-emo]'); if (!b || !input) return;
+    const pos = input.selectionStart ?? input.value.length;
+    input.value = input.value.slice(0, pos) + b.dataset.emo + input.value.slice(input.selectionEnd ?? pos);
+    const np = pos + b.dataset.emo.length; input.focus(); input.setSelectionRange(np, np);
+  });
 }

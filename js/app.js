@@ -536,6 +536,19 @@ async function pageHome() {
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
+    <h3 class="section">🎮 Jeux et défis</h3>
+    <nav class="tiles" aria-label="Jeux et défis">${''}
+      ${today >= 1 && today <= 24 ? `<a class="card tile ${progress[adventKey(today)] ? '' : 'hot'}" href="#/avent"><span class="tile-e">🗓️</span><b>Calendrier</b><small>${progress[adventKey(today)] ? `${adventOpened(p)}/24 portes` : `Porte n°${today} !`}</small></a>` : ''}
+      ${duelTile}
+      ${arcadeOpen() ? '<a class="card tile" href="#/arcade"><span class="tile-e">🕹️</span><b>Arcade</b><small>Bats les records</small></a>' : ''}
+      <a class="card tile" href="#/trophees"><span class="tile-e">🏆</span><b>Trophées</b><small>Qui mène ?</small></a>
+    </nav>
+    <h3 class="section">👥 Le groupe</h3>
+    <nav class="tiles" aria-label="Le groupe">
+      <a class="card tile" href="#/tchat"><span class="tile-e">📻</span><b>Talkie</b><small>${solo ? 'Le groupe' : 'Groupe + Santa'}</small></a>
+      ${featureOn('polls') ? `<a class="card tile ${pollsTodo ? 'hot' : ''}" href="#/sondages"><span class="tile-e">📊</span><b>Sondages</b><small>${pollsTodo ? `${pollsTodo} à voter !` : 'Pose ta question'}</small></a>` : ''}
+      ${featureOn('tv') ? '<a class="card tile" href="#/tv"><span class="tile-e">📺</span><b>Mode soirée</b><small>Sur la télé</small></a>' : ''}
+    </nav>
     <h3 class="section">🔔 À faire maintenant</h3>
     <div class="card now-card">${nowRows.length ? `<ul>${nowRows.map(([href, t, hot]) => `<li><a class="${hot ? 'hot' : ''}" href="${href}"><em class="t">${t}</em><span>›</span></a></li>`).join('')}</ul>` : '<p class="muted now-ok">✅ Rien d’urgent : tu es à jour !</p>'}</div>
     ${portalCard(people)}
@@ -551,19 +564,6 @@ async function pageHome() {
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Ton dossier</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} récupéré${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} dans les énigmes</small></span><span>›</span></a>
     ${solo ? '' : revealCard(rv, draw)}
     ${solo ? '' : santaCard(p, draw)}
-    <h3 class="section">🎮 Jeux et défis</h3>
-    <nav class="tiles" aria-label="Jeux et défis">${''}
-      ${today >= 1 && today <= 24 ? `<a class="card tile ${progress[adventKey(today)] ? '' : 'hot'}" href="#/avent"><span class="tile-e">🗓️</span><b>Calendrier</b><small>${progress[adventKey(today)] ? `${adventOpened(p)}/24 portes` : `Porte n°${today} !`}</small></a>` : ''}
-      ${duelTile}
-      ${arcadeOpen() ? '<a class="card tile" href="#/arcade"><span class="tile-e">🕹️</span><b>Arcade</b><small>Bats les records</small></a>' : ''}
-      <a class="card tile" href="#/trophees"><span class="tile-e">🏆</span><b>Trophées</b><small>Qui mène ?</small></a>
-    </nav>
-    <h3 class="section">👥 Le groupe</h3>
-    <nav class="tiles" aria-label="Le groupe">
-      <a class="card tile" href="#/tchat"><span class="tile-e">📻</span><b>Talkie</b><small>${solo ? 'Le groupe' : 'Groupe + Santa'}</small></a>
-      ${featureOn('polls') ? `<a class="card tile ${pollsTodo ? 'hot' : ''}" href="#/sondages"><span class="tile-e">📊</span><b>Sondages</b><small>${pollsTodo ? `${pollsTodo} à voter !` : 'Pose ta question'}</small></a>` : ''}
-      ${featureOn('tv') ? '<a class="card tile" href="#/tv"><span class="tile-e">📺</span><b>Mode soirée</b><small>Sur la télé</small></a>' : ''}
-    </nav>
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}

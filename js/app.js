@@ -18,6 +18,7 @@ import { CHAPTERS } from './game.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
 import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
+import { ADVENT, adventToday, adventKey, adventOpened, ACHIEVEMENTS, unlocked } from './extras.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
 
@@ -114,6 +115,7 @@ const routes = {
   soiree: pageParty,
   regles: pageRules,
   profil: pageProfile,
+  avent: pageAdvent,
   tchat: pageChat,
   test: async () => (await import('./testmode.js')).pageTest(),
   admin: async (...args) => (await import('./admin.js')).pageAdmin(...args),
@@ -131,7 +133,7 @@ export async function render() {
   const fn = routes[name] || pageHome;
   try {
     state.config = await loadConfig();
-    const needsPlayer = ['profil', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    const needsPlayer = ['profil', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       if (token === rendering) { location.hash = '#/'; }
       return;
@@ -155,9 +157,50 @@ function bindCommon() {
 }
 
 // ---------- Profil ----------
+// Succès d'un joueur, avec sa place au classement (podium adultes).
+function achievementsOf(people, pid) {
+  const sb = scoreBoard(people, state.config);
+  const ranked = people.filter((x) => (x.uid || (isKid(x) && x.parent)) && !isKid(x)).sort((a, b) => (sb.get(b.id)?.pts || 0) - (sb.get(a.id)?.pts || 0));
+  const p = people.find((x) => x.id === pid);
+  return p ? unlocked(p, sb.get(pid), ranked.findIndex((x) => x.id === pid)) : [];
+}
+function achievementsHtml(ids) {
+  return `<h3 class="section">🏅 Mes succès (${ids.length}/${ACHIEVEMENTS.length})</h3>
+    <div class="ach-grid">${ACHIEVEMENTS.map((a) => `<div class="ach card ${ids.includes(a.id) ? 'on' : ''}"><span class="ach-e">${ids.includes(a.id) ? a.e : '🔒'}</span><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div>`).join('')}</div>`;
+}
 async function pageProfile() {
-  view().innerHTML = shell(profilePage(state.me), { title: 'Mon profil' });
+  const people = await backend.list('participants');
+  view().innerHTML = shell(profilePage(state.me) + achievementsHtml(achievementsOf(people, state.me.pid)), { title: 'Mon profil' });
   bindProfilePage(state.me, () => { render(); });
+}
+
+// ---------- Calendrier de l'Avent ----------
+async function pageAdvent() {
+  const today = adventToday();
+  const prog = state.me.participant.progress || {};
+  const open = Number(state.q?.get('p')) || 0;
+  const door = open && open <= today && prog[adventKey(open)] ? ADVENT[open - 1] : null;
+  view().innerHTML = shell(`
+    <p class="lead">Une porte par jour jusqu’au 24 décembre. Chaque porte ouverte rapporte <b>+${POINTS.advent} pt</b> au tableau de Hawkins.</p>
+    ${door ? `<div class="card advent-open glow"><p class="eyebrow">Porte n°${open}</p><h3>${esc(door.t)}</h3><p>${esc(door.x)}</p></div>` : ''}
+    <div class="advent-grid">${ADVENT.map((_, i) => {
+      const n = i + 1;
+      const done = !!prog[adventKey(n)];
+      const can = n <= today;
+      return `<button type="button" class="door ${done ? 'done' : ''} ${can ? '' : 'locked'} ${n === today ? 'today' : ''}" data-n="${n}" ${can ? '' : 'disabled'}><span>${n}</span>${done ? '<small>✓</small>' : can ? '<small>🎁</small>' : '<small>🔒</small>'}</button>`;
+    }).join('')}</div>
+    <p class="muted small center">${adventOpened(state.me.participant)} porte(s) ouverte(s) sur 24.</p>`, { title: '🗓️ Calendrier de l’Avent' });
+  document.querySelectorAll('.door:not(.locked)').forEach((b) => b.addEventListener('click', async () => {
+    const n = Number(b.dataset.n);
+    const key = adventKey(n);
+    const p = state.me.participant;
+    if (!(p.progress || {})[key]) {
+      const progress = { ...(p.progress || {}), [key]: new Date().toISOString() };
+      try { await backend.update(`participants/${state.me.pid}`, { progress }); p.progress = progress; sfx('success'); toast(`Porte n°${n} ouverte : +${POINTS.advent} pt !`, 'ok'); }
+      catch (err) { toast(err.message, 'error'); return; }
+    } else sfx('click');
+    location.hash = `#/avent?p=${n}`;
+  }));
 }
 
 // ---------- Tchat ----------
@@ -215,6 +258,9 @@ async function pageHome() {
   let rank = 0;
   board.forEach((b) => { b.rank = b.kid ? -1 : rank++; });
   const medal = (b) => (b.kid ? '🧒' : ['🥇', '🥈', '🥉'][b.rank] || `${b.rank + 1}.`);
+  board.forEach((b) => { b.badges = unlocked(b.p, sb.get(b.p.id), b.rank).length; });
+  const today = adventToday();
+  const todos = remindersFor({ p, game, event, draw, rv, myWishes, myMinis, solo, kid, miniDone, people, today });
   view().innerHTML = shell(`
     <section class="hero card">
       <p class="eyebrow">Bienvenue à Hawkins</p>
@@ -230,6 +276,8 @@ async function pageHome() {
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
+    ${todos.length ? `<div class="card todo"><p class="eyebrow">⏰ À faire</p><ul>${todos.map(([href, t]) => `<li><a href="${href}">${t} ›</a></li>`).join('')}</ul></div>` : ''}
+    ${today >= 1 && today <= 24 ? `<a class="card dossier-link" href="#/avent"><span class="glyph">🗓️</span><span><b>Calendrier de l’Avent</b><small>${(progress[adventKey(today)] ? `Porte du jour ouverte · ${adventOpened(p)}/24` : `La porte n°${today} t’attend ! (+${POINTS.advent} pt)`)}</small></span><span>›</span></a>` : ''}
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Le Dossier Hawkins</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document(s) déclassifié(s)</small></span><span>›</span></a>
     ${openBonus.length ? `<a class="card dossier-link surprise-link" href="#/enigme/${esc(openBonus[0].id)}"><span class="glyph">🎲</span><span><b>${openBonus.length > 1 ? `${openBonus.length} énigmes bonus t’attendent !` : esc(openBonus[0].title)}</b><small>Fonce : les 3 premiers gagnent le plus de points</small></span><span>›</span></a>` : ''}
     <a class="card dossier-link" href="#/tchat"><span class="glyph">📻</span><span><b>Le talkie-walkie</b><small>${solo ? 'Le tchat de tout le groupe' : 'Tchat de groupe + messages anonymes avec ton Secret Santa'}</small></span><span>›</span></a>
@@ -248,11 +296,12 @@ async function pageHome() {
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}
       ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner (top 3) :</b> ${esc(event.boardPrize)}</p>` : ''}
-      ${board.length ? board.map((b) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(b)} ${avatarHtml(b.p, 26)} ${esc(b.name)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
+      ${board.length ? board.map((b) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(b)} ${avatarHtml(b.p, 26)} ${esc(b.name)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.badges ? `<small class="badges" title="Succès débloqués">🏅${b.badges}</small> ` : ''}${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
       ${kid ? '' : POINTS_HELP}
       ${myLines.length ? `<details class="how"><summary>Le détail de mes points</summary><ul class="pts-lines">${myLines.map(([l, n]) => `<li><span>${esc(l)}</span><b class="${n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</b></li>`).join('')}</ul></details>` : ''}
     </div>`);
   bindGuess();
+  announceNewBadges(unlocked(p, sb.get(state.me.pid), board.find((b) => b.me)?.rank ?? -1));
   $('#clues-pin')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button'); btn.disabled = true;
@@ -263,12 +312,44 @@ async function pageHome() {
 }
 const $$ = (s) => [...document.querySelectorAll(s)];
 
+// Rappels « À faire » : ce qui reste à faire pour ce joueur, avec un lien direct.
+function remindersFor({ p, game, event, draw, rv, myWishes, myMinis, solo, kid, miniDone, people, today }) {
+  const prog = p.progress || {};
+  const out = [];
+  if (game.act1 && !prog.act1) out.push(['#/portail', '🚪 Franchis le Portail (Acte I)']);
+  if (!solo && !myWishes.length) out.push(['#/liste', '🎁 Ta liste d’envies est vide : ajoute des idées']);
+  if ((solo || event.miniEnabled) && !myMinis.length) out.push(['#/mini', solo ? '🎁 Ta liste de cadeaux est vide' : '🍬 Ta mini-liste est vide']);
+  if (!p.avatar || Object.values(p.profile || {}).filter(Boolean).length < 2) out.push(['#/profil', '👤 Complète ton profil (avatar, tailles, goûts)']);
+  const todo = CHAPTERS.filter((c) => game[c] && !prog[c]);
+  if (todo.length) {
+    const urgent = !solo && rv.at && !rv.open && todo.some((c) => CLUE_CHAPTERS.includes(c));
+    const days = urgent ? Math.max(0, Math.ceil((rv.at.getTime() - Date.now()) / 86400000)) : 0;
+    out.push([`#/enigme/${todo[0]}`, `🔦 ${todo.length} chapitre${todo.length > 1 ? 's' : ''} à résoudre${urgent ? ` · plus que ${days} jour${days > 1 ? 's' : ''} avant la révélation !` : ''}`]);
+  }
+  if (today >= 1 && today <= 24 && !prog[adventKey(today)]) out.push(['#/avent', `🗓️ Ouvre la porte n°${today} du calendrier`]);
+  if (!solo && !kid && event.miniEnabled && draw && rv.open) {
+    const left = Math.max(0, people.filter((x) => x.firstName && x.id !== p.id).length - miniDone);
+    if (left) out.push(['#/minis', `🍬 ${left} mini-cadeau${left > 1 ? 'x' : ''} à trouver`]);
+  }
+  return out;
+}
+// Toast quand un nouveau succès est débloqué (mémorisé sur l'appareil).
+function announceNewBadges(ids) {
+  const key = `hk-badges-${DEMO ? 'demo-' : ''}${state.me.pid}`;
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* rien */ }
+  localStorage.setItem(key, JSON.stringify(ids));
+  if (!seen) return; // première visite : pas de pluie de toasts
+  const fresh = ACHIEVEMENTS.filter((a) => ids.includes(a.id) && !seen.includes(a.id));
+  fresh.forEach((a, i) => setTimeout(() => { sfx('success'); toast(`🏅 Nouveau succès : ${a.e} ${a.n}`, 'ok'); }, 600 + i * 1200));
+}
+
 const POINTS_HELP = `<details class="how"><summary>Comment gagner des points ?</summary>
   <p><b>C’est une course !</b> Sur chaque chapitre : le <b>1er</b> à le résoudre gagne <b>+${POINTS.rank[0]}</b>, le <b>2e +${POINTS.rank[1]}</b>, le <b>3e +${POINTS.rank[2]}</b>, tous les suivants <b>+${POINTS.step}</b>.<br>
   Avec un joker : +${POINTS.joker} seulement.<br>
   ⏰ Pas fini quand la révélation s’ouvre : <b>${POINTS.missed}</b> par chapitre manquant (et seulement +${POINTS.late} si tu le finis après).<br>
   🎲 Énigmes surprises : +${POINTS.bonusRank[0]} / +${POINTS.bonusRank[1]} / +${POINTS.bonusRank[2]} pour les 3 premiers, +${POINTS.bonus} ensuite.<br>
-  🎄 Mot final à la fête : <b>+${POINTS.finale}</b>.</p>
+  🎄 Mot final à la fête : <b>+${POINTS.finale}</b>. 🗓️ Chaque porte du calendrier de l’Avent : <b>+${POINTS.advent}</b>.</p>
 </details>`;
 
 // ---------- À qui vas-tu offrir ? (indices des chapitres 1 à 3) ----------
@@ -413,7 +494,7 @@ async function pageJoin() {
 }
 
 // ---------- Listes d'envies ----------
-function wishCard(w, editable) {
+function wishCard(w, editable, extra = '') {
   const img = safeImg(w.image);
   const url = safeUrl(w.url);
   return `
@@ -426,7 +507,7 @@ function wishCard(w, editable) {
         <div class="row">
           ${url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Voir le lien ↗</a>` : ''}
           ${editable ? '<button class="btn small ghost w-edit">Modifier</button><button class="btn small ghost w-del">Supprimer</button>' : ''}
-        </div>
+        </div>${extra}
       </div>
     </article>`;
 }
@@ -492,6 +573,14 @@ async function pageMinis() {
   const people = all.filter((p) => p.firstName && p.id !== state.me.pid && (open || outOfDraw(p)))
     .sort((a, b) => (outOfDraw(b) - outOfDraw(a)) || a.firstName.localeCompare(b.firstName));
   const lists = await Promise.all(people.map((p) => backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => [])));
+  // « Je m'en occupe » : visible par les autres, jamais par la personne qui reçoit.
+  const claims = await Promise.all(people.map((p) => backend.list(`claims/${p.id}/items`).catch(() => [])));
+  const claimBar = (owner, w, i) => {
+    const c = claims[i].find((x) => x.id === w.id);
+    if (!c) return `<div class="claim"><button type="button" class="btn small claim-btn" data-owner="${esc(owner)}" data-iid="${esc(w.id)}">🙋 Je m’en occupe</button></div>`;
+    if (c.by === state.me.pid) return `<div class="claim mine">✅ Tu t’en occupes <button type="button" class="linklike unclaim-btn" data-owner="${esc(owner)}" data-iid="${esc(w.id)}">annuler</button></div>`;
+    return `<div class="claim taken">🔒 ${esc(c.name)} s’en occupe</div>`;
+  };
   let bought = [];
   try { bought = JSON.parse(localStorage.getItem(boughtKey()) || '[]'); } catch { /* rien */ }
   const done = people.filter((p) => bought.includes(p.id)).length;
@@ -506,10 +595,25 @@ async function pageMinis() {
           <label class="check" onclick="event.stopPropagation()"><input type="checkbox" data-pid="${esc(p.id)}" ${bought.includes(p.id) ? 'checked' : ''}><span>Acheté</span></label></summary>
         ${listNoteHtml(p.profile?.miniNote)}
         ${profileFacts(p)}
-        <div class="wishes">${lists[i].map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien mis dans sa liste.</p>`}</div>
+        <div class="wishes">${lists[i].map((w) => wishCard(w, false, claimBar(p.id, w, i))).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien mis dans sa liste.</p>`}</div>
       </details>`).join('')}
     ${secret}
     ${!people.length && !secret ? '<p class="muted">Personne d’autre pour l’instant.</p>' : ''}`, { title: open || !kids.length ? 'Les mini-cadeaux' : 'Les listes hors tirage' });
+  const keepOpen = () => [...document.querySelectorAll('details.mini-person[open]')].map((d) => d.querySelector('.check input')?.dataset.pid);
+  const reopen = (ids) => document.querySelectorAll('details.mini-person').forEach((d) => { if (ids.includes(d.querySelector('.check input')?.dataset.pid)) d.open = true; });
+  document.querySelectorAll('.claim-btn').forEach((b) => b.addEventListener('click', async () => {
+    const open = keepOpen();
+    try {
+      await backend.set(`claims/${b.dataset.owner}/items/${b.dataset.iid}`, { by: state.me.pid, name: state.me.participant.firstName, at: new Date().toISOString() });
+      sfx('success'); toast('C’est noté : les autres verront que tu t’en occupes 🎁', 'ok');
+    } catch { toast('Quelqu’un s’en occupe déjà !', 'error'); }
+    await render(); reopen(open);
+  }));
+  document.querySelectorAll('.unclaim-btn').forEach((b) => b.addEventListener('click', async () => {
+    const open = keepOpen();
+    try { await backend.del(`claims/${b.dataset.owner}/items/${b.dataset.iid}`); toast('Annulé', 'ok'); } catch (err) { toast(err.message, 'error'); }
+    await render(); reopen(open);
+  }));
   document.querySelectorAll('.check input').forEach((c) => c.addEventListener('change', () => {
     const set = new Set(bought);
     if (c.checked) set.add(c.dataset.pid); else set.delete(c.dataset.pid);

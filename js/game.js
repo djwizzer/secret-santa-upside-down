@@ -238,7 +238,7 @@ export async function runDraw() {
 export const POINTS = {
   rank: [25, 20, 15], step: 10, joker: 4, late: 5, missed: -5,
   bonusRank: [15, 12, 10], bonus: 8,
-  act: 10, guess: 15, finale: 10,
+  act: 10, guess: 15, finale: 10, advent: 1,
 };
 export function chaptersSolved(p) { return CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
 
@@ -322,6 +322,8 @@ export function scoreBoard(people, cfg) {
     // Le verdict du pari reste secret jusqu'à la soirée (Acte IV).
     // Le pari sur son protégé se vérifie quand les prénoms sont révélés.
     if (prog.finale) add(POINTS.finale, 'Mot final');
+    const doors = Object.keys(prog).filter((k) => /^av_\d+$/.test(k)).length;
+    if (doors) add(doors * POINTS.advent, `Calendrier de l’Avent (${doors} porte${doors > 1 ? 's' : ''})`);
     out.set(p.id, { pts, lines });
   }
   return out;

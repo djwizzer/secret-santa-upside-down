@@ -131,6 +131,17 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isAdmin();
     }
+    // « Je m'en occupe » sur les mini-listes : un seul joueur par idée, il peut annuler.
+    match /claims/{owner}/items/{iid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['by', 'name', 'at'])
+        && request.resource.data.by != owner
+        && ownsOrParent(request.resource.data.by)
+        && request.resource.data.name == get(/databases/$(db)/documents/participants/$(request.resource.data.by)).data.firstName
+        && request.resource.data.at is string;
+      allow delete: if signedIn() && (ownsOrParent(resource.data.by) || isAdmin());
+    }
     // Tchat de groupe : chaque joueur écrit en son nom, personne ne modifie, l'admin peut supprimer.
     match /chat/{id} {
       allow read: if signedIn();

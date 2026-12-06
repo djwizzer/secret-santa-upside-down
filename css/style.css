@@ -1211,12 +1211,16 @@ details.gains ul { font-size: .9rem; }
 .sur-card::after { box-shadow: 0 0 28px rgba(255,210,59,.6), inset 0 0 26px rgba(255,210,59,.14); }
 .surprise-link::after { box-shadow: 0 0 26px rgba(255, 200, 60, .45); }
 @keyframes glowop { 50% { opacity: 1; } }
-/* Arcade : classements compacts par jeu (onglets) */
-.rk-card { padding: 10px 12px; }
-.rk-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 4px; scrollbar-width: none; }
-.rk-tabs::-webkit-scrollbar { display: none; }
-.rk-tab { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 10px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: transparent; color: #cfe9ff; font: 1.05rem/1 var(--mono); letter-spacing: .04em; white-space: nowrap; cursor: pointer; }
-.rk-tab small { font-size: .85rem; opacity: .7; }
-.rk-tab.on { background: color-mix(in srgb, var(--c) 30%, transparent); border-color: var(--c); color: #fff; }
-.rk-list li { min-height: 34px; font-size: 1.1rem; }
-.rk-list .rk-gap { min-height: 18px; justify-content: center; color: #6b7a99; }
+/* Arcade : bouton classement sous chaque borne + fenêtre de classement */
+.cab-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cab-wrap .cab { flex: 1; }
+.cab-rank { align-self: stretch; min-height: 36px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); background: color-mix(in srgb, var(--c) 14%, #070912); color: #fff; font: 1.05rem/1 var(--mono); letter-spacing: .05em; cursor: pointer; }
+.cab-rank small { opacity: .7; font-size: .85rem; }
+.cab-rank:disabled { opacity: .35; cursor: default; }
+.rk-card { padding: 8px 10px; max-height: 60vh; overflow-y: auto; }
+.rk-card li { min-height: 36px; font-size: 1.1rem; }
+.rk-mine { border-top: 1px dashed #2a3550; margin-top: 4px; padding-top: 4px !important; }
+.rk-more > summary { cursor: pointer; text-align: center; padding: 8px; color: var(--neon2, #3bd5ff); font-size: 1.05rem; }
+.rk-more[open] > summary { display: none; }
+.rk-card:has(.rk-more[open]) .rk-mine { display: none; }
+.rk-mine li, .rk-more li { color: #cfe9ff !important; }

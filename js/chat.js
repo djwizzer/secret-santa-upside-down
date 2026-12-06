@@ -220,29 +220,29 @@ export async function chatPage(player, namesOpen = true) {
   let intro = '';
   let locked = '';
   if (k === 'group') {
-    intro = solo ? 'Le canal de tous les joueurs : entraide, indices, chambrage... Les discussions secrètes avec un Santa ou un protégé ne concernent que ceux qui sont dans le tirage.' : 'Le canal de tous les joueurs : entraide, indices, chambrage... <b>Ne dévoile pas ton tirage !</b>';
+    intro = solo ? 'Tout le groupe : entraide, indices, chambrage…' : 'Tout le groupe : entraide, indices, chambrage… <b>🤫 Ne dévoile pas ton tirage !</b>';
   } else if (k === 'santa') {
     otherLabel = '🎅 Ton Secret Santa';
-    intro = 'Discussion <b>anonyme</b> avec la personne qui t’a tirée au sort. Tu ne sais pas qui c’est, et l’organisateur non plus.';
+    intro = '<b>Anonyme</b> : la personne qui t’a tiré au sort. Ni toi ni l’organisateur ne savez qui c’est.';
     if (!channels.santa) locked = 'Pour ouvrir ce canal, décode tes indices au QG (avec ton code secret). Il faut que le tirage ait eu lieu.';
   } else {
-    intro = 'Discussion avec la personne que tu gâtes. <b>Elle ne sait pas que c’est toi</b> : tes messages arrivent signés « Ton Secret Santa ».';
+    intro = 'La personne que tu gâtes. <b>Elle ne sait pas que c’est toi</b> : tu signes « Ton Secret Santa ».';
     if (!channels.protege) locked = 'Ce canal s’ouvre quand tu as découvert ton tirage (après la révélation).';
     else if (!namesOpen) {
       otherLabel = '🎁 Ton protégé';
-      intro = 'Discussion avec la <b>personne mystère</b> que tu gâtes (son prénom se dévoilera plus tard). Elle ne sait pas que c’est toi : tes messages arrivent signés « Ton Secret Santa ».';
+      intro = 'La <b>personne mystère</b> que tu gâtes. Elle ne sait pas que c’est toi : tu signes « Ton Secret Santa ».';
     } else {
       const r = cachedReveal(player.pid);
       const to = await backend.get(`participants/${r.to}`).catch(() => null);
       otherLabel = to?.firstName || 'Ton protégé';
-      intro = `Discussion avec <b>${esc(otherLabel)}</b>, la personne que tu gâtes. Elle ne sait pas que c’est toi : tes messages arrivent signés « Ton Secret Santa ».`;
+      intro = `<b>${esc(otherLabel)}</b> ne sait pas que c’est toi : tu signes « Ton Secret Santa ».`;
     }
   }
   return `
-    ${solo ? '' : `<div class="seg chat-tabs">${TABS.map(([id, l]) => `<a href="#/tchat?c=${id}" class="${id === k ? 'active' : ''}">${l}<b class="badge" data-tab-badge="${id}" hidden></b></a>`).join('')}</div>`}
-    <p class="lead small">${intro}</p>
-    ${locked ? `<div class="card center"><p>🔒 ${locked}</p><a class="btn" href="${k === 'santa' ? '#/' : '#/tirage'}">${k === 'santa' ? 'Aller au QG' : 'Mon tirage'}</a></div>` : `
+    ${solo ? '' : `<nav class="chan-tabs" aria-label="Canaux">${TABS.map(([id, l]) => { const [e, ...t] = l.split(' '); return `<a href="#/tchat?c=${id}" class="${id === k ? 'active' : ''}" ${id === k ? 'aria-current="page"' : ''}><span class="ct-e">${e}</span><span class="ct-l">${t.join(' ')}</span><b class="badge" data-tab-badge="${id}" hidden></b></a>`; }).join('')}</nav>`}
+    ${locked ? `<div class="card center"><p class="small muted">${intro}</p><p>🔒 ${locked}</p><a class="btn" href="${k === 'santa' ? '#/' : '#/tirage'}">${k === 'santa' ? 'Aller au QG' : 'Mon tirage'}</a></div>` : `
     <div class="card chat">
+      <p class="chat-info">${intro}</p>
       <div id="chat-list" class="chat-list" aria-live="polite"></div>
       <button type="button" id="chat-new" class="chat-new" hidden>↓ Nouveaux messages</button>
       <div id="reply-bar" class="reply-bar" hidden></div>

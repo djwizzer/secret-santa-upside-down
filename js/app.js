@@ -408,7 +408,7 @@ async function pageTrophies() {
 
 async function pageChat() {
   if (!state.me) { location.hash = '#/'; return; }
-  view().innerHTML = shell(await chatPage(state.me, (await namesInfo()).open), { title: '📻 Le talkie-walkie' });
+  view().innerHTML = shell(`<h1 class="chat-title"><span>📻</span> Le talkie-walkie <i class="onair">● ON AIR</i></h1>${await chatPage(state.me, (await namesInfo()).open)}`);
   bindChatPage();
 }
 

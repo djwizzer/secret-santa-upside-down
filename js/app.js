@@ -387,10 +387,12 @@ async function pageHome() {
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
     ${appTip ? `<div class="card app-card app-tip"><span class="app-ico">📲</span><a href="#/profil?app=1"><b>${isStandalone() ? 'Active les notifications' : 'Installe l’appli sur ton téléphone'}</b><small>${isStandalone() ? 'Pour savoir quand ton Santa t’écrit.' : 'Plus pratique, et tu peux recevoir des notifications.'}</small></a><button type="button" class="x app-tip-x" aria-label="Masquer">✕</button></div>` : ''}
     ${todos.length ? `<div class="card todo"><p class="eyebrow">⏰ À faire</p><ul>${todos.map(([href, t]) => `<li><a href="${href}">${t} ›</a></li>`).join('')}</ul></div>` : ''}
-    ${today >= 1 && today <= 24 ? `<a class="card dossier-link" href="#/avent"><span class="glyph">🗓️</span><span><b>Calendrier de l’Avent</b><small>${(progress[adventKey(today)] ? `Porte du jour ouverte · ${adventOpened(p)}/24` : `La porte n°${today} t’attend ! (+${POINTS.advent} pt)`)}</small></span><span>›</span></a>` : ''}
-    <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Le Dossier Hawkins</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document(s) déclassifié(s)</small></span><span>›</span></a>
     ${openBonus.length ? `<a class="card dossier-link surprise-link" href="#/enigme/${esc(openBonus[0].id)}"><span class="glyph">🎲</span><span><b>${openBonus.length > 1 ? `${openBonus.length} énigmes bonus t’attendent !` : esc(openBonus[0].title)}</b><small>Fonce : les 3 premiers gagnent le plus de points</small></span><span>›</span></a>` : ''}
-    <a class="card dossier-link" href="#/tchat"><span class="glyph">📻</span><span><b>Le talkie-walkie</b><small>${solo ? 'Le tchat de tout le groupe' : 'Tchat de groupe + messages anonymes avec ton Secret Santa'}</small></span><span>›</span></a>
+    <nav class="tiles" aria-label="Raccourcis">
+      ${today >= 1 && today <= 24 ? `<a class="card tile ${progress[adventKey(today)] ? '' : 'hot'}" href="#/avent"><span class="tile-e">🗓️</span><b>Calendrier</b><small>${progress[adventKey(today)] ? `${adventOpened(p)}/24 portes` : `Porte n°${today} !`}</small></a>` : ''}
+      <a class="card tile" href="#/dossier"><span class="tile-e">📁</span><b>Dossier</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document${Object.keys(localRewards(state.me.pid)).length ? 's' : ''}</small></a>
+      <a class="card tile" href="#/tchat"><span class="tile-e">📻</span><b>Talkie</b><small>${solo ? 'Le groupe' : 'Groupe + Santa'}</small></a>
+    </nav>
     <h3 class="section">Ton aventure</h3>
     <div class="acts">
       ${acts.map((a) => `

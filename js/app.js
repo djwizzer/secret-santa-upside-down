@@ -1126,8 +1126,8 @@ async function pageRiddles() {
     </div>` : ''}
     ${coopHtml}
     ${(() => { const todo = bonus.filter((b) => !progress[b.id]); const doneN = bonus.length - todo.length; if (!bonus.length) return '';
-      return `<h3 class="section">Énigmes bonus & surprises</h3>${todo.length ? `<div class="acts">${todo.map((b) => `
-      <a class="act card" href="#/enigme/${esc(b.id)}"><span class="act-n">✦</span><span class="act-body"><b>${esc(b.title)}</b><small>À résoudre · les 3 premiers gagnent le plus</small></span><span class="act-state">›</span></a>`).join('')}</div>` : '<p class="muted small">✅ Aucune énigme surprise en attente. La prochaine peut tomber à tout moment !</p>'}${doneN ? `<p class="muted small">${doneN} déjà résolue${doneN > 1 ? 's' : ''} : retrouve-les dans ton historique ci-dessous.</p>` : ''}`; })()}
+      return `<h3 class="section sur-h">Énigmes bonus & surprises${todo.length ? `<b class="pill-n" aria-label="${todo.length} à résoudre">${todo.length}</b>` : ''}</h3>${todo.length ? `<div class="sur-list">${todo.map((b) => `
+      <a class="sur-card" href="#/enigme/${esc(b.id)}"><span class="sur-dice">🎲</span><span class="sur-body"><em class="sur-tag">● À RÉSOUDRE</em><b>${esc(b.title.replace(/^🎲\s*/, ''))}</b><small>+${POINTS.bonusRank[0]} pts au 1er · +${POINTS.bonusRank[1]} au 2e · +${POINTS.bonusRank[2]} au 3e</small></span><span class="sur-go">Jouer ›</span><b class="pill-n abs">1</b></a>`).join('')}</div>` : '<p class="muted small">✅ Aucune énigme surprise en attente. La prochaine peut tomber à tout moment !</p>'}${doneN ? `<p class="muted small">${doneN} déjà résolue${doneN > 1 ? 's' : ''} : retrouve-les dans ton historique ci-dessous.</p>` : ''}`; })()}
     ${await historyHtml(story, allBonus)}
     <h3 class="section">Ta légende</h3>
     ${LEGEND_HELP}

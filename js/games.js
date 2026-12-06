@@ -32,7 +32,8 @@ function lights(el, cfg) {
   el.innerHTML = '<div class="g-wall"></div><div class="row center"><button class="btn g-play" type="button">▶ Regarder la guirlande</button></div>';
   const wall = lightsWall($('.g-wall', el));
   const btn = $('.g-play', el);
-  const play = async () => { btn.disabled = true; await wall.spell(cfg.word); btn.disabled = false; };
+  let busy = false;
+  const play = async () => { if (busy) return; busy = true; btn.disabled = true; try { await wall.spell(cfg.word); } finally { busy = false; btn.disabled = false; } };
   btn.addEventListener('click', play);
   setTimeout(() => el.isConnected && play(), 800);
 }

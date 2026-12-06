@@ -127,7 +127,7 @@ export async function chatPage(player, namesOpen = true) {
     <div class="card chat">
       <div id="chat-list" class="chat-list"></div>
       <form id="chat-form" class="chat-form">
-        <input name="t" maxlength="500" autocomplete="off" placeholder="Ton message..." required>
+        <input name="t" aria-label="Ton message" maxlength="500" autocomplete="off" placeholder="Ton message..." required>
         <button class="btn primary" aria-label="Envoyer">📻</button>
       </form>
     </div>`}`;

@@ -155,12 +155,12 @@ async function startMusic() {
 function stopMusic() { music?.stop(); music = null; }
 
 export function soundButton() {
-  return `<button class="chip snd" data-snd="sfx" title="Effets sonores" aria-label="Effets sonores">${prefs.sfx ? '🔊' : '🔇'}</button>
-    <button class="chip snd ${prefs.music ? 'on' : ''}" data-snd="music" title="Musique d’ambiance" aria-label="Musique d’ambiance">🎵</button>`;
+  return `<button class="chip snd" data-snd="sfx" title="Effets sonores" aria-label="Effets sonores" aria-pressed="${!!prefs.sfx}">${prefs.sfx ? '🔊' : '🔇'}</button>
+    <button class="chip snd ${prefs.music ? 'on' : ''}" data-snd="music" title="Musique d’ambiance" aria-label="Musique d’ambiance" aria-pressed="${!!prefs.music}">🎵</button>`;
 }
 function refreshButtons() {
-  document.querySelectorAll('[data-snd=sfx]').forEach((b) => { b.textContent = prefs.sfx ? '🔊' : '🔇'; });
-  document.querySelectorAll('[data-snd=music]').forEach((b) => b.classList.toggle('on', prefs.music));
+  document.querySelectorAll('[data-snd=sfx]').forEach((b) => { b.textContent = prefs.sfx ? '🔊' : '🔇'; b.setAttribute('aria-pressed', String(!!prefs.sfx)); });
+  document.querySelectorAll('[data-snd=music]').forEach((b) => { b.classList.toggle('on', prefs.music); b.setAttribute('aria-pressed', String(!!prefs.music)); });
 }
 export function bindSoundButton() {
   document.querySelectorAll('[data-snd]').forEach((b) => b.addEventListener('click', (e) => {

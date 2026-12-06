@@ -137,7 +137,7 @@ async function evenement() {
       <p class="small muted">Par défaut, le site joue une musique synthwave originale. Tu peux la remplacer par la tienne : un fichier MP3 (5 Mo maximum) ou l’adresse d’un fichier audio en ligne. Chaque joueur active ou coupe la musique avec le bouton 🎵.</p>
       ${audio ? `<p>🎵 Musique actuelle : <b>${esc(audio.name || audio.url || 'personnalisée')}</b></p>` : '<p>🎵 Musique actuelle : <b>synthwave d’origine</b></p>'}
       <label class="btn">📁 Envoyer un fichier audio<input type="file" accept="audio/*" id="mfile" hidden></label>
-      <form id="murl" class="row"><input name="url" type="url" placeholder="...ou https://.../musique.mp3"><button class="btn small">OK</button></form>
+      <form id="murl" class="row"><input name="url" aria-label="Adresse de la musique" type="url" placeholder="...ou https://.../musique.mp3"><button class="btn small">OK</button></form>
       ${audio ? '<button class="btn ghost danger-text" id="mdel">Revenir à la musique d’origine</button>' : ''}
     </div>`;
 }
@@ -162,8 +162,8 @@ async function participants() {
     </div>
     ${people.length < event.max ? `
     <form id="addp" class="card row wrap">
-      <input name="first" placeholder="Prénom" required maxlength="40">
-      <input name="last" placeholder="Nom" maxlength="40">
+      <input name="first" aria-label="Prénom" placeholder="Prénom" required maxlength="40">
+      <input name="last" aria-label="Nom" placeholder="Nom" maxlength="40">
       <button class="btn primary">Ajouter</button>
     </form>` : `<div class="card info">Nombre maximum atteint (${event.max}). Modifie-le dans Événement si besoin.</div>`}
     ${people.length > MAX_WORD ? `<div class="card warn">Au-delà de ${MAX_WORD} joueurs, les fragments en trop seront des « jokers ».</div>` : ''}

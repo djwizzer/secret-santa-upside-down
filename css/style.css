@@ -540,3 +540,78 @@ button.dossier-link { width: 100%; font: inherit; text-align: left; cursor: poin
 .claim { margin-top: 8px; font-size: .85rem; }
 .claim.taken { color: var(--muted); }
 .claim.mine { color: #3bff7a; }
+
+/* =====================================================================
+   Passe UI/UX (accessibilité, cibles tactiles, navigation, mouvement)
+   ===================================================================== */
+:root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --focus: #7cc8ff;
+  --tabbar-h: 64px;
+}
+body { padding-bottom: calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom)); }
+html { scroll-padding-bottom: calc(var(--tabbar-h) + 16px); }
+
+/* Navigation du bas : 5 onglets, icônes SVG, cible ≥ 48 px */
+.tabbar { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+.tabbar a { min-height: 52px; justify-content: center; gap: 3px; font-size: .75rem; font-weight: 600; border-radius: 12px; transition: color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
+.tabbar a .tab-ico { display: inline-flex; line-height: 0; filter: none; font-size: inherit; }
+.tabbar a .tab-ico .ico { width: 24px; height: 24px; }
+.tabbar a .tab-label { font-size: .75rem; filter: none; }
+.tabbar a.active { color: var(--gold); }
+.tabbar a.active .tab-ico { filter: drop-shadow(0 0 6px rgba(255, 210, 59, .55)); }
+.tabbar a:active { background: rgba(255, 255, 255, .06); }
+.tabbar a .badge { top: 2px; left: calc(50% + 8px); font-size: .7rem; }
+
+/* Sous-navigation « Listes » */
+.pills { display: flex; gap: var(--space-2); overflow-x: auto; padding: 2px 2px var(--space-3); margin: 0 -2px var(--space-2); scrollbar-width: none; }
+.pills::-webkit-scrollbar { display: none; }
+.pills a { flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.pills a.active { background: rgba(255, 210, 59, .14); border-color: rgba(255, 210, 59, .6); color: var(--gold); }
+
+/* Cibles tactiles ≥ 44 px, retour visuel au toucher */
+.btn { min-height: 44px; }
+.btn.small { min-height: 44px; padding: 8px 14px; font-size: .9rem; }
+.chip { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.linklike { min-height: 44px; padding: 0 4px; }
+input, select, textarea { min-height: 44px; font-size: 16px; }
+.check { min-height: 44px; }
+.btn:hover { background: rgba(255, 255, 255, .11); }
+.btn.primary:hover { filter: brightness(1.08); }
+a, button, summary, label[for], .door, .av-pick, .act { cursor: pointer; }
+
+/* Focus clavier toujours visible */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+.btn:focus-visible, .pills a:focus-visible, .tabbar a:focus-visible { outline-offset: 3px; }
+
+/* Lisibilité : pas de texte trop petit */
+.eyebrow { font-size: .75rem; }
+.small { font-size: .875rem; }
+.brand-small { font-size: .72rem; }
+.demo-banner { font-size: .78rem; padding: 8px; }
+.act small, .dossier-link small, .ach small { font-size: .8rem; line-height: 1.35; }
+.lead { line-height: 1.55; }
+.container p, .container li { max-width: 68ch; }
+
+/* Cartes cliquables : retour au toucher */
+.act, .dossier-link { transition: transform .12s ease-out, border-color .2s; }
+.act:active, .dossier-link:active { transform: scale(.985); }
+
+/* Mouvement réduit : on coupe aussi neige, grain, scintillements */
+@media (prefers-reduced-motion: reduce) {
+  #snow, .fx-grain, .fx-scan { display: none !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* Grands écrans : le contenu reste lisible */
+@media (min-width: 768px) {
+  .tabbar { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, 100%); border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: 0; }
+}
+.topbar { gap: var(--space-3); }
+.topbar .brand { flex: 1 1 auto; min-width: 0; }
+.topbar > .row { flex: none; flex-wrap: nowrap; gap: 6px; }
+.brand-title.long { font-size: clamp(.78rem, 3.4vw, 1rem); letter-spacing: .02em; line-height: 1.2; text-wrap: balance; align-self: flex-start; }
+@media (min-width: 520px) { .brand-title.long { white-space: nowrap; } }
+.wish-body .row { flex-wrap: wrap; }
+.pills { flex-wrap: wrap; overflow: visible; }
+.pills a { min-height: 40px; padding: 0 14px; }

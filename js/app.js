@@ -15,6 +15,7 @@ import { unhide, normalize } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
 import { PROLOGUE, EPILOGUE } from './lore.js';
 import { CHAPTERS } from './game.js';
+import { ICONS } from './icons.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
 import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
@@ -72,17 +73,14 @@ export function fullName(p) { return `${p.firstName || ''} ${p.lastName || ''}`.
 
 // ---------- Mise en page ----------
 function shell(content, { nav = true, title = '' } = {}) {
-  const mini = state.config?.event.miniEnabled;
-  const kidTabs = outOfDraw(state.me?.participant);
-  const tabs = kidTabs ? [
-    ['#/', '🏠', 'QG', ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage']], ['#/mini', '🎁', 'Ma liste', ['#/liste', '#/mini']],
-    ...(isGuest(state.me?.participant) && mini ? [['#/minis', '🍬', 'Minis', ['#/minis']]] : []),
-    ['#/enigmes', '🔦', 'Énigmes', ['#/enigmes', '#/enigme/']], ['#/tchat', '📻', 'Talkie', ['#/tchat']],
-  ] : [
-    ['#/', '🏠', 'QG', ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage']], ['#/liste', '🎁', 'Mes listes', ['#/liste', '#/mini']], ['#/sa-liste', '🎯', 'Sa liste', ['#/sa-liste']],
-    ...(mini || (state.people || []).some(outOfDraw) ? [['#/minis', '🍬', 'Minis', ['#/minis']]] : []),
-    ['#/enigmes', '🔦', 'Énigmes', ['#/enigmes', '#/enigme/']],
-    ['#/tchat', '📻', 'Talkie', ['#/tchat']],
+  // 5 onglets maximum, icônes SVG homogènes. « Listes » regroupe ma liste, sa liste et les mini-listes.
+  const HOME = ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage', '#/avent'];
+  const tabs = [
+    ['#/', ICONS.home, 'QG', HOME],
+    [outOfDraw(state.me?.participant) ? '#/mini' : '#/liste', ICONS.gift, 'Listes', ['#/liste', '#/mini', '#/sa-liste', '#/minis']],
+    ['#/enigmes', ICONS.torch, 'Énigmes', ['#/enigmes', '#/enigme/']],
+    ['#/tchat', ICONS.radio, 'Talkie', ['#/tchat']],
+    ['#/profil', ICONS.user, 'Profil', ['#/profil']],
   ];
   const cur = (location.hash || '#/').split('?')[0];
   return `
@@ -94,7 +92,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
-    ${nav && state.me ? `<nav class="tabbar">${tabs.map(([h, i, l, act]) => `<a href="${h}" class="${act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)) ? 'active' : ''}"><span>${i}</span>${l}${h === '#/tchat' ? '<b id="chat-badge" class="badge" hidden></b>' : ''}</a>`).join('')}</nav>` : ''}
+    ${nav && state.me ? `<nav class="tabbar" aria-label="Navigation principale">${tabs.map(([h, i, l, act]) => { const on = act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)); return `<a href="${h}" class="${on ? 'active' : ''}" ${on ? 'aria-current="page"' : ''}><span class="tab-ico">${i}</span><span class="tab-label">${l}</span>${h === '#/tchat' ? '<b id="chat-badge" class="badge" hidden></b>' : ''}</a>`; }).join('')}</nav>` : ''}
     <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${DEMO || !state.isAdmin ? '' : ' · <a href="?demo=1#/test">Mode test</a>'}${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
 }
 function loading() { view().innerHTML = shell('<div class="spinner"></div>'); }
@@ -373,7 +371,7 @@ function santaCard(p, draw) {
   if (!draw || cachedClues(state.me.pid)) return '';
   return `<h3 class="section">🎅 Ton Secret Santa</h3><div class="card santa">
     <p>Quelqu’un t’a tiré au sort... <b>tu ne sauras qui qu’à la remise des cadeaux !</b> En attendant, tu peux lui écrire anonymement dans le talkie-walkie (tes tailles, tes goûts, une envie précise...).</p>
-    <form id="clues-pin" class="row"><input type="password" name="pin" placeholder="Ton code secret" required autocomplete="current-password"><button class="btn primary">Ouvrir le canal</button></form>
+    <form id="clues-pin" class="row"><input type="password" name="pin" aria-label="Ton code secret" placeholder="Ton code secret" required autocomplete="current-password"><button class="btn primary">Ouvrir le canal</button></form>
     <p class="muted small">Le canal est chiffré : seul ton code peut l’ouvrir.</p></div>`;
 }
 function bindGuess() {}
@@ -513,10 +511,17 @@ function wishCard(w, editable, extra = '') {
 }
 function sortWishes(ws) { return ws.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')); }
 
-function listSwitch(cur) {
+// Sous-navigation de l'onglet « Listes ».
+function listsNav(cur) {
   const { event } = state.config;
-  if (!event.miniEnabled) return '';
-  return `<div class="seg"><a href="#/liste" class="${cur === 'big' ? 'active' : ''}">🎁 Grande liste</a><a href="#/mini" class="${cur === 'mini' ? 'active' : ''}">🍬 Mini-liste</a></div>`;
+  const p = state.me.participant;
+  const people = state.people || [];
+  const hasOut = people.some((x) => outOfDraw(x) && x.id !== state.me.pid);
+  const items = isKid(p) ? [] : isGuest(p)
+    ? [['mini', '#/mini', 'Ma liste'], ...(event.miniEnabled || hasOut ? [['minis', '#/minis', 'Mini-listes']] : [])]
+    : [['big', '#/liste', 'Ma liste'], ...(event.miniEnabled ? [['mini', '#/mini', 'Ma mini-liste']] : []), ['theirs', '#/sa-liste', 'Sa liste'], ...(event.miniEnabled || hasOut ? [['minis', '#/minis', 'Mini-listes']] : [])];
+  if (items.length < 2) return '';
+  return `<nav class="pills" aria-label="Listes">${items.map(([k, h, l]) => `<a href="${h}" class="${k === cur ? 'active' : ''}" ${k === cur ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
 }
 async function pageMyList(kind = 'big') {
   const { event } = state.config;
@@ -528,7 +533,7 @@ async function pageMyList(kind = 'big') {
   if (!base) throw new Error('Ta liste n’est pas encore prête. Demande à l’organisateur de vérifier ton invitation.');
   const wishes = sortWishes(await backend.list(base));
   view().innerHTML = shell(`
- ${kid ? '' : listSwitch(kind)}
+    ${listsNav(kind)}
     <p class="lead">${kid ? 'Ta liste de cadeaux. <b>Tout le monde peut la voir</b> : ajoute plein d’idées (avec un lien ou une photo si tu peux) !' : mini
       ? `Des petits plaisirs à <b>${esc(event.miniBudget)} € maximum</b>. Tout le monde voit cette liste : chacun t’offrira un mini-cadeau.`
       : `Le gros cadeau (budget : <b>${esc(event.budget)} €</b>). Seul ton Secret Santa pourra voir cette liste.`}</p>
@@ -565,6 +570,7 @@ const boughtKey = () => `hk-bought-${DEMO ? 'demo-' : ''}${state.me.pid}`;
 async function pageMinis() {
   const { event } = state.config;
   const all = await backend.list('participants');
+  state.people = all;
   const kids = all.filter((p) => p.firstName && outOfDraw(p) && p.id !== state.me.pid);
   if (!event.miniEnabled && !kids.length) { location.hash = '#/'; return; }
   const rv = revealState(state.config, all, state.me.pid);
@@ -586,6 +592,7 @@ async function pageMinis() {
   const done = people.filter((p) => bought.includes(p.id)).length;
   const secret = event.miniEnabled && !open ? `<div class="card center"><h2>🍬 Encore secret...</h2><p>Les mini-listes des adultes se dévoilent <b>au moment de la révélation du tirage</b>${rv.at ? `, le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : ''}.</p>${isKid(state.me.participant) ? '' : isGuest(state.me.participant) ? '<p>En attendant, remplis ta liste !</p><a class="btn primary" href="#/mini">Ma liste</a>' : '<p>En attendant, remplis la tienne !</p><a class="btn primary" href="#/mini">Ma mini-liste</a>'}</div>` : '';
   view().innerHTML = shell(`
+    ${listsNav('minis')}
     ${open ? `<p class="lead">En plus du Secret Santa, chacun offre un <b>mini-cadeau</b> (${esc(event.miniBudget)} € max) à tous les autres. Coche les personnes pour qui c’est fait : toi seul vois ces cases.</p>` : ''}
     ${kids.length ? `<p class="lead">${kids.length > 1 ? `${esc(kids.map((k) => k.firstName).join(', '))} ne participent pas au tirage, mais leurs listes sont visibles` : `${esc(kids[0].firstName)} ne participe pas au tirage, mais sa liste est visible`} par tout le monde dès maintenant.</p>` : ''}
     ${people.length ? `<div class="card progress-mini"><b>${done} / ${people.length}</b> cadeaux trouvés<div class="bar"><i style="width:${(done / people.length) * 100}%"></i></div></div>` : ''}
@@ -665,7 +672,7 @@ function wishForm(base, w = {}, { max = null } = {}) {
           <div class="wish-img" id="prev">${safeImg(w.image) ? `<img src="${esc(safeImg(w.image))}" alt="">` : '<span>🎁</span>'}</div>
           <div class="stack">
             <label class="btn small">📷 Choisir une photo<input type="file" accept="image/*" id="file" hidden></label>
-            <input name="imageUrl" inputmode="url" placeholder="...ou colle l’adresse d’une image" value=""${esc(w.image && !w.image.startsWith('data:') ? w.image : '')}">
+            <input name="imageUrl" inputmode="url" aria-label="Adresse d’une image" placeholder="...ou colle l’adresse d’une image" value="${esc(w.image && !w.image.startsWith('data:') ? w.image : '')}">
           </div>
         </div>
       </div>
@@ -729,7 +736,7 @@ async function pageTheirList() {
   if (!r) {
     const draw = await drawStatus();
     const open = revealState(state.config, await backend.list('participants'), state.me.pid).open;
-    view().innerHTML = shell(`<div class="card center"><h2>🔒 Liste secrète</h2>
+    view().innerHTML = shell(`${listsNav('theirs')}<div class="card center"><h2>🔒 Liste secrète</h2>
       <p>${draw && open ? 'Ouvre d’abord ton dossier de tirage avec ton code secret : tu pourras ensuite voir la liste de la personne que tu dois gâter.' : 'Tu découvriras ici la liste d’envies de la personne que tu dois gâter, une fois le tirage révélé.'}</p>
       ${draw && open ? '<a class="btn primary" href="#/tirage">Ouvrir mon tirage</a>' : ''}</div>`, { title: 'Sa liste' });
     return;
@@ -739,6 +746,7 @@ async function pageTheirList() {
   const wishes = r.lid ? sortWishes(await backend.list(`wishlists/${r.lid}/wishes`)) : [];
   r.profile = to || await backend.get(`participants/${r.to}`).catch(() => null);
   view().innerHTML = shell(`
+    ${listsNav('theirs')}
     ${nv.open ? `<p class="lead">Tu es le Secret Santa de <b>${esc(to ? fullName(to) : '???')}</b>. Budget : ${esc(state.config.event.budget)} €.</p>`
     : `<p class="lead">Tu gâtes une <b>personne mystère</b> 🕵️ Budget : ${esc(state.config.event.budget)} €.</p><p class="muted small">${namesWaitText(nv)} Une question ? <a href="#/tchat?c=protege">Écris-lui anonymement</a>.</p>`}
     ${listNoteHtml(r.profile?.profile?.santaNote, '📝 Son mot pour toi')}
@@ -838,7 +846,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
       <div id="answer-zone">
         ${solvedReward ? rewardHtml(solvedReward) + (!solo && (gain || CLUE_CHAPTERS.includes(step.id)) ? `<p class="card note-clue">${CLUE_CHAPTERS.includes(step.id) ? '🎁 Un pas de plus vers la <b>révélation du tirage</b>. ' : ''}${NAME_CHAPTERS.includes(step.id) ? '🔓 Un pas de plus vers le <b>prénom</b> de ton protégé. ' : ''}${gain ? `🏆 <b>${gain[1] > 0 ? '+' : ''}${gain[1]} pts</b> · ${esc(gain[0])}` : ''} <a href="#/">Voir au QG ›</a></p>` : '') : `
         ${noForm ? '' : `<form id="ans" class="row">
-          <input name="a" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
+          <input name="a" aria-label="Ta réponse" placeholder="Ta réponse" autocomplete="off" autocapitalize="characters" required>
           <button class="btn primary">Valider</button>
         </form>`}
         <div class="helpers">
@@ -929,7 +937,7 @@ async function pageDraw() {
       <h2>Qui vas-tu gâter ?</h2>
       <p>Ton tirage est chiffré : seul ton code secret peut l’ouvrir.</p>
       <form id="rv" class="stack">
-        <input type="password" name="pin" placeholder="Ton code secret" required autocomplete="current-password">
+        <input type="password" name="pin" aria-label="Ton code secret" placeholder="Ton code secret" required autocomplete="current-password">
         <button class="btn primary big">Révéler</button>
       </form>
     </section>`, { title: 'Le Tirage' });

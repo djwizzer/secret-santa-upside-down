@@ -93,7 +93,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
-    ${nav && state.me ? `<nav class="tabbar" aria-label="Navigation principale">${tabs.map(([h, i, l, act]) => { const on = act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)); return `<a href="${h}" class="${on ? 'active' : ''}" ${on ? 'aria-current="page"' : ''}><span class="tab-ico">${i}</span><span class="tab-label">${l}</span>${h === '#/tchat' ? '<b id="chat-badge" class="badge" hidden></b>' : ''}</a>`; }).join('')}</nav>` : ''}
+    ${nav && state.me ? `<nav class="tabbar" aria-label="Navigation principale">${tabs.map(([h, i, l, act]) => { const on = act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)); return `<a href="${h}" class="${on ? 'active' : ''}" ${on ? 'aria-current="page"' : ''}><span class="tab-ico">${i}</span><span class="tab-label">${l}</span>${h === '#/tchat' ? '<b id="chat-badge" class="badge" hidden></b>' : h === '#/enigmes' ? '<b id="riddle-badge" class="badge" hidden></b>' : ''}</a>`; }).join('')}</nav>` : ''}
     <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${DEMO || !state.isAdmin ? '' : ' · <a href="?demo=1#/test">Mode test</a>'}${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;
 }
 function loading() { view().innerHTML = shell('<div class="spinner"></div>'); }
@@ -155,8 +155,22 @@ function bindCommon() {
   $('#back-parent')?.addEventListener('click', () => playAsKid(null));
   $('.app-tip-x')?.addEventListener('click', (e) => { localStorage.setItem('hk-apptip', '1'); e.target.closest('.app-tip')?.remove(); });
   document.querySelectorAll('.play-kid').forEach((b) => b.addEventListener('click', () => playAsKid(b.dataset.kid)));
-  if (state.me) { startChat(state.me); updateChatBadge(); }
+  if (state.me) { startChat(state.me); updateChatBadge(); updateRiddleBadge(); }
   bindSoundButton();
+}
+
+// Pastille sur l'onglet Énigmes : nombre d'énigmes ouvertes pas encore résolues.
+let bonusCache = { at: 0, list: [] };
+async function updateRiddleBadge() {
+  const prog = state.me?.participant?.progress || {};
+  const game = state.config?.game || {};
+  let n = ['act1', ...CHAPTERS].filter((k) => game[k] && !prog[k]).length;
+  try {
+    if (Date.now() - bonusCache.at > 60000) bonusCache = { at: Date.now(), list: await backend.list('bonus') };
+    n += bonusCache.list.filter((b) => b.open && !prog[b.id]).length;
+  } catch { /* sans les bonus */ }
+  const el = $('#riddle-badge');
+  if (el) { el.hidden = !n; el.textContent = n > 9 ? '9+' : String(n); el.title = `${n} énigme${n > 1 ? 's' : ''} à résoudre`; }
 }
 
 // ---------- Profil ----------

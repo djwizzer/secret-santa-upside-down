@@ -17,9 +17,11 @@ export async function getStep(id) {
   return s.steps.find((x) => x.id === id) || null;
 }
 
-export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
+export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9'];
+// Chapitres 7 à 9 : la suite de l'histoire (points comme les autres chapitres, pas de page de légende).
+export const LATE_CHAPTERS = ['ch7', 'ch8', 'ch9'];
 // Niveau expert : 3 chapitres bonus plus durs (pas de légende, pas de révélation, plus de points).
-export const EXPERT = ['ch7', 'ch8', 'ch9'];
+export const EXPERT = ['ex1', 'ex2', 'ex3'];
 export const ALL_CHAPTERS = [...CHAPTERS, ...EXPERT];
 // Salle d'arcade : les 3 premiers de chaque classement gagnent des points (quand l'arcade est ouverte).
 export const ARCADE_META = [
@@ -33,7 +35,7 @@ export function setArcadeScores(list) { arcadeScores = Array.isArray(list) ? lis
 export function arcadeBoard(g, list = arcadeScores) {
   return list.filter((x) => x.game === g.id && typeof x.best === 'number' && x.best > 0).sort((a, b) => (g.low ? a.best - b.best : b.best - a.best) || String(a.at).localeCompare(String(b.at)));
 }
-export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, ch7: false, ch8: false, ch9: false, act4: false, legendFull: false, names: false, arcade: false, coop: false };
+export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, ch7: false, ch8: false, ch9: false, ex1: false, ex2: false, ex3: false, act4: false, legendFull: false, names: false, arcade: false, coop: false };
 export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Christmas in the Upside Down', revealAt: '', nameRevealAt: '', revealMode: 'group', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', announce: '', exclusions: [] };
 
 export async function loadConfig() {

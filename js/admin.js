@@ -3,7 +3,7 @@ import { backend, DEMO, newId } from './backend.js';
 import { state, shell, render, logout, fullName } from './app.js';
 import { $, esc, toast, modal, copyText, formatDate } from './ui.js';
 import { avatarHtml } from './profile.js';
-import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, EXPERT, CLUE_CHAPTERS, NAME_CHAPTERS, revealState, nameState, scoreBoard, launchSurprise } from './game.js';
+import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, EXPERT, LATE_CHAPTERS, CLUE_CHAPTERS, NAME_CHAPTERS, revealState, nameState, scoreBoard, launchSurprise } from './game.js';
 import { randomId } from './crypto.js';
 import { MAX_WORD } from './words.js';
 import { resetCustomMusic } from './sound.js';
@@ -245,7 +245,7 @@ async function jeu() {
     ['legendFull', 'Joker : légende complète pour tous', 'Si personne n’a résolu les chapitres le jour J.'],
   ];
   const cols = ['act1', ...CHAPTERS, ...EXPERT, 'act2', ...bonus.map((b) => b.id), 'finale'];
-  const c13 = CLUE_CHAPTERS.every((c) => game[c]); const c46 = NAME_CHAPTERS.every((c) => game[c]); const c79 = EXPERT.every((c) => game[c]);
+  const c13 = CLUE_CHAPTERS.every((c) => game[c]); const c46 = NAME_CHAPTERS.every((c) => game[c]); const c79 = LATE_CHAPTERS.every((c) => game[c]); const cex = EXPERT.every((c) => game[c]);
   return `
     <div class="card quick-open">
       <p class="eyebrow">🔦 Ouvrir les énigmes aux joueurs</p>
@@ -253,7 +253,8 @@ async function jeu() {
       <div class="row wrap">
         <button type="button" class="btn ${c13 ? 'ghost' : 'primary'} open-ch" data-set="1-3" data-on="${c13 ? '0' : '1'}">${c13 ? '✅ Chapitres 1 à 3 ouverts · fermer' : '🔓 Ouvrir les chapitres 1 à 3'}</button>
         <button type="button" class="btn ${c46 ? 'ghost' : ''} open-ch" data-set="4-6" data-on="${c46 ? '0' : '1'}">${c46 ? '✅ Chapitres 4 à 6 ouverts · fermer' : '🔓 Ouvrir les chapitres 4 à 6'}</button>
-        <button type="button" class="btn ${c79 ? 'ghost' : ''} open-ch" data-set="7-9" data-on="${c79 ? '0' : '1'}">${c79 ? '✅ Niveau expert ouvert · fermer' : '🔥 Ouvrir le niveau expert (7 à 9)'}</button>
+        <button type="button" class="btn ${c79 ? 'ghost' : ''} open-ch" data-set="7-9" data-on="${c79 ? '0' : '1'}">${c79 ? '✅ Chapitres 7 à 9 ouverts · fermer' : '🔓 Ouvrir les chapitres 7 à 9'}</button>
+        <button type="button" class="btn ${cex ? 'ghost' : ''} open-ch" data-set="ex" data-on="${cex ? '0' : '1'}">${cex ? '✅ Niveau expert ouvert · fermer' : '🔥 Ouvrir le niveau expert'}</button>
       </div>
     </div>
     <div class="card quick-open">
@@ -572,10 +573,10 @@ const bind = {
       render();
     });
     document.querySelectorAll('.open-ch').forEach((b) => b.addEventListener('click', async () => {
-      const ids = b.dataset.set === '1-3' ? CLUE_CHAPTERS : b.dataset.set === '7-9' ? EXPERT : NAME_CHAPTERS;
+      const ids = b.dataset.set === '1-3' ? CLUE_CHAPTERS : b.dataset.set === '7-9' ? LATE_CHAPTERS : b.dataset.set === 'ex' ? EXPERT : NAME_CHAPTERS;
       const on = b.dataset.on === '1';
       const data = Object.fromEntries(ids.map((c) => [c, on]));
-      try { await backend.set('config/game', data, true); state.config.game = { ...state.config.game, ...data }; toast(on ? `Chapitres ${b.dataset.set} ouverts 🔦 Les joueurs peuvent jouer !` : `Chapitres ${b.dataset.set} fermés`, 'ok'); }
+      try { await backend.set('config/game', data, true); state.config.game = { ...state.config.game, ...data }; toast(b.dataset.set === 'ex' ? (on ? '🔥 Niveau expert ouvert !' : 'Niveau expert fermé') : on ? `Chapitres ${b.dataset.set} ouverts 🔦 Les joueurs peuvent jouer !` : `Chapitres ${b.dataset.set} fermés`, 'ok'); }
       catch (err) { toast(err.message, 'error'); }
       render();
     }));

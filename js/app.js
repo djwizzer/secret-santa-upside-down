@@ -1020,7 +1020,8 @@ async function pageRiddles() {
       <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
       <li>🎁 Chapitres 1 à 3 : ils ouvrent la <b>révélation du tirage</b> (la liste de la personne que tu gâtes)</li>
       <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li>
-      <li>🔓 Chapitres 4 à 6 : ils dévoilent le <b>prénom</b> de la personne que tu gâtes</li></ul></div>`}
+      <li>🔓 Chapitres 4 à 6 : ils dévoilent le <b>prénom</b> de la personne que tu gâtes</li>
+      <li>📖 Chapitres 7 à 9 : la suite de l’histoire (des points, mais pas de page de légende)</li></ul></div>`}
     ${chapters.some((c) => game[c.id]) ? '' : '<div class="card center locked-note"><p>🔒 <b>Les chapitres ne sont pas encore ouverts.</b><br>L’organisateur lance la course bientôt : reviens vite, les premiers arrivés gagnent le plus de points ! En attendant, remplis tes listes et ton profil.</p></div>'}
     <div class="acts">
       ${chapters.map((c) => `

@@ -22,9 +22,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "rphZp7IN3ELIN+tTjO/kMA==",
-       "iv": "6Afq1Sb3FozYtgIw",
-       "ct": "S2oS9O/9NKSvJ2jMkNtsxwX11ETmTK4Ao1RDnwkpgyxMV1jvyo7qCCf+6BrFQSm9PTNnUgZRzCEFQrNh33LRAUnV++yCSVDsPiWvykIQ8mLqlokGRqsLuFTQYpF9FmxDFdPTG2eYuPZDRaB2Y3ZYL++Bt4Z3Y9M7jhTKScLEdjsH75virLPgGRJ7M2f4aaV1rIPF9W+ZoDOfbOmUnwFVAPYObznTab64h0bXFPd/UPFn3OLQGAAp0DT0zCIj8acrEA7597P0aA+E47NEGawkkZVxsGNGRr0KC+TX7lsD72io1btEHj61YBN8Z3nLJuKDoakr7W8YICwiXM3UeGI=",
+       "s": "r+Z6lTKqiiiAf9BP2w6ujQ==",
+       "iv": "z8Hi0JVXi5+WCTIW",
+       "ct": "79l5D/KeR9YL59deF+DqO1S0HhsCOQKxt28pl0yGH3O5oYsSRsk+RsA8pnJ4d+yQ4UP1Ug2NBJiIM3G4M8lGDb7PI4bvPxdhuerWNBH10kqEoWD8awnFibrMC06ZhyCQoNDI17jw1Sdq2j+ZL+2GeOhHShagyAMb1FI+kU/s0GBSOZy/8w5ThvIRBxhrtkTU8yCKvyOcEEOsxyo8zq1cCcdifLKKFeEELayj5bFa1ead+bGfkH3bXMYI4d0MjNGxsOS7kO7QRGoEqNeLRkHgMk9XTKRG/IdDl9+t+3VTbZKlPUkeVhmTnT1zvGaJbybRRLT86gENllvwK3apBnA=",
        "it": 60000
       }
      ],
@@ -51,9 +51,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "C6VrO1p3n81fki4LWbJ6+w==",
-       "iv": "7xqCY7BI5T/oJYbs",
-       "ct": "p3c/hAnCdLpnvsJP/fTyq6OhraqL1t1ESCR/B2/3RhDrR+D6kQV/YN3qBDuoJQpmKkE2YoXDr94INnurZKnQXLXb+zzOS2lUUAizv/8+6iVDIWruED92Hjyq9SSaojPafipzJ9JsNRebeAeN13wHY6JUQxpzGEegTHrokz1smDhOp5z4xFYA3ELzNYwOQ/8p5bTR+D4/kievEk8o5ZDPiqZxcwhbIVtYd5QlcFTKRZxWxNxFDP+qUugB1Y4mKbO7jHtmhNHe9WObE8DjH/L+LQnR3CjDuvHqmaQ6c+ruDuoWEgFnXdxiEyh772+6oJqn0GDddZ6AN4AK/C4xVv+HW7ic40ocbX26oU42GNXUSALwpZc9G8ESV5sGil/g7UU6BwRJl2Q2il1L3uk3NBPPIrc5SIfXGY4d0sDGZfJq0aVIsUoy4VqfniyMgLTmX7lfyrwenXo7GveZUq0004kOT2E7WvL+6UBEzvF/Ru6e7JIQEfY9TKQGzG2rJX/VqAHHXDCfr20gS33XS1uTh+c=",
+       "s": "Z8nrSZzvOTaCwUJadi977g==",
+       "iv": "75qSMZdGV2eGtbgy",
+       "ct": "q6klsLnFN6lm6oF+aOQamqqgwc33LiT/kblHYlcN9aWE6JzPJoIxNgeJQY8RQm9XWAPwsQiuYfe7uxB0l8F86v/Y1ul8/kdBUzwWkKr0vH13fFS9IQ2AgR5bA7rrZqDGf5QgV/h71F+kwyrEBfTFtZ9h67oFkADFYpafRo8QFVClao4xu36ypFJhF/Irtv1b/JiUyQtyokz3/nxUSmMzRxcs+7k9a39KICAJIYslZU20y5q5wi9utPenikPLe4sgYEp37vl60G8M/myHkZQ0uvanwS6ud9z/PiGCPRfDvNpoR/6clrksG95c8VxJ5Hd8Bpwd0w4lfVqgFViKJOcJlFZKjyQkXS3Xma86H4vfKGFqydUgMQ/qB1u8fduT9BGInyDzxGjWQjNwMeytcwcwtdZ6iAdh0BY/dYEwXWly++nrLQGJp5yacAhcNZOc9YwPwuE3cdULXtVVaWIxAV+zmnICoO4/+aMjBNxDtR5bZ1Irnugtsi+sL4nIo4gA7oR8Lte52Q88STyPMP7eaJo=",
        "it": 60000
       }
      ],
@@ -81,9 +81,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "aJGyWDf/4eRKgL/0xmTQuA==",
-       "iv": "1PvWmSHoHJ6u/etD",
-       "ct": "TTLDUUeNL01XoJiAuZl6Ux0QLYCR+qywYaO1JlsogH7c/r+J3Z4Rb8kniNujacHzIf4MdDg7R7EqMDv2vm3OePU9nRQx6h17Gq8ThdIJ8jW9gkM7rzClC01PcqPoJ4Pie5cjSUn1CvL/wD2c4kZaUbGSgrBhUIqGyl6VM7IQC4KhhpoZPMifeqV95CYMwdhcBUSPhTPr83LJqfRpzP7Vce5v1G/dTZtSUoCCf18HC5qAslSVgb2FPmnCYX72HKhO29SiGxYG0fgTNkREv1OfBHuzuYzvIcRLNBgyHQfDgyyHaBzZZExr7zEI/omnQhlwEUVgh1CwulvqrB2c93R0xdEbj+nQYPAHIENogUmFSJkHtmWbPPHBaR5tlA7dJ/npP0cqF63GKn7Ssn6Esg6VgjWiGw==",
+       "s": "t+1p9qbBIgU0Du26RyEA/w==",
+       "iv": "0IxcOUWoBwESut4Z",
+       "ct": "e1WRrp+myMBG7lJcC6F6viYdaDxM9phCCrvXcjLWlKImHYN8NqIqnwjxlDzFA0hdKWQFysRwYKvSXJXmKas6Qb44vCCpTfFbfQ9wUhYHV4ue2ub/d+EDvbkEkoVU3lsSrSNsPJzt3Mk6Cb+ddiPBIsehuvsdMqXsMJDoGiInfmUw1EN4sdg1WG2XBPqd755Z4yWs/lxZa0T+Zl2hKeIpzi6rK57dHtfud1N6NHJt2WlusDTh7Jn35ps3KnU85N6PbDiMB+ClNYl9V4MlufP08URj2wk/uhUdRv76TAdZ2IVnSDeNi6CZRsTzK5A4b0BfyZ3lwck7DBG4lnxR/Eh4VXo/9qMC/tzfDjBAmHjTW5l1Q79XauJk0cNDs3LEwYsp3jy2uNafYnF+pL64UPi0jv12MA==",
        "it": 60000
       }
      ],
@@ -111,9 +111,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "SP92Zvc+RGnzAKv1pmJj+g==",
-       "iv": "JsfTdPRy2zHYuNgy",
-       "ct": "XluaxG6YLJIJNSyaKbN9yoOq8C3uhBgLTR5TjIzLuz2nCKywMvZW0a4K6/vWHg5Kd9+4n0JY9IUfbpiBSvwVhEamr330ua6mpKRq84AB9QhATmXMyPq4bMtdoysybGGZ9rpAVNjC5dt5bEKQT7/IV0Sd/RLSHak8jZVqmJknqAxbcKdh0nC5k9NjUAhkZlYaGrJnJZ3WY95Ct1tn8I/VaO+Jdi/7mJ02FRRzJFT4QQ5UNlgy0+BhZD63WdoqufrlMID0F7jYD7a0EO7KEsf+ozLh1PnB9dNT567YpqdTL7SowTN952gquuAEl5jaDODRMGKjMnjCoHy1VEzAfGfO4qpQxhzx1nDTHSKldaTc",
+       "s": "cVIKVWhwqNGXISU12YEHJg==",
+       "iv": "/4L6i/PKvZWfHTC7",
+       "ct": "mEL2ZFiBcEWs8sxIE5AEiYkrOixooi2vPMZ+QOzjFL9iyZnHhPJlzMypfCX2cUTcMfjd4dlU+FUV25LP2Ezd/CNbOnIoFUgQwijK2KsZ4qX5wih4GYVPLWRYDOcI9/L1lOfVQAE8l24XZMGNmI/fAzyQRTZRzutzraI67EOLZeTzOlnmZ5iWboMV4ogGM7p2uNe3NeA+I0hUYB4F3Lh1vNRnE7poqFT7gsDJZIRHEiZ+biXEcPIdZcNPQqK1BzeFiTm2cK3xpCjVId4im9KWNrxSbCdUeccwKl6bY4MXXNrk4gViAK+9v+AR9h2wRt7CG2G1c5jl2We8Sfu5CFCR2ROOozXB4MXCeZSBir4V",
        "it": 60000
       }
      ],
@@ -141,9 +141,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "3WodV8Yr/RVmOVY5fxf1vQ==",
-       "iv": "vLK13RTk1w+W09x4",
-       "ct": "pFE7Zr8kstplOKBPTmT30OP+xG4lY2vogzA72sjRe6hqpVylk4lslelMZ2oZOJaaXNap/Ca4zIfRSb1+ckC3APUBD70Ckf1ItOjtKTzmizZznVUlq6bfj3Go4Ak6kRHFz2sK6wiMP1ab+7dvgxsMN3O1O776A2SVPYn2E04eU/lnRICUWsAeVNdGBwrhZY9NtkqEhLmAfxcEuqlA5D5MWmmuz828ZS3/TqqfVyt/xLez2o3NMAIPqYmY58mV3clOXI9wXJ47stL0TAfjHNLCRQs51/SMi4SvQDhMkViInJ3bZ0knqUNGqvehOI+5d8lNHboWTcJUdSKwhw8QLwblyzbJ3sMxhPdRmxgVJHiELkEo/WDvieFCJ4UDVPTc",
+       "s": "PZ/b6ebNgT7fuD/k9XlNWA==",
+       "iv": "6SutX8UZlQ8cewKo",
+       "ct": "S3i4Vfx41r+/2lKo9lReBGCBehoCx6xqmhmXzyu7fNMxoRZhatZwVv7T0USju1+JSpp9ZTxQMvKFavxgNiYUrJD3OVtJs4epuBLi8qk9aKRKVQ52oTbavtNzndBrodtymHKjdvrQeMu4fweLcJRwcDD2lylhGeT8G09rqpqoyAw2UHtZwRI0vpwUoTfBLVi9aznkycWSju/M2YAKSda/TIIVSh3WriRh3WCYUKtu7OzhsOyJdi6BeNOalv8u8aktx45/OMXWBBJoj5lQ/iMC9K8it6UNvCHXNgPQUnGZKa5dvCNBQ7M/ALJlAdYlFpv4pmTTp6k2uhpJz5IzpTfQAwurWYcFZHg2Zw0KHsRBbH0a451ouafrttwEXKQi",
        "it": 60000
       }
      ],
@@ -171,9 +171,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "MMRcYXHZJj5RkrvmqD8wlw==",
-       "iv": "wrXzpLaJJFYVVs0a",
-       "ct": "NPZca0TVtAXq/i6RZD0LxsdtVaiF0coOwiHi0ZJQ9P4mLxsUG7Y0o5BExbPQhvEdVI71pBW1of1S8vti4xfn+pwqiFDQdNLbnP+HmtfA8ceyvsVRdf+0U0BmCYIEMZw6s6LurJXBXuKYDA+CgN30mAbbBwFEYRkCMe9gt35kZZrCT46xN+1wvpttlhRgezheBoM7FM/yZbATu1AYx9Rg4q1rUeyPY+ME1ZzwXOxOwunRzPmN2YTxDFmjckdjcnqwiP5Czt9/BXQxNLqo4GdO3h51UVMtoqyFMUHrCx5G3M3FwzPk4Fm09pF3ofe9X8bmp/H+wNXBI0Y=",
+       "s": "sEZlLlrJdGTnEJpm+lrRkQ==",
+       "iv": "+e5bC3OJtvsc2KR5",
+       "ct": "71InyCNIvRuuk0Je3X5aVN31f/uKk/vnVNsfUMLaXSVAyJRMFbdlu6tuEYbSp7f74QGu4QODr14S1lwIq0CrGAvfyNvNM39J9StbzXF4B+K06FLz7ef3COs6oFwz39q8vgT8bRCXiIGh5VkKBcGDJEuDD/M+9+HN4Bxj7Ao9lqv6BmbusV9SrOTE6Y2oRaSIfWMm4maEMzaxao3CZgC1ZfMmYlvQy4S7BnXxAbrGBDqToa9gIWTh4FPA+4GnY4BmA+DYxRbg5F4v+sx963CFFjAIFPwyfl+s+1ouohK7gtW/xcZk1uZFNpatKQW0j2esaxUhN1HD848=",
        "it": 60000
       }
      ],
@@ -201,14 +201,14 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "9jQY/SghdWwDywlrMKrvWQ==",
-       "iv": "aiqQR1k6XhWpiKEH",
-       "ct": "R7b0+/LVFFLGb5EuXJyLzKemwTb8Ei6ueapsi+e9InbjSE7wVyQe5BQEgnWaMOtDW6yMJD9t9xSTORSuhYJbZBvd2vk0w6z5jqFvzXHTEmYygVTPYcjr/UC4JNrmvqmwZ6YDSwBsVplmeMTpmSCpxe22kCN55YL3JcQEFca0jA0hyXfwrLmZ9I2hx5irZD6OMwWoRMY1xP062J0e6MEXEXlGuN1S+Gzjpxkuu5QVXVClFt7PNdyGR65vd6kpG2HcoQ8IeOecWKkjI1lDpbQBHRt7JY6OvHAwQ3qB2xjYDUL9L5MKEj9HtW5jxqu3M9TewKJN1NJ4C1m3OiBHqwVj3Ny2oWobEyNO36iaad69",
+       "s": "llCUu+h9xjFLz0ElBEaj0A==",
+       "iv": "OiM/7H3FtGBdSVPT",
+       "ct": "Aev6q9DBgZCTzP/0Moy3MnIntbJSOUftOPFtOjD1BNBXy8iMnI8nYl7NY8NOgvbYj+smSddhzr/b62aSC9GGIfpgMNamVDeUP8M2mMKkvuhGjcm89C1N37WryQoyiywkApL/T3Awkc4VhppwhslgMExs6CYp0hofponlzsPzN5eVBZ120oIpjZw9XPN3uq8Y59NcAL40Vz6OHsc5Dm8/soIrUpfe4F/21bDq+AeLFfPqBylC0mjMu+plUj7WTEN+uIBTqd5yA68mbxqzwT+RdpZI/tTmXa0hnA1gzd8lzx+uDHdwagjogVsCFYSKrc41WjdLnz6PMJa87BzpV3oUbGsGhXs5+tMTnEubeMeH",
        "it": 60000
       }
      ],
      "j": "MzIx",
-     "game": "fV1dMCwxLCIzNDgiWyxdMCwxLCI5MjYiWyxdMSwwLCI1MDIiWyxdMSwwLCI4MTciWyxdMCwwLCI4NDUiW1s6InNldWxjIiwia2NvbCI6ImVweXQiew=="
+     "game": "fV1dMSwwLCIyOTUiWyxdMSwwLCI2NzMiWyxdMSwwLCIyODAiWyxdMiwwLCIxNTMiWyxdMCwxLCI2NDEiW1s6InNldWxjIiwia2NvbCI6ImVweXQiew=="
     }
    ]
   },
@@ -231,9 +231,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "wYB6oKodmpO6Y/6dNcRYcQ==",
-       "iv": "5CfNuaAsK+ZCM9AP",
-       "ct": "CgURmfvavvnVBrpp0XMnwbFFCx5lN0MgiVtZSmLM/AJisCV40DhLqAGSewQkcHRyayIM8tlHuHw2Lp3EzqHmBE4WQoVdlKw7IKNykXhtBgZqBPCwx9twsEELVHJR5PiJzEuTJuzSylGs02F9GUvaQqy+P84IM4OneBTROJztUbFS/XTpfpnzKGUUecpRuvjec7P3PXbT+SAg63TWVi7+e/sTUZ5pI76KhA9EeDwPI8mi9+sLbEz5iZF5pH/xkCtZCi6LfLiQ+5RUQhNijjW6OGWMOE+AC/PTm+mWudERBL3v5Iqc20wXpScJeIl0I7qqaUtVUFnyoGP0YWgzzYbq/0RaA5oi8paAK5t1cDINPb5+TDev4trJljLogZbK1mKE3i/4Up86S8L6",
+       "s": "1X8LUHm+zsKXr2oJ1XKGoA==",
+       "iv": "FZVUjUVGYTwBP2uM",
+       "ct": "EgSp1TltBmnIOB+K8J4MUiwjraPMNOw21pqyARx646y3QZu4GxJzoJw9ez2YshwHgbau10Dj/Oh9+1+B1CyFCe6kCfOvds604rJdq8W8xKYF3YI9kw5Fe1q/RkJyE3fBxf8CyWkTLMF5JEqDKh9g4Uf1vFCMPIR9AjnrO9qMBhck0ahibbh3HPMzNpERVCAJi8R6QCdAMfqYOt6/Fnr5N/rMnHEt7JOjSCFpB8CyuPE2Vm6yUBtTxVsS+vTYwUVYn6AbbKLW074mvVljyDqz3jKbE9TzWUvvJUnFGzUrS51Rld3wnsI8yhXHvOwAct4m/iSPHvYYekvY6IG2h0VT5Moq0gXwintXLluub0BlKEC8y+xY850zBbTUT/MU42JeqhprDOJ8Vj85",
        "it": 60000
       }
      ],
@@ -244,6 +244,95 @@ export const STORY = {
   },
   {
    "id": "ch7",
+   "act": 3,
+   "kind": "chapter",
+   "title": "Chapitre VII · La Contre-attaque",
+   "intro": "Mode test : le vrai texte de ce passage reste secret. Le mini-jeu est le vrai, avec un contenu de démonstration.",
+   "variants": [
+    {
+     "question": "Note les lettres qui s’allument, dans l’ordre. <b>Quel mot clignote ?</b>",
+     "hints": [
+      "Appuie sur « Regarder la guirlande » et note chaque lettre sur un papier.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
+     "hashes": [
+      "04a25b08bafb278a763b2a4cab055a224b3af7af09cfd19329d954ad3f68fd05"
+     ],
+     "rewards": [
+      {
+       "s": "dnaOLSYPDfmAt2RWk1Ifuw==",
+       "iv": "pwmFZLzPbL1r4CNj",
+       "ct": "WUO6ErFrmCeV10nFyFUxkZ7QYQRy/CaGupooWlZ2CLBQwcIsAp2yHnz15YoHPFTomTjToUI3j1GIoBzDYAFpaG2yEI6FntD+BTeETs1SjfY+gqmPhPEn899v/JZSYqS6MLDBahcdjzzc1eLFFo7uEbTpfHnAVHjEQ1sC0jnscBBaqS9xO1xeeP8mPydUomzTzjbBPh/HCrUiySkS37UK7iat/qfO3AY11QDZaVNXY1dM8Ro4cOupsGbRLMBxB4cahjD7i1gQ7ONQ8dFx4vL/zXzKENCUHnPUd5i1fcyhQgsqdGA+6E9iPmWC2Cl0",
+       "it": 60000
+      }
+     ],
+     "j": "T01FRA==",
+     "game": "fSJPTUVEIjoiZHJvdyIsInN0aGdpbCI6ImVweXQiew=="
+    }
+   ]
+  },
+  {
+   "id": "ch8",
+   "act": 3,
+   "kind": "chapter",
+   "title": "Chapitre VIII · La Fête foraine",
+   "intro": "Mode test : le vrai texte de ce passage reste secret. Le mini-jeu est le vrai, avec un contenu de démonstration.",
+   "variants": [
+    {
+     "question": "Trouve le code à <b>3 chiffres différents</b> grâce aux indices, règle les molettes et libère la grande roue.",
+     "hints": [
+      "« Bien placé » = bon chiffre, bonne place. « Mal placé » = bon chiffre, mauvaise place.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, le code est 123."
+     ],
+     "hashes": [
+      "b46ba570d5fd3e164e47c17782ed26b652b24bdda4406c8991266e70a440dc6e"
+     ],
+     "rewards": [
+      {
+       "s": "o16v5fVItwCDDftYQqRjBQ==",
+       "iv": "Qmjeh4YVyCPPXEzg",
+       "ct": "3WQnfLcft4FYpipnyoZ5E4xwHv4eW+ppdRX/m/SnU8oazwf/9iVv86575I5aHCe1dLPjibmmLRXMcOum+kPYEISYBT6Os8f3qsRTaMIBBCPVyHHj5lLevw3u+31Nd8a1WoIHS7fSldnUKE1O7ezok+dawsl2XPPO1U8UVZZExzEaXQ5DG3iWA0p9sAjj8Wme5S5PezS/6I0D15o7lEMMGRYXYt7iTERM/UwidnhW4wRG70N42t1RZvzgMjgC9Ifj+oeueAlL33iXyqa0sfKVp4GU",
+       "it": 60000
+      }
+     ],
+     "j": "MzIx",
+     "game": "fV1dMSwwLCI3MzUiWyxdMCwxLCI0NzEiWyxdMCwwLCI4NzYiWyxdMSwwLCI3OTMiWyxdMSwwLCI3MDMiW1s6InNldWxjIiwia2NvbCI6ImVweXQiew=="
+    }
+   ]
+  },
+  {
+   "id": "ch9",
+   "act": 3,
+   "kind": "chapter",
+   "title": "Chapitre IX · Le Dernier Indice",
+   "intro": "Mode test : le vrai texte de ce passage reste secret. Le mini-jeu est le vrai, avec un contenu de démonstration.",
+   "variants": [
+    {
+     "question": "Énigme cachée en mode test. Réponds <b>DEMO</b>.",
+     "hints": [
+      "Indice 1 (mode test) : dans la vraie partie, il met sur la piste.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
+     "hashes": [
+      "04a25b08bafb278a763b2a4cab055a224b3af7af09cfd19329d954ad3f68fd05"
+     ],
+     "rewards": [
+      {
+       "s": "2K2s7++OK5aAo78GtgLFdQ==",
+       "iv": "A2QukzadkKiyd+OX",
+       "ct": "CYgrqckXNJ2+Re8TSxSItWqozD3HYco+jAE0nqmK1EIsxRoAOUWUyTYv/lDgHWz+9qM1ez+UKpaIWO4mGDL/lc7g7F2GfkLziXzPGN0ya9gjIf+pA4Jetw3IKZy4Bkgf+bnYhgMKn+09UPdnr8eBzMf6yHkEvx2wajvC60Cap0lva+qrDUT0YzTPofAAsi3c7Y9neSBho6NPoz2GAtOip/2v0S5HOBqJ40VqSz2XIxiv5LOJ9DAqpS26mr78joHU6uZiZ5w4hCjy9voyNbLMs50XBz+GFSYncD8EN/Hec5WTELlLi+v4FoZ/fkkNkb2ecqbYUuV6Vrmtu+8t8EynrSFJTv6oSzaF+/i3QjK7/231+vQ+zrw3",
+       "it": 60000
+      }
+     ],
+     "j": "T01FRA=="
+    }
+   ]
+  },
+  {
+   "id": "ex1",
    "act": 3,
    "kind": "chapter",
    "expert": true,
@@ -262,9 +351,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "Rj+SMoIyr9xexCLxlHEzSQ==",
-       "iv": "9TvYg6hQhyeStS05",
-       "ct": "8M1BJHiSLVS3N8+F2z10xN6wSKEuwRh9vradQipPef3lxG/if7lZoAUlcaKi+ccmKUAvgSMd2h3x1aDadbm9MrVa3UfFeH3A3g6JCutR+V3NJTeHUSgur4sTHAocBzlbnsamJCMTfcx8M8M1lsmyJBDvMP9M/pFqKnF/r6Qv7BPt5R8rZnJUGTFzVIcs5mDjc7iyWnmfW62YsuBGHWsI5wATRL+UuNC1D1N1QTxBsIofQVrEYDCb6J9mmXSjnHD9piRW9wkdoK/vsHECeHCV8YH0Ja6+5dpMEnZ9vU5QQr/3+gjCrH0o9eu29suHA9rTEvCvaF8lCl/Bsvff",
+       "s": "hl+F9OYfKF98bqsKpv7jsg==",
+       "iv": "vDPz2ON49R0PfBHt",
+       "ct": "B3Q5P7EUy6FmQ/Wftzdsxz0TcnqIlr3vt5r5g3vn6/0NS/31VPkjRbaYhF1dvNmCMIKfe8tpfmis+cmm+dnlhtNlXdFup1EKQLCH7iafOqotJX5FYoJzsBHGFNbXJq7OsEpxs9CeTuaLfO/QJcEi0uArVnEH9QOAIjtcXm05JHtCaJtnoI1pswQuxNm/4LLPeONaHBj9HmliyWLfZvbEfUaB/UMRuuCaNe3mq+PM46f9Lmiyga7ATR94vQz+NfWCzlhTh9UX5ohuk9dXV7O8BE5ZKPXDzmlFuV3ZrV/4DWQdH6cJGUI6jjWiOUCVMb8td+uBvJX/En1+wOVF",
        "it": 60000
       }
      ],
@@ -274,7 +363,7 @@ export const STORY = {
    ]
   },
   {
-   "id": "ch8",
+   "id": "ex2",
    "act": 3,
    "kind": "chapter",
    "expert": true,
@@ -293,9 +382,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "471SXvvrYqd9ytdwtBd9yw==",
-       "iv": "eEduXIjMonQWXibo",
-       "ct": "02sn4wgt+ndIXp0/Kkt03B61VSPNchmkay58IRleLz38AGjay1YlzwiPi+TaTvsJfe3OIyUL0JTekzw/crOJJ+bVdQmAA6BV+OP6ep4B1eO1F6/S+8jlivoJg9GPWIVR4xnW8WbB7PHOvtn48M0ifkFZx8KPC7B4dojeHYmklqiGZ6EUygfCS2OMYtLhBXB4akUyIsvvcFdVwcU3tbPRlK5leV2k3OSPFt7QL1TmeMHxqRzzxLMuVHuBIvj9WoCCbTJ7iA==",
+       "s": "ET6j8Ko7t4kruoa7zJlWAg==",
+       "iv": "Y+ixFQaQ7z7WLF//",
+       "ct": "YGDASdYpkxjtgldtnBGv76N/dPrht5/B72a1/L2VMF+qZqygQ6A2Po34l79/K9ZsmKFkwg8DCcc/FZD8vfZhOsNxCgu/0uKSGcjTFNAZgYa7zQGb81UtUvwRBxb//f2sucAvmD/fBXz8OkQxBtVxGdqYDkXDKULZknOSKoIB1qWm4Ke7bgMnUgXMlnSGoX0aQSQgoWcE+dpQQD/m0YwPmO/f0j4ogG7tOCJUHw/7gc14wOTwbpILlJHTeKHKmLXJmnz91w==",
        "it": 60000
       }
      ],
@@ -305,7 +394,7 @@ export const STORY = {
    ]
   },
   {
-   "id": "ch9",
+   "id": "ex3",
    "act": 3,
    "kind": "chapter",
    "expert": true,
@@ -324,9 +413,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "zzT4clwaAo8EqhWK53OXiw==",
-       "iv": "jGUQOswrwAtlV8HI",
-       "ct": "p4w3AUGsOEGLU1/ekUMtkHR3TUFaO/iO8lwiIc9uC+rEDy7Y7LE8RA93Ecb+myMtcm1wwUMjuuAX2gjJGM/esbA73QZldlL1sCtmjfQnAPAHPKRd0RlmtyxxYdfmqKBkv3lX2gPWImtaYbaBf6QbG4EpbrZ2YzqeOps9R9RfoKLwjEYCPQkaggI2RgJroB4xtO6MnN1XUvyec6nTi2ZJZWpTDNomfCo931zX4Oey0ERawskEzvE3RLiIrdEv1T4Q/eU1H2nI+KdTOKXz37lm7wXOCEmI7EGqxea+r4Sz",
+       "s": "3ekTOaoqz3wSxdyRP5BZzg==",
+       "iv": "GBrRvDNdiTbbP5+x",
+       "ct": "Ybgb4ZqgO9ATw59EsxMuLshVnfkx2QhAHi8belKdwBrCkWMIvYvilZx7PPxz4z0XmqsYqkrGKL38hp5LOMaE/GAOnHDKaXYZJpvJcaz2Ymd8SwyQptZvXLHkEHQ70oIc19USH8+YK7n7hIqm1wYaf49kvgjarg9BXY8dfMM8e7bGtNv1GAue02+BwPPG83nr4G2QY53zXH3SJA1+Ci7rTtgWXOJhPWwiRGqVuSiMn6eqvsIcHGIcGptqLCq4fVVNo8C50zP9hO+Zkd9H1AlY14MinOxS6Bz614sWvEuq",
        "it": 60000
       }
      ],

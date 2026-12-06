@@ -4,7 +4,7 @@
 import { backend, DEMO, newId } from './backend.js';
 import { $, esc, toast } from './ui.js';
 import { sfx } from './sound.js';
-import { cachedReveal, cachedClues } from './game.js';
+import { cachedReveal, cachedClues, outOfDraw } from './game.js';
 import { avatarHtml } from './profile.js';
 let peopleById = {};
 
@@ -98,11 +98,12 @@ const TABS = [['group', '📻 Groupe'], ['santa', '🎅 Mon Santa'], ['protege',
 export async function chatPage(player, namesOpen = true) {
   startChat(player);
   try { peopleById = Object.fromEntries((await backend.list('participants')).map((p) => [p.id, p])); } catch { /* sans avatars */ }
-  const k = currentKey() || 'group';
+  const solo = outOfDraw(player.participant);
+  const k = solo ? 'group' : (currentKey() || 'group');
   let intro = '';
   let locked = '';
   if (k === 'group') {
-    intro = 'Le canal de tous les joueurs : entraide, indices, chambrage... <b>Ne dévoile pas ton tirage !</b>';
+    intro = solo ? 'Le canal de tous les joueurs : entraide, indices, chambrage... Les discussions secrètes avec un Santa ou un protégé ne concernent que ceux qui sont dans le tirage.' : 'Le canal de tous les joueurs : entraide, indices, chambrage... <b>Ne dévoile pas ton tirage !</b>';
   } else if (k === 'santa') {
     otherLabel = '🎅 Ton Secret Santa';
     intro = 'Discussion <b>anonyme</b> avec la personne qui t’a tirée au sort. Tu ne sais pas qui c’est, et l’organisateur non plus.';
@@ -121,7 +122,7 @@ export async function chatPage(player, namesOpen = true) {
     }
   }
   return `
-    <div class="seg chat-tabs">${TABS.map(([id, l]) => `<a href="#/tchat?c=${id}" class="${id === k ? 'active' : ''}">${l}<b class="badge" data-tab-badge="${id}" hidden></b></a>`).join('')}</div>
+    ${solo ? '' : `<div class="seg chat-tabs">${TABS.map(([id, l]) => `<a href="#/tchat?c=${id}" class="${id === k ? 'active' : ''}">${l}<b class="badge" data-tab-badge="${id}" hidden></b></a>`).join('')}</div>`}
     <p class="lead small">${intro}</p>
     ${locked ? `<div class="card center"><p>🔒 ${locked}</p><a class="btn" href="${k === 'santa' ? '#/' : '#/tirage'}">${k === 'santa' ? 'Aller au QG' : 'Mon tirage'}</a></div>` : `
     <div class="card chat">

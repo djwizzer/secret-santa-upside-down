@@ -14,12 +14,12 @@ import {
 import { unhide, normalize } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
 import { PROLOGUE, EPILOGUE } from './lore.js';
-import { CHAPTERS } from './game.js';
+import { CHAPTERS, EXPERT, ALL_CHAPTERS } from './game.js';
 import { ICONS } from './icons.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
 import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
-import { appCardsHtml, bindAppCards, registerSW, saveReminders, isStandalone, notifState } from './pwa.js';
+import { appCardsHtml, bindAppCards, registerSW, saveReminders, isStandalone, notifState, startUpdateWatch } from './pwa.js';
 import { ADVENT, adventToday, adventKey, adventOpened, ACHIEVEMENTS, unlocked, wornHtml } from './extras.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage, fitChat } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
@@ -74,13 +74,14 @@ export function fullName(p) { return `${p.firstName || ''} ${p.lastName || ''}`.
 
 // ---------- Mise en page ----------
 function shell(content, { nav = true, title = '' } = {}) {
-  // 5 onglets maximum, icônes SVG homogènes. « Listes » regroupe ma liste, sa liste et les mini-listes.
+  // 6 onglets, icônes SVG homogènes. « Listes » regroupe ma liste, sa liste et les mini-listes.
   const HOME = ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage', '#/avent'];
   const tabs = [
     ['#/', ICONS.home, 'QG', HOME],
     [outOfDraw(state.me?.participant) ? '#/mini' : '#/liste', ICONS.gift, 'Listes', ['#/liste', '#/mini', '#/sa-liste', '#/minis']],
     ['#/enigmes', ICONS.torch, 'Énigmes', ['#/enigmes', '#/enigme/']],
     ['#/tchat', ICONS.radio, 'Talkie', ['#/tchat']],
+    ...(arcadeOpen() ? [['#/arcade', ICONS.arcade, 'Arcade', ['#/arcade', '#/arcade/']]] : []),
     ['#/profil', ICONS.user, 'Profil', ['#/profil']],
   ];
   const cur = (location.hash || '#/').split('?')[0];
@@ -117,6 +118,7 @@ const routes = {
   joueur: (id) => pagePlayer(id),
   avent: pageAdvent,
   tchat: pageChat,
+  arcade: (id) => pageArcade(id),
   test: async () => (await import('./testmode.js')).pageTest(),
   admin: async (...args) => (await import('./admin.js')).pageAdmin(...args),
 };
@@ -133,7 +135,7 @@ export async function render() {
   const fn = routes[name] || pageHome;
   try {
     state.config = await loadConfig();
-    const needsPlayer = ['profil', 'joueur', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    const needsPlayer = ['profil', 'joueur', 'arcade', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       if (token === rendering) { location.hash = '#/'; }
       return;
@@ -164,7 +166,7 @@ let bonusCache = { at: 0, list: [] };
 async function updateRiddleBadge() {
   const prog = state.me?.participant?.progress || {};
   const game = state.config?.game || {};
-  let n = ['act1', ...CHAPTERS].filter((k) => game[k] && !prog[k]).length;
+  let n = ['act1', ...ALL_CHAPTERS].filter((k) => game[k] && !prog[k]).length;
   try {
     if (Date.now() - bonusCache.at > 60000) bonusCache = { at: Date.now(), list: await backend.list('bonus') };
     n += bonusCache.list.filter((b) => b.open && !prog[b.id]).length;
@@ -325,6 +327,17 @@ async function pageAdvent() {
 }
 
 // ---------- Tchat ----------
+function arcadeOpen() { return !!state.config?.game?.arcade || state.isAdmin || localStorage.getItem('hk-arcade-test') === '1'; }
+async function pageArcade(id) {
+  if (!arcadeOpen()) { location.hash = '#/'; return; }
+  const A = await import('./arcade.js');
+  if (id) {
+    const html = await A.arcadeGame(state.me, id);
+    if (html) { const g = A.ARCADE.find((x) => x.id === id); view().innerHTML = shell(html, { title: `${g.e} ${esc(g.n)}` }); A.bindArcadeGame(state.me, id); return; }
+  }
+  view().innerHTML = shell(await A.arcadeHome(state.me), { title: '🕹️ Salle d’arcade' });
+}
+
 async function pageChat() {
   if (!state.me) { location.hash = '#/'; return; }
   view().innerHTML = shell(await chatPage(state.me, (await namesInfo()).open), { title: '📻 Le talkie-walkie' });
@@ -332,6 +345,28 @@ async function pageChat() {
 }
 
 // ---------- Accueil ----------
+// Qui n'a pas encore franchi le Portail (Acte I) : visible par tout le monde, pour relancer les retardataires.
+function portalCard(people) {
+  const all = people.filter((x) => x.firstName);
+  const inside = all.filter((x) => x.progress?.act1);
+  const missing = all.filter((x) => !x.progress?.act1);
+  if (!all.length || !missing.length) return '';
+  const pct = Math.round((inside.length / all.length) * 100);
+  const chip = (x) => {
+    const joined = !!x.uid || (isKid(x) && x.parent);
+    const me = x.id === state.me?.pid;
+    const inner = `${avatarHtml(x, 26)}<span><b>${esc(x.firstName)}${me ? ' (toi)' : ''}</b><small>${joined ? 'inscrit, pas entré' : 'pas encore inscrit'}</small></span>`;
+    return me ? `<a class="portal-chip me" href="#/portail">${inner}</a>`
+      : joined && !isKid(x) ? `<a class="portal-chip" href="#/tchat?mention=${encodeURIComponent(x.firstName)}" title="Le relancer dans le talkie">${inner}</a>`
+      : `<span class="portal-chip">${inner}</span>`;
+  };
+  return `<div class="card portal-status"><p class="eyebrow">🚪 Le Portail · ${inside.length}/${all.length} entrés</p>
+    <div class="portal-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    <p class="small muted">La partie commence pour de vrai quand tout le monde a franchi le Portail. Il manque encore :</p>
+    <div class="portal-chips">${missing.map(chip).join('')}</div>
+    <p class="small muted">Touche un prénom pour le relancer dans le talkie 📻</p></div>`;
+}
+
 async function pageHome() {
   if (!state.me) return pageLanding();
   const { event, game } = state.config;
@@ -401,6 +436,7 @@ async function pageHome() {
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
     ${appTip ? `<div class="card app-card app-tip"><span class="app-ico">📲</span><a href="#/profil?app=1"><b>${isStandalone() ? 'Active les notifications' : 'Installe l’appli sur ton téléphone'}</b><small>${isStandalone() ? 'Pour savoir quand ton Santa t’écrit.' : 'Plus pratique, et tu peux recevoir des notifications.'}</small></a><button type="button" class="x app-tip-x" aria-label="Masquer">✕</button></div>` : ''}
     ${todos.length ? `<div class="card todo"><p class="eyebrow">⏰ À faire</p><ul>${todos.map(([href, t]) => `<li><a href="${href}">${t} ›</a></li>`).join('')}</ul></div>` : ''}
+    ${portalCard(people)}
     ${openBonus.length ? `<a class="card dossier-link surprise-link" href="#/enigme/${esc(openBonus[0].id)}"><span class="glyph">🎲</span><span><b>${openBonus.length > 1 ? `${openBonus.length} énigmes bonus t’attendent !` : esc(openBonus[0].title)}</b><small>Fonce : les 3 premiers gagnent le plus de points</small></span><span>›</span></a>` : ''}
     <nav class="tiles" aria-label="Raccourcis">
       ${today >= 1 && today <= 24 ? `<a class="card tile ${progress[adventKey(today)] ? '' : 'hot'}" href="#/avent"><span class="tile-e">🗓️</span><b>Calendrier</b><small>${progress[adventKey(today)] ? `${adventOpened(p)}/24 portes` : `Porte n°${today} !`}</small></a>` : ''}
@@ -912,17 +948,21 @@ async function historyHtml(story, allBonus) {
     return b ? `🎲 ${b.title}` : null;
   };
   const items = Object.entries(prog)
-    .filter(([k, v]) => typeof v === 'string' && (k.startsWith('act') || CHAPTERS.includes(k) || k.startsWith('b_')) && title(k))
+    .filter(([k, v]) => typeof v === 'string' && (k.startsWith('act') || ALL_CHAPTERS.includes(k) || k.startsWith('b_')) && title(k))
     .sort((a, b) => String(b[1]).localeCompare(String(a[1])));
   if (!items.length) return `<h3 class="section">📜 Mon historique</h3><div class="card"><p class="muted">Aucune énigme résolue pour l’instant. À toi de jouer !</p></div>`;
   const total = items.reduce((n, [k]) => n + ptsOf(k), 0);
   const fmt = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
   return `<h3 class="section">📜 Mon historique <small class="muted">(${items.length} résolue${items.length > 1 ? 's' : ''} · ${total} pts)</small></h3>
-    <div class="card history"><ol>${items.map(([k, at]) => {
-      const pts = ptsOf(k); const open = !k.startsWith('b_') || allBonus.find((b) => b.id === k)?.open;
-      const inner = `<span class="h-ico">${jokers.has(k) ? '🃏' : '✅'}</span><span class="h-body"><b>${esc(title(k))}</b><small>${esc(fmt(at))}${jokers.has(k) ? ' · avec un joker' : ''}</small></span><span class="h-pts ${pts < 0 ? 'neg' : ''}">${pts ? `${pts > 0 ? '+' : ''}${pts}` : ''}</span>`;
-      return `<li>${open ? `<a href="#/enigme/${esc(k)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
-    }).join('')}</ol></div>`;
+    <div class="card history">${(() => {
+      const li = ([k, at]) => {
+        const pts = ptsOf(k); const open = !k.startsWith('b_') || allBonus.find((b) => b.id === k)?.open;
+        const inner = `<span class="h-ico">${jokers.has(k) ? '🃏' : '✅'}</span><span class="h-body"><b>${esc(title(k))}</b><small>${esc(fmt(at))}${jokers.has(k) ? ' · avec un joker' : ''}</small></span><span class="h-pts ${pts < 0 ? 'neg' : ''}">${pts ? `${pts > 0 ? '+' : ''}${pts}` : ''}</span>`;
+        return `<li>${open ? `<a href="#/enigme/${esc(k)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
+      };
+      const first = items.slice(0, 3), rest = items.slice(3);
+      return `<ol>${first.map(li).join('')}</ol>${rest.length ? `<details class="h-more"><summary>Voir tout l’historique (${items.length})</summary><ol>${rest.map(li).join('')}</ol></details>` : ''}`;
+    })()}</div>`;
 }
 
 async function pageRiddles() {
@@ -931,7 +971,8 @@ async function pageRiddles() {
   const progress = state.me.participant.progress || {};
   const allBonus = await backend.list('bonus');
   const bonus = allBonus.filter((b) => b.open);
-  const chapters = story.steps.filter((s) => s.kind === 'chapter');
+  const chapters = story.steps.filter((s) => s.kind === 'chapter' && !s.expert);
+  const experts = story.steps.filter((s) => s.expert);
   view().innerHTML = shell(`
     ${isKid(state.me.participant) ? `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
       <ul><li>📜 <b>1 page de légende</b> : elle servira à trouver le mot final le soir de la fête</li>
@@ -951,6 +992,15 @@ async function pageRiddles() {
           <span class="act-state">${progress[c.id] ? '✓' : game[c.id] ? '›' : '🔒'}</span>
         </a>`).join('')}
     </div>
+    ${experts.some((c) => game[c.id]) ? `<h3 class="section">🔥 Niveau expert</h3>
+    <p class="small muted expert-note">Plus durs, pour les cerveaux. Pas de page de légende, mais plus de points : <b>+${POINTS.expertRank[0]}</b> au 1er, +${POINTS.expertRank[1]}, +${POINTS.expertRank[2]}, puis +${POINTS.expert}.</p>
+    <div class="acts expert">
+      ${experts.map((c) => `
+        <a class="act card ${game[c.id] ? '' : 'locked'} ${progress[c.id] ? 'done' : ''}" href="${game[c.id] ? `#/enigme/${c.id}` : '#/enigmes'}">
+          <span class="act-n">🔥</span><span class="act-body"><b>${esc(c.title)}</b><small>${progress[c.id] ? 'Résolu' : game[c.id] ? 'Disponible' : 'Pas encore ouvert'}</small></span>
+          <span class="act-state">${progress[c.id] ? '✓' : game[c.id] ? '›' : '🔒'}</span>
+        </a>`).join('')}
+    </div>` : ''}
     ${bonus.length ? `<h3 class="section">Énigmes bonus & surprises</h3><div class="acts">${bonus.map((b) => `
       <a class="act card ${progress[b.id] ? 'done' : ''}" href="#/enigme/${esc(b.id)}"><span class="act-n">✦</span><span class="act-body"><b>${esc(b.title)}</b><small>${progress[b.id] ? 'Résolue' : 'Disponible'}</small></span><span class="act-state">${progress[b.id] ? '✓' : '›'}</span></a>`).join('')}</div>` : ''}
     ${await historyHtml(story, allBonus)}
@@ -986,7 +1036,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
   view().innerHTML = shell(`
     <a href="${step.kind === 'chapter' || step.kind === 'bonus' ? '#/enigmes' : '#/'}" class="back">‹ Retour</a>
     <section class="riddle card">
-      <p class="eyebrow">${step.kind === 'chapter' ? 'Acte II · Chapitre' : step.kind === 'bonus' ? 'Énigme bonus' : `Acte ${step.act === 1 ? 'I' : 'III'}`}</p>
+      <p class="eyebrow">${step.expert ? '🔥 Niveau expert' : step.kind === 'chapter' ? 'Acte II · Chapitre' : step.kind === 'bonus' ? 'Énigme bonus' : `Acte ${step.act === 1 ? 'I' : 'III'}`}</p>
       <h2>${esc(step.title)}</h2>
       ${step.intro ? `<p class="intro">${step.intro}</p>` : ''}
       <div class="question">${step.kind === 'bonus' ? esc(step.question).replace(/\n/g, '<br>') : step.question}</div>
@@ -1233,6 +1283,7 @@ async function boot() {
   }
   addEventListener('hashchange', render);
   registerSW();
+  startUpdateWatch();
   await render();
   bootIntro(esc(state.config?.event.name || 'Christmas in the Upside Down'));
 }

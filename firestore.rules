@@ -135,6 +135,20 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     // « Je m'en occupe » sur les mini-listes : un seul joueur par idée, il peut annuler.
+    // Salle d'arcade : un record par jeu et par joueur, écrit par le joueur (ou son parent).
+    match /arcade/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['game', 'pid', 'name', 'best', 'at'])
+        && request.resource.data.game in ['reflexes', 'cadeaux', 'guirlande', 'calcul', 'monstre']
+        && request.resource.data.pid is string
+        && id == request.resource.data.game + '_' + request.resource.data.pid
+        && request.resource.data.best is number && request.resource.data.best >= 0 && request.resource.data.best <= 100000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.at is string && request.resource.data.at.size() <= 40
+        && ownsOrParent(request.resource.data.pid);
+      allow delete: if isAdmin();
+    }
     match /claims/{owner}/items/{iid} {
       allow read: if signedIn();
       allow create: if signedIn()

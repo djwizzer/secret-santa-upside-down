@@ -26,6 +26,56 @@ export async function registerSW() {
     return reg;
   } catch { return null; }
 }
+// ---------- Mise à jour obligatoire ----------
+// version.json change à chaque publication. On le relit régulièrement : si la version a changé,
+// l'appli se recharge toute seule (ou dès que possible si la personne est en train d'écrire ou de jouer).
+let bootVersion = null;
+let pending = null;
+async function readVersion() {
+  const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+  if (!r.ok) throw new Error('version');
+  return String((await r.json()).v || '');
+}
+function busy() {
+  const a = document.activeElement;
+  const typing = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox' && a.type !== 'radio')) && a.value;
+  return !!(typing || document.querySelector('.arc-stage.playing'));
+}
+async function applyUpdate(v) {
+  // Garde-fou : une seule tentative par version, pour ne jamais boucler.
+  if (sessionStorage.getItem('hk-upd') === v) { showUpdateBar(v, true); return; }
+  if (busy() && document.visibilityState === 'visible') { showUpdateBar(v); return; }
+  sessionStorage.setItem('hk-upd', v);
+  try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch { /* rien */ }
+  try { for (const k of await caches.keys()) if (k !== 'hk-state') await caches.delete(k); } catch { /* rien */ }
+  location.reload();
+}
+function showUpdateBar(v, manual = false) {
+  pending = v;
+  if (document.getElementById('upd-bar')) return;
+  const b = document.createElement('button');
+  b.id = 'upd-bar'; b.type = 'button'; b.className = 'upd-bar';
+  b.innerHTML = '✨ <b>Nouvelle version du site !</b> Touche ici pour la charger';
+  b.addEventListener('click', () => { sessionStorage.removeItem('hk-upd'); applyUpdate(v); });
+  document.body.appendChild(b);
+  if (!manual) setTimeout(() => { if (pending && !busy()) applyUpdate(pending); }, 20000);
+}
+async function checkVersion() {
+  try {
+    const v = await readVersion();
+    if (!bootVersion) { bootVersion = v; return; }
+    if (v && v !== bootVersion) applyUpdate(v);
+  } catch { /* hors ligne : on réessaiera */ }
+}
+export function startUpdateWatch() {
+  checkVersion();
+  setInterval(checkVersion, 90 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') { if (pending) applyUpdate(pending); return; }
+    checkVersion();
+  });
+}
+
 export function notifState() {
   if (!('Notification' in window)) return 'unsupported';
   return Notification.permission === 'granted' && localStorage.getItem(NKEY) === '0' ? 'off' : Notification.permission;

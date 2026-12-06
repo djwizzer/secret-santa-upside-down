@@ -81,7 +81,7 @@ async function generate(n, { draw, openAll, progress }) {
   // Holly (enfant) est rattachée à Mike : il peut jouer pour elle depuis son compte.
   await backend.update(`participants/${people[n].pid}`, { parent: people[0].pid });
   if (draw) await runDraw();
-  if (openAll) await backend.set('config/game', { act1: true, act2: !!draw, ...Object.fromEntries(CHAPTERS.map((c) => [c, true])), act4: !!draw, names: !!draw, act2At: draw ? new Date().toISOString() : null, namesAt: draw ? new Date().toISOString() : null }, true);
+  if (openAll) await backend.set('config/game', { act1: true, act2: !!draw, ...Object.fromEntries([...CHAPTERS, 'ch7', 'ch8', 'ch9'].map((c) => [c, true])), act4: !!draw, names: !!draw, act2At: draw ? new Date().toISOString() : null, namesAt: draw ? new Date().toISOString() : null }, true);
   await backend.signOut();
 }
 

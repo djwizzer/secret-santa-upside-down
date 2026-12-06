@@ -1,6 +1,6 @@
 // Génère un fichier d'histoire chiffré à partir d'une source contenant les réponses.
 // Usage : node tools/build-story.mjs tools/story-source.mjs js/story.js
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { hashAnswer, encryptWithSecret, normalize, hide, randomId } from '../js/crypto.js';
@@ -26,7 +26,9 @@ function gameCfg(g) {
 
 const [src, out] = process.argv.slice(2);
 const { STORY_SOURCE } = await import(pathToFileURL(resolve(src)).href);
-const salt = randomId(16);
+// Garde le même sel que le fichier existant : les réponses déjà trouvées restent valables.
+let salt = randomId(16);
+if (existsSync(out)) { const m = readFileSync(out, 'utf8').match(/"salt": "([^"]+)"/); if (m) salt = m[1]; }
 const steps = [];
 for (const s of STORY_SOURCE.steps) {
   const variants = [];

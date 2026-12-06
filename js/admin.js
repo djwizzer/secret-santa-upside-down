@@ -3,7 +3,7 @@ import { backend, DEMO, newId } from './backend.js';
 import { state, shell, render, logout, fullName } from './app.js';
 import { $, esc, toast, modal, copyText, formatDate } from './ui.js';
 import { avatarHtml } from './profile.js';
-import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, CLUE_CHAPTERS, NAME_CHAPTERS, revealState, nameState, scoreBoard, launchSurprise } from './game.js';
+import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, EXPERT, CLUE_CHAPTERS, NAME_CHAPTERS, revealState, nameState, scoreBoard, launchSurprise } from './game.js';
 import { randomId } from './crypto.js';
 import { MAX_WORD } from './words.js';
 import { resetCustomMusic } from './sound.js';
@@ -237,14 +237,14 @@ async function jeu() {
   const sb = scoreBoard(people, state.config);
   const items = [
     ['act1', 'Acte I · ' + story.steps.find((s) => s.id === 'act1').title, 'Énigme d’entrée. Ouvert par défaut.'],
-    ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, CLUE_CHAPTERS.includes(s.id) ? 'Page de légende ; ouvre la révélation du tirage.' : 'Donne une page de légende.']),
+    ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, s.expert ? 'Niveau expert : plus de points, pas de légende.' : CLUE_CHAPTERS.includes(s.id) ? 'Page de légende ; ouvre la révélation du tirage.' : 'Donne une page de légende.']),
     ['act2', 'Forcer la révélation du tirage maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${rv.at ? `le ${formatDate(rv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les 3 premiers chapitres (${rv.finished}/${rv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
     ['names', 'Forcer la révélation des prénoms maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${nv.at ? `le ${formatDate(nv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les chapitres 4 à 6 (${nv.finished}/${nv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
     ['act4', 'Acte IV · La Soirée', 'À ouvrir le soir même, cadeaux réunis.'],
     ['legendFull', 'Joker : légende complète pour tous', 'Si personne n’a résolu les chapitres le jour J.'],
   ];
-  const cols = ['act1', ...CHAPTERS, 'act2', ...bonus.map((b) => b.id), 'finale'];
-  const c13 = CLUE_CHAPTERS.every((c) => game[c]); const c46 = NAME_CHAPTERS.every((c) => game[c]);
+  const cols = ['act1', ...CHAPTERS, ...EXPERT, 'act2', ...bonus.map((b) => b.id), 'finale'];
+  const c13 = CLUE_CHAPTERS.every((c) => game[c]); const c46 = NAME_CHAPTERS.every((c) => game[c]); const c79 = EXPERT.every((c) => game[c]);
   return `
     <div class="card quick-open">
       <p class="eyebrow">🔦 Ouvrir les énigmes aux joueurs</p>
@@ -252,6 +252,16 @@ async function jeu() {
       <div class="row wrap">
         <button type="button" class="btn ${c13 ? 'ghost' : 'primary'} open-ch" data-set="1-3" data-on="${c13 ? '0' : '1'}">${c13 ? '✅ Chapitres 1 à 3 ouverts · fermer' : '🔓 Ouvrir les chapitres 1 à 3'}</button>
         <button type="button" class="btn ${c46 ? 'ghost' : ''} open-ch" data-set="4-6" data-on="${c46 ? '0' : '1'}">${c46 ? '✅ Chapitres 4 à 6 ouverts · fermer' : '🔓 Ouvrir les chapitres 4 à 6'}</button>
+        <button type="button" class="btn ${c79 ? 'ghost' : ''} open-ch" data-set="7-9" data-on="${c79 ? '0' : '1'}">${c79 ? '✅ Niveau expert ouvert · fermer' : '🔥 Ouvrir le niveau expert (7 à 9)'}</button>
+      </div>
+    </div>
+    <div class="card quick-open">
+      <p class="eyebrow">🕹️ Salle d’arcade</p>
+      <p class="small muted">${game.arcade ? 'Ouverte : tous les joueurs voient l’onglet Arcade.' : 'Fermée : les joueurs ne voient pas l’onglet. Pour tester avant, active le mode test sur ce téléphone puis reconnecte-toi avec ton compte joueur.'}</p>
+      <div class="row wrap">
+        <button type="button" class="btn ${game.arcade ? 'ghost' : 'primary'}" id="arcade-toggle" data-on="${game.arcade ? '0' : '1'}">${game.arcade ? '✅ Arcade ouverte · fermer' : '🔓 Ouvrir l’Arcade à tout le monde'}</button>
+        ${game.arcade ? '' : `<button type="button" class="btn" id="arcade-test">${localStorage.getItem('hk-arcade-test') === '1' ? '🧪 Mode test actif sur ce téléphone · arrêter' : '🧪 Tester l’Arcade sur ce téléphone'}</button>`}
+        <button type="button" class="btn ghost small" id="arcade-reset">🗑️ Effacer tous les scores</button>
       </div>
     </div>
     <form id="jk" class="card row between">
@@ -265,7 +275,7 @@ async function jeu() {
     </div>
     <h3 class="section">Progression des joueurs</h3>
     <div class="card scroll-x">
-      <table class="progress"><thead><tr><th></th><th>Pts</th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 2 - CHAPTERS.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
+      <table class="progress"><thead><tr><th></th><th>Pts</th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 2 - CHAPTERS.length - EXPERT.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
       <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td><td><b>${sb.get(p.id)?.pts ?? 0}</b></td>${cols.map((c) => `<td>${(p.jokers || []).includes(c) ? '🃏' : (p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 2}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
     </div>
     <h3 class="section">⚖️ Ajouter ou retirer des points</h3>
@@ -506,8 +516,25 @@ const bind = {
       const adj = (p.adj || []).filter((_, i) => i !== Number(b.dataset.i));
       try { await backend.update(`participants/${b.dataset.pid}`, { adj }); toast('Ajustement annulé', 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
     }));
+    $('#arcade-test')?.addEventListener('click', () => {
+      const on = localStorage.getItem('hk-arcade-test') !== '1';
+      if (on) localStorage.setItem('hk-arcade-test', '1'); else localStorage.removeItem('hk-arcade-test');
+      toast(on ? '🧪 Sur ce téléphone, l’onglet Arcade s’affiche même fermé. Connecte-toi avec ton compte joueur pour jouer.' : 'Mode test arrêté', 'ok');
+      render();
+    });
+    $('#arcade-reset')?.addEventListener('click', async () => {
+      if (!(await modal({ title: 'Effacer les scores ?', body: 'Tous les records de l’arcade seront supprimés (pratique après tes tests).', confirm: 'Effacer', danger: true }))) return;
+      try { const all = await backend.list('arcade'); await Promise.all(all.map((x) => backend.del(`arcade/${x.id}`))); toast(`${all.length} score(s) effacé(s)`, 'ok'); }
+      catch (err) { toast(err.message, 'error'); }
+    });
+    $('#arcade-toggle')?.addEventListener('click', async (e) => {
+      const on = e.currentTarget.dataset.on === '1';
+      try { await backend.set('config/game', { arcade: on }, true); state.config.game = { ...state.config.game, arcade: on }; toast(on ? '🕹️ Arcade ouverte à tout le monde !' : 'Arcade fermée (visible seulement par toi)', 'ok'); }
+      catch (err) { toast(err.message, 'error'); }
+      render();
+    });
     document.querySelectorAll('.open-ch').forEach((b) => b.addEventListener('click', async () => {
-      const ids = b.dataset.set === '1-3' ? CLUE_CHAPTERS : NAME_CHAPTERS;
+      const ids = b.dataset.set === '1-3' ? CLUE_CHAPTERS : b.dataset.set === '7-9' ? EXPERT : NAME_CHAPTERS;
       const on = b.dataset.on === '1';
       const data = Object.fromEntries(ids.map((c) => [c, on]));
       try { await backend.set('config/game', data, true); state.config.game = { ...state.config.game, ...data }; toast(on ? `Chapitres ${b.dataset.set} ouverts 🔦 Les joueurs peuvent jouer !` : `Chapitres ${b.dataset.set} fermés`, 'ok'); }

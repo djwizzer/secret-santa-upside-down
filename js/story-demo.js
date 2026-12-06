@@ -22,9 +22,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "1i0spZbCNr92rBNkymtF+Q==",
-       "iv": "ugPl4SNTt41joI9W",
-       "ct": "xIry7dDREitYeEBA1mcXkNSvL6RMjBDDYWslY/D015nURYJyKUyvoKGLLPmbtgrdYGxj3k8v68vdEIqcdl8ptXG3ULRolzZprh3AfET5twIL+QHG7RtecHQH7SWPncexg9BjRnijF2AXFJzJ4hzdUN7oRdsZPcdMrptYu2GVUMk6nvx9vHhhma9tbLyFvLpFsBkXBbeQkNEi8RFNhuc4CnYPLjTlPaR20aS5JWIW9du973GzCvHLzS0vZTlZCVmQDoCPRFTA3mmcU9bXz18xqDXrHhH71/jhZOIttoqTN1VP3v2GaAYA/PIsvzkFSkpPxCJfshl6ZEryUS+E0jY=",
+       "s": "rphZp7IN3ELIN+tTjO/kMA==",
+       "iv": "6Afq1Sb3FozYtgIw",
+       "ct": "S2oS9O/9NKSvJ2jMkNtsxwX11ETmTK4Ao1RDnwkpgyxMV1jvyo7qCCf+6BrFQSm9PTNnUgZRzCEFQrNh33LRAUnV++yCSVDsPiWvykIQ8mLqlokGRqsLuFTQYpF9FmxDFdPTG2eYuPZDRaB2Y3ZYL++Bt4Z3Y9M7jhTKScLEdjsH75virLPgGRJ7M2f4aaV1rIPF9W+ZoDOfbOmUnwFVAPYObznTab64h0bXFPd/UPFn3OLQGAAp0DT0zCIj8acrEA7597P0aA+E47NEGawkkZVxsGNGRr0KC+TX7lsD72io1btEHj61YBN8Z3nLJuKDoakr7W8YICwiXM3UeGI=",
        "it": 60000
       }
      ],
@@ -51,9 +51,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "VCvvuozbD1TvPXJwtFL5Mg==",
-       "iv": "oOhhghxFlkN5EHAC",
-       "ct": "9qK8UqDmZ1odRZS8iZu6zkZ3KhUBG5Is+Wu6I1k5FW6PB0JUTJF4VMDSKRR20dvPSkUTDQf86eZv/aiKm8D6H8F24xpuZAC7mvvpJFqujJocFL98fEoqqfGWT1GAHHuvEPIX10hNga3PLQQRzfG2N0TPSsfvJ1m4zFVNXTEKERIrUa79FMnKh2btxjYO6bZuD7tnru25Ncrtx2SRoDKlu9HKy/okXqRH36YN4pLzUQ0BcAc15lEaKcA/4wJOkEw6R97hpa5YL4Eo0Avbo5Jw7UQymFdfY/k8M/tWfH7dHdz2nIOEvHXFTaTda/OXkdegwzUn6ko8h7qzl3RD9oSuuENSpIyR2rh3xfGWoF8Ksvv0Dgl2T3Ev8H79mtEVDX/7dzeAZenv6UXC73K2VM5eESCMha/0dVW2aXQJL8CoCHqHGy9sqrjzPMQep4/J8G3HD1Ahdjb7ol52il6MLNTPm5reDJoo6Ago7sI46WaVou4LQZlNT6qPK0+IWWJTwuoJXQ1N/aUcft91",
+       "s": "C6VrO1p3n81fki4LWbJ6+w==",
+       "iv": "7xqCY7BI5T/oJYbs",
+       "ct": "p3c/hAnCdLpnvsJP/fTyq6OhraqL1t1ESCR/B2/3RhDrR+D6kQV/YN3qBDuoJQpmKkE2YoXDr94INnurZKnQXLXb+zzOS2lUUAizv/8+6iVDIWruED92Hjyq9SSaojPafipzJ9JsNRebeAeN13wHY6JUQxpzGEegTHrokz1smDhOp5z4xFYA3ELzNYwOQ/8p5bTR+D4/kievEk8o5ZDPiqZxcwhbIVtYd5QlcFTKRZxWxNxFDP+qUugB1Y4mKbO7jHtmhNHe9WObE8DjH/L+LQnR3CjDuvHqmaQ6c+ruDuoWEgFnXdxiEyh772+6oJqn0GDddZ6AN4AK/C4xVv+HW7ic40ocbX26oU42GNXUSALwpZc9G8ESV5sGil/g7UU6BwRJl2Q2il1L3uk3NBPPIrc5SIfXGY4d0sDGZfJq0aVIsUoy4VqfniyMgLTmX7lfyrwenXo7GveZUq0004kOT2E7WvL+6UBEzvF/Ru6e7JIQEfY9TKQGzG2rJX/VqAHHXDCfr20gS33XS1uTh+c=",
        "it": 60000
       }
      ],
@@ -81,9 +81,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "ENLKJWtu2YNMsnSidZXkBQ==",
-       "iv": "ymV3pH7L3yET0DlZ",
-       "ct": "ygwsJS8+y5jl/UZDj6m3WEYOJQbxUe8e8D05ygHa6oBkI25WMyjPma+8sbqsbjSt7PU/C78Ek2CYQwsZ4NO29+L/lU8ro4ufMQRM6HvgZLqDkKwq47NQWyJwEmvsQurBNlZbAiHcCR82MjocbyNaNHY1EKMnWujydT8GcYq+9Rnf4djW2llNAR1f6B/fs7Hc04UkpDtIhlz72SiO4YdZTVwy0jC6FisN8lx2M6gZ9YVGkkkjXx5/tjBLI0Gdjvmj5935anMWV8BlkPMwEEY9LKavGUrStgoMq17ODeVAM9Mv9FMfFfxFg0demhCSsqFpRJR1yT79nSF7aFSAxSncIt6KCG907NpzO9vy+WOq7U8FtQPC6Q7Z21seh20Qcc/6Hh3nWuioPuhH9qajrzKx+NGy2A==",
+       "s": "aJGyWDf/4eRKgL/0xmTQuA==",
+       "iv": "1PvWmSHoHJ6u/etD",
+       "ct": "TTLDUUeNL01XoJiAuZl6Ux0QLYCR+qywYaO1JlsogH7c/r+J3Z4Rb8kniNujacHzIf4MdDg7R7EqMDv2vm3OePU9nRQx6h17Gq8ThdIJ8jW9gkM7rzClC01PcqPoJ4Pie5cjSUn1CvL/wD2c4kZaUbGSgrBhUIqGyl6VM7IQC4KhhpoZPMifeqV95CYMwdhcBUSPhTPr83LJqfRpzP7Vce5v1G/dTZtSUoCCf18HC5qAslSVgb2FPmnCYX72HKhO29SiGxYG0fgTNkREv1OfBHuzuYzvIcRLNBgyHQfDgyyHaBzZZExr7zEI/omnQhlwEUVgh1CwulvqrB2c93R0xdEbj+nQYPAHIENogUmFSJkHtmWbPPHBaR5tlA7dJ/npP0cqF63GKn7Ssn6Esg6VgjWiGw==",
        "it": 60000
       }
      ],
@@ -111,9 +111,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "4gitVt4jlV7gkAdWopx8Sg==",
-       "iv": "HxHYBhJLqp9szciD",
-       "ct": "EkceHM1h2CyHoDYiznolwdKqM0BKmbi54dhOxMCJ2Wq9rrfXiv8n3Ez9JBnEPrLKX1VGQqAAtbtivBdvWZF5uA0vj6/bBvoYFa66Qh98ZHT+r2ocfGzG1hkuWTOakEsNkYHcWm0gbIzbXuxr3j8jytblvjomuY+PYJqfcQq0nre6AbbhyqIWy8AYOHMmTKUHkK5jYEKSDJm47EYg9nhHpJg6Hurx89QNPEH6MWv3Jvcvqw/zB2BLON+RlCKHpV/FZ8zKbczmZF+pZGZg+u4fbEJqO3Ukrhtq0i13FbFbsANhj2GnblYq2yyC/+7Hme4ouw83UcA7cMmcbsShsU4IyBr9KcayrH3/6w==",
+       "s": "SP92Zvc+RGnzAKv1pmJj+g==",
+       "iv": "JsfTdPRy2zHYuNgy",
+       "ct": "XluaxG6YLJIJNSyaKbN9yoOq8C3uhBgLTR5TjIzLuz2nCKywMvZW0a4K6/vWHg5Kd9+4n0JY9IUfbpiBSvwVhEamr330ua6mpKRq84AB9QhATmXMyPq4bMtdoysybGGZ9rpAVNjC5dt5bEKQT7/IV0Sd/RLSHak8jZVqmJknqAxbcKdh0nC5k9NjUAhkZlYaGrJnJZ3WY95Ct1tn8I/VaO+Jdi/7mJ02FRRzJFT4QQ5UNlgy0+BhZD63WdoqufrlMID0F7jYD7a0EO7KEsf+ozLh1PnB9dNT567YpqdTL7SowTN952gquuAEl5jaDODRMGKjMnjCoHy1VEzAfGfO4qpQxhzx1nDTHSKldaTc",
        "it": 60000
       }
      ],
@@ -141,9 +141,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "RJ+mHoPwkLs4OKK04wkIbg==",
-       "iv": "j4NZW+pieh0j0ruR",
-       "ct": "bA57kh+sXv9a9id7O7qLWzb1dnHgbMX0pSXcFKpF/vz+jIx1tEa8GdCT5+GeR6USFJeR/QtdHtrgPErJYLa9CIkDdm2o9DMBhlbyCaBtypcULmMISfMkQIm6IJQMNqh1+TSKq+b1QlSnZniXlaSlFhergaWsATYvRHOUES4ssQ4NdFK/TeWmBSceDLXhlcnFanXhBasAOHC56kwYMtKN8KNJrT92XPz6tT+09HxszS+nw4ZR2xNaKVTrh+GUDYKvrdAil2nLWpC93vAwkAuIYSRy7QkHyOnt8inoi0Pqw1xHBYPpjg/KyWTcZs0WAAixLWJ2H8WWHjtiaWDWyc1HqX1+ZWd5TUAHjcT64+4LNpTXnqRcCByTg1Mw4sMZ",
+       "s": "3WodV8Yr/RVmOVY5fxf1vQ==",
+       "iv": "vLK13RTk1w+W09x4",
+       "ct": "pFE7Zr8kstplOKBPTmT30OP+xG4lY2vogzA72sjRe6hqpVylk4lslelMZ2oZOJaaXNap/Ca4zIfRSb1+ckC3APUBD70Ckf1ItOjtKTzmizZznVUlq6bfj3Go4Ak6kRHFz2sK6wiMP1ab+7dvgxsMN3O1O776A2SVPYn2E04eU/lnRICUWsAeVNdGBwrhZY9NtkqEhLmAfxcEuqlA5D5MWmmuz828ZS3/TqqfVyt/xLez2o3NMAIPqYmY58mV3clOXI9wXJ47stL0TAfjHNLCRQs51/SMi4SvQDhMkViInJ3bZ0knqUNGqvehOI+5d8lNHboWTcJUdSKwhw8QLwblyzbJ3sMxhPdRmxgVJHiELkEo/WDvieFCJ4UDVPTc",
        "it": 60000
       }
      ],
@@ -171,9 +171,9 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "PqS+R/oRzsG0XI5lg74h+w==",
-       "iv": "g5v3cyjm7pgO6i6z",
-       "ct": "ajo5S8DBSYEeAxpXk/fKWjEBUIFiYqbAIJdmbMgiMLrtjMwJNJSZouzwVhmEYW2xpNZ3SVJscrFXcaAeZjchRyFcgL4KpN2uLue+YmRwbLMt4Jp33rgeumoNYfB/mTUWJfMtZg0X0odrnHTx2lXA7t20gm1Y43h2E8PIDD5K1p/hdBzZxSiUwkolN/uPUU+97LcizxYnqLX5vP/ptiLFw1djCXDMTpiL4TmvS2WkVG6wd72PMOzJBzONPKCo5FOQNCb8rfAFgFTL0gUfII1pBzBjBtWUjXivnqELLTdy/FZ3qGOv/K1TUFkp9nkstALlGqk6pVf0rro=",
+       "s": "MMRcYXHZJj5RkrvmqD8wlw==",
+       "iv": "wrXzpLaJJFYVVs0a",
+       "ct": "NPZca0TVtAXq/i6RZD0LxsdtVaiF0coOwiHi0ZJQ9P4mLxsUG7Y0o5BExbPQhvEdVI71pBW1of1S8vti4xfn+pwqiFDQdNLbnP+HmtfA8ceyvsVRdf+0U0BmCYIEMZw6s6LurJXBXuKYDA+CgN30mAbbBwFEYRkCMe9gt35kZZrCT46xN+1wvpttlhRgezheBoM7FM/yZbATu1AYx9Rg4q1rUeyPY+ME1ZzwXOxOwunRzPmN2YTxDFmjckdjcnqwiP5Czt9/BXQxNLqo4GdO3h51UVMtoqyFMUHrCx5G3M3FwzPk4Fm09pF3ofe9X8bmp/H+wNXBI0Y=",
        "it": 60000
       }
      ],
@@ -201,14 +201,14 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "iRjGEsDPhr4KZ0KyOaxcsA==",
-       "iv": "XSeeCwM9cBOqP5TJ",
-       "ct": "V/O9H3zaeGqqFHbhxCCF/IZZWfiNnffidfbzOm0oExFHnOUjgJ3ncG1WP18TUPD1fnpGZ5ilJQEAETZseDwIncWjgp1wUJnZDwXJcb9WRvCMAunIktTqvgdMbmLHRFZf7lam8i2XpENo+D2eFe1Vn/22fsOcNCtMVLdsF9ljPHPsbNX0o3YPwR5ciloVXVReecOuzjenenvTBJLKfRx9eAf3ni30h1q1mJnXdFtHG2tJU/rs77BWgt7XvcA3gGfySh7rcS1yoR9QKMUegQpqfSDZVk3gX5GVT7HX2qH7WbMLijsK5aRVlmyITL31kOaK8NLzJUL5JtQ83xNZ9s+ncqsXgdpiyzjk7Ip5n6Uh",
+       "s": "9jQY/SghdWwDywlrMKrvWQ==",
+       "iv": "aiqQR1k6XhWpiKEH",
+       "ct": "R7b0+/LVFFLGb5EuXJyLzKemwTb8Ei6ueapsi+e9InbjSE7wVyQe5BQEgnWaMOtDW6yMJD9t9xSTORSuhYJbZBvd2vk0w6z5jqFvzXHTEmYygVTPYcjr/UC4JNrmvqmwZ6YDSwBsVplmeMTpmSCpxe22kCN55YL3JcQEFca0jA0hyXfwrLmZ9I2hx5irZD6OMwWoRMY1xP062J0e6MEXEXlGuN1S+Gzjpxkuu5QVXVClFt7PNdyGR65vd6kpG2HcoQ8IeOecWKkjI1lDpbQBHRt7JY6OvHAwQ3qB2xjYDUL9L5MKEj9HtW5jxqu3M9TewKJN1NJ4C1m3OiBHqwVj3Ny2oWobEyNO36iaad69",
        "it": 60000
       }
      ],
      "j": "MzIx",
-     "game": "fV1dMSwwLCIwOTMiWyxdMSwwLCIxNDUiWyxdMiwwLCI4MTIiWyxdMCwxLCI5NzEiWyxdMCwxLCI1MjAiW1s6InNldWxjIiwia2NvbCI6ImVweXQiew=="
+     "game": "fV1dMCwxLCIzNDgiWyxdMCwxLCI5MjYiWyxdMSwwLCI1MDIiWyxdMSwwLCI4MTciWyxdMCwwLCI4NDUiW1s6InNldWxjIiwia2NvbCI6ImVweXQiew=="
     }
    ]
   },
@@ -231,14 +231,106 @@ export const STORY = {
      ],
      "rewards": [
       {
-       "s": "t7z5e4ei2IAXLnm6Blcq5A==",
-       "iv": "9WEuM6PjZqKj+DYL",
-       "ct": "cXbpBecs9UQDec65ns6lBVSPfZmPBzWw3Rn66KCspByi+XPke0o53x8sZS5rOZlpBRD4kmuiSMss/GbpSNCXf3NFBfptG+7FZ+CJmzNPt8Snzuawi27B2rBoQJHLHetmzhk2N45+VGsYhvNmK2YDCEzYlrEZPXgCyXaUJ+9mMqHfRQwADHHNDocyBGKrpcceMJkkkWuFeVhWHly5Wa1zNEkKkC4fQ2C+TLL90FwXrv+njmb57wKLfFhJTI5D9s6neS5suO03cMJEIQPCeoOIllf6XbRX3cxK6cf+uN5NryayUB8TT+OGSlkeLg3h8V7xrsZlh79IUoIOpBsf3IbZdNX+k+AHDgLAgZ+9Ib9FT+KhBd0ry4JEekW01r/I9QTp/2X9oqhQrpdk",
+       "s": "wYB6oKodmpO6Y/6dNcRYcQ==",
+       "iv": "5CfNuaAsK+ZCM9AP",
+       "ct": "CgURmfvavvnVBrpp0XMnwbFFCx5lN0MgiVtZSmLM/AJisCV40DhLqAGSewQkcHRyayIM8tlHuHw2Lp3EzqHmBE4WQoVdlKw7IKNykXhtBgZqBPCwx9twsEELVHJR5PiJzEuTJuzSylGs02F9GUvaQqy+P84IM4OneBTROJztUbFS/XTpfpnzKGUUecpRuvjec7P3PXbT+SAg63TWVi7+e/sTUZ5pI76KhA9EeDwPI8mi9+sLbEz5iZF5pH/xkCtZCi6LfLiQ+5RUQhNijjW6OGWMOE+AC/PTm+mWudERBL3v5Iqc20wXpScJeIl0I7qqaUtVUFnyoGP0YWgzzYbq/0RaA5oi8paAK5t1cDINPb5+TDev4trJljLogZbK1mKE3i/4Up86S8L6",
        "it": 60000
       }
      ],
      "j": "T01FRA==",
      "game": "fV0iNjY2IiwiNiIsIjMzIiwiMyJbOiJxZXMiLCJlbm9ocCI6ImVweXQiew=="
+    }
+   ]
+  },
+  {
+   "id": "ch7",
+   "act": 3,
+   "kind": "chapter",
+   "expert": true,
+   "title": "Expert I · La Roue du Krampus",
+   "intro": "Mode test : le vrai texte de ce passage reste secret. Le mini-jeu est le vrai, avec un contenu de démonstration.",
+   "variants": [
+    {
+     "question": "Même roue que le Chapitre I, mais le Krampus a tout brouillé. <b>Quel est le mot caché ?</b>",
+     "hints": [
+      "Le cran n’est plus petit : il est entre 5 et 15.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
+     "hashes": [
+      "04a25b08bafb278a763b2a4cab055a224b3af7af09cfd19329d954ad3f68fd05"
+     ],
+     "rewards": [
+      {
+       "s": "Rj+SMoIyr9xexCLxlHEzSQ==",
+       "iv": "9TvYg6hQhyeStS05",
+       "ct": "8M1BJHiSLVS3N8+F2z10xN6wSKEuwRh9vradQipPef3lxG/if7lZoAUlcaKi+ccmKUAvgSMd2h3x1aDadbm9MrVa3UfFeH3A3g6JCutR+V3NJTeHUSgur4sTHAocBzlbnsamJCMTfcx8M8M1lsmyJBDvMP9M/pFqKnF/r6Qv7BPt5R8rZnJUGTFzVIcs5mDjc7iyWnmfW62YsuBGHWsI5wATRL+UuNC1D1N1QTxBsIofQVrEYDCb6J9mmXSjnHD9piRW9wkdoK/vsHECeHCV8YH0Ja6+5dpMEnZ9vU5QQr/3+gjCrH0o9eu29suHA9rTEvCvaF8lCl/Bsvff",
+       "it": 60000
+      }
+     ],
+     "j": "T01FRA==",
+     "game": "fSJTUUlIIjoicmVocGljIiwibGVlaHciOiJlcHl0Ins="
+    }
+   ]
+  },
+  {
+   "id": "ch8",
+   "act": 3,
+   "kind": "chapter",
+   "expert": true,
+   "title": "Expert II · La Longue Transmission",
+   "intro": "Mode test : le vrai texte de ce passage reste secret. Le mini-jeu est le vrai, avec un contenu de démonstration.",
+   "variants": [
+    {
+     "question": "Message long et rapide : écoute, note chaque lettre, traduis. <b>Quel mot entends-tu ?</b>",
+     "hints": [
+      "Prends un papier : note • et — puis sépare les lettres à chaque silence.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
+     "hashes": [
+      "04a25b08bafb278a763b2a4cab055a224b3af7af09cfd19329d954ad3f68fd05"
+     ],
+     "rewards": [
+      {
+       "s": "471SXvvrYqd9ytdwtBd9yw==",
+       "iv": "eEduXIjMonQWXibo",
+       "ct": "02sn4wgt+ndIXp0/Kkt03B61VSPNchmkay58IRleLz38AGjay1YlzwiPi+TaTvsJfe3OIyUL0JTekzw/crOJJ+bVdQmAA6BV+OP6ep4B1eO1F6/S+8jlivoJg9GPWIVR4xnW8WbB7PHOvtn48M0ifkFZx8KPC7B4dojeHYmklqiGZ6EUygfCS2OMYtLhBXB4akUyIsvvcFdVwcU3tbPRlK5leV2k3OSPFt7QL1TmeMHxqRzzxLMuVHuBIvj9WoCCbTJ7iA==",
+       "it": 60000
+      }
+     ],
+     "j": "T01FRA==",
+     "game": "fSJPTUVEIjoiZHJvdyIsImVzcm9tIjoiZXB5dCJ7"
+    }
+   ]
+  },
+  {
+   "id": "ch9",
+   "act": 3,
+   "kind": "chapter",
+   "expert": true,
+   "title": "Expert III · Le Paradoxe du Dr Winter",
+   "intro": "Mode test : le vrai texte de ce passage reste secret. Le mini-jeu est le vrai, avec un contenu de démonstration.",
+   "variants": [
+    {
+     "question": "Énigme cachée en mode test. Réponds <b>DEMO</b>.",
+     "hints": [
+      "Indice 1 (mode test) : dans la vraie partie, il met sur la piste.",
+      "Indice 2 (mode test) : dans la vraie partie, cet indice donne une méthode plus détaillée.",
+      "En mode test, la réponse est toujours DEMO."
+     ],
+     "hashes": [
+      "04a25b08bafb278a763b2a4cab055a224b3af7af09cfd19329d954ad3f68fd05"
+     ],
+     "rewards": [
+      {
+       "s": "zzT4clwaAo8EqhWK53OXiw==",
+       "iv": "jGUQOswrwAtlV8HI",
+       "ct": "p4w3AUGsOEGLU1/ekUMtkHR3TUFaO/iO8lwiIc9uC+rEDy7Y7LE8RA93Ecb+myMtcm1wwUMjuuAX2gjJGM/esbA73QZldlL1sCtmjfQnAPAHPKRd0RlmtyxxYdfmqKBkv3lX2gPWImtaYbaBf6QbG4EpbrZ2YzqeOps9R9RfoKLwjEYCPQkaggI2RgJroB4xtO6MnN1XUvyec6nTi2ZJZWpTDNomfCo931zX4Oey0ERawskEzvE3RLiIrdEv1T4Q/eU1H2nI+KdTOKXz37lm7wXOCEmI7EGqxea+r4Sz",
+       "it": 60000
+      }
+     ],
+     "j": "T01FRA=="
     }
    ]
   }

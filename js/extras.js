@@ -1,5 +1,5 @@
 // Calendrier de l'Avent, succès (badges) et rappels « À faire ».
-import { CHAPTERS } from './game.js';
+import { CHAPTERS, EXPERT, ALL_CHAPTERS } from './game.js';
 
 // ---------- Calendrier de l'Avent ----------
 // Une porte par jour du 1er au 24 décembre. Ouvrir une porte = +1 pt (une fois).
@@ -47,8 +47,9 @@ export const ACHIEVEMENTS = [
   { id: 'cerveau', e: '🧠', n: 'Cerveau de Hawkins', d: 'Résoudre les 6 chapitres.', ok: (p) => CHAPTERS.every((c) => p.progress?.[c]) },
   { id: 'eclair', e: '⚡', n: 'Éclair', d: 'Arriver 1er sur un chapitre ou une énigme bonus.', ok: (p, s) => (s?.lines || []).some(([l]) => /\(1er\)/.test(l)) },
   { id: 'sansfilet', e: '🎯', n: 'Sans filet', d: 'Résoudre les 6 chapitres sans aucun joker.', ok: (p) => CHAPTERS.every((c) => p.progress?.[c]) && !(p.jokers || []).length },
+  { id: 'expert', e: '🔥', n: 'Expert de Hawkins', d: 'Résoudre les 3 chapitres du niveau expert.', ok: (p) => EXPERT.every((c) => p.progress?.[c]) },
   { id: 'surprise', e: '🎲', n: 'Chasseur de surprises', d: 'Résoudre 3 énigmes bonus.', ok: (p) => Object.keys(p.progress || {}).filter((k) => k.startsWith('b_')).length >= 3 },
-  { id: 'nuit', e: '🌙', n: 'Oiseau de nuit', d: 'Résoudre une énigme entre minuit et 5 h du matin.', ok: (p) => Object.entries(p.progress || {}).some(([k, v]) => (CHAPTERS.includes(k) || k.startsWith('b_')) && typeof v === 'string' && hourOf(v) < 5) },
+  { id: 'nuit', e: '🌙', n: 'Oiseau de nuit', d: 'Résoudre une énigme entre minuit et 5 h du matin.', ok: (p) => Object.entries(p.progress || {}).some(([k, v]) => (ALL_CHAPTERS.includes(k) || k.startsWith('b_')) && typeof v === 'string' && hourOf(v) < 5) },
   { id: 'avent10', e: '🗓️', n: 'Fidèle au poste', d: 'Ouvrir 10 portes du calendrier de l’Avent.', ok: (p) => adventOpened(p) >= 10 },
   { id: 'avent24', e: '🎄', n: 'Calendrier complet', d: 'Ouvrir les 24 portes du calendrier.', ok: (p) => adventOpened(p) >= 24 },
   { id: 'podium', e: '🏆', n: 'Sur le podium', d: 'Être dans le top 3 du tableau de Hawkins.', ok: (p, s, rank) => rank >= 0 && rank < 3 && (s?.pts || 0) > 0 },

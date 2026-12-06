@@ -18,7 +18,10 @@ export async function getStep(id) {
 }
 
 export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
-export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, act4: false, legendFull: false, names: false };
+// Niveau expert : 3 chapitres bonus plus durs (pas de légende, pas de révélation, plus de points).
+export const EXPERT = ['ch7', 'ch8', 'ch9'];
+export const ALL_CHAPTERS = [...CHAPTERS, ...EXPERT];
+export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, ch7: false, ch8: false, ch9: false, act4: false, legendFull: false, names: false, arcade: false };
 export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Christmas in the Upside Down', revealAt: '', nameRevealAt: '', revealMode: 'group', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', announce: '', exclusions: [] };
 
 export async function loadConfig() {
@@ -77,17 +80,28 @@ export async function loadBonusBank() {
 }
 export async function surpriseFor(bonus, pid, noST = false, kid = false) {
   const bank = await loadBonusBank();
-  const idx = bank.items.map((it, i) => [it, i]).filter(([it]) => (kid ? it.kid : !it.kid && !(noST && it.st))).map(([, i]) => i);
-  // mélange déterministe propre au joueur
-  const order = idx.map((i) => [fnv(`${pid}:surprise:${i}`), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
-  const item = bank.items[order[(bonus.n || 0) % order.length]];
+  const shuffle = (list) => list.map((i) => [fnv(`${pid}:surprise:${i}`), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  const fits = (it) => (kid ? it.kid : !it.kid && !(noST && it.st));
+  const all = bank.items.map((it, i) => [it, i]).filter(([it]) => fits(it));
+  let order, k;
+  if (bonus.pool) {
+    // Nouvelle banque : d'abord les énigmes variées (v2), puis les anciennes.
+    order = [...shuffle(all.filter(([it]) => it.v).map(([, i]) => i)), ...shuffle(all.filter(([it]) => !it.v).map(([, i]) => i))];
+    k = bonus.pn || 0;
+  } else {
+    // Surprises lancées avant la v2 : même tirage qu'avant (anciennes énigmes seulement).
+    order = shuffle(all.filter(([it]) => !it.v).map(([, i]) => i));
+    k = bonus.n || 0;
+  }
+  const item = bank.items[order[k % order.length]];
   return { step: { id: bonus.id, kind: 'bonus', surprise: true, title: bonus.title, intro: 'Une énigme surprise vient de tomber ! Chacun a la sienne. Les plus rapides gagnent le plus de points.', question: item.q, hints: item.hints, hashes: item.hashes, rewards: item.rewards }, salt: bank.salt };
 }
 export async function launchSurprise() {
   const all = await backend.list('bonus');
   const n = all.filter((b) => b.kind === 'surprise').length;
+  const pn = all.filter((b) => b.kind === 'surprise' && b.pool).length;
   const id = 'b_' + randomId(10);
-  await backend.set(`bonus/${id}`, { kind: 'surprise', n, title: `🎲 Énigme surprise n°${n + 1}`, open: true, createdAt: new Date().toISOString() });
+  await backend.set(`bonus/${id}`, { kind: 'surprise', n, pool: 2, pn, title: `🎲 Énigme surprise n°${n + 1}`, open: true, createdAt: new Date().toISOString() });
   return n + 1;
 }
 
@@ -238,6 +252,7 @@ export async function runDraw() {
 export const POINTS = {
   rank: [25, 20, 15], step: 10, joker: 4, late: 5, missed: -5,
   bonusRank: [15, 12, 10], bonus: 8,
+  expertRank: [35, 30, 25], expert: 20,
   act: 10, guess: 15, finale: 10, advent: 1,
 };
 export function chaptersSolved(p) { return CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
@@ -289,7 +304,7 @@ export function scoreBoard(people, cfg) {
   players.forEach((p) => Object.keys(p.progress || {}).forEach((k) => keys.add(k)));
   const rankOf = {};
   for (const k of keys) {
-    if (!(CHAPTERS.includes(k) || k.startsWith('b_'))) continue;
+    if (!(ALL_CHAPTERS.includes(k) || k.startsWith('b_'))) continue;
     const order = players
       .filter((p) => !isKid(p) && (p.progress || {})[k] && !(p.jokers || []).includes(k) && !(deadline[k] && !outOfDraw(p) && p.progress[k] > deadline[k]))
       .sort((a, b) => String(a.progress[k]).localeCompare(String(b.progress[k])));
@@ -313,6 +328,13 @@ export function scoreBoard(people, cfg) {
         else if (deadline[c] && !solo && prog[c] > deadline[c]) add(POINTS.late, `${label} (en retard)`, c);
         else { const r = rankOf[c]?.[p.id] ?? 99; add(POINTS.rank[r] ?? POINTS.step, `${label} (${r + 1}${r ? 'e' : 'er'})`, c); }
       } else if (deadline[c] && !solo) add(POINTS.missed, `${label} (pas fini à temps)`, c);
+    });
+    EXPERT.forEach((c, i) => {
+      if (!prog[c]) return;
+      const label = `Expert ${i + 1}`;
+      if (kid) add(jokers.has(c) ? POINTS.joker : POINTS.step, label + (jokers.has(c) ? ' (joker)' : ''), c);
+      else if (jokers.has(c)) add(POINTS.joker, `${label} (joker)`, c);
+      else { const r = rankOf[c]?.[p.id] ?? 99; add(POINTS.expertRank[r] ?? POINTS.expert, `${label} (${r + 1}${r ? 'e' : 'er'})`, c); }
     });
     for (const k of Object.keys(prog).filter((x) => x.startsWith('b_'))) {
       if (kid) { add(POINTS.bonus, 'Énigme bonus', k); continue; }

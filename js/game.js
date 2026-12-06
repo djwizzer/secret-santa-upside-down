@@ -324,6 +324,8 @@ export function scoreBoard(people, cfg) {
     if (prog.finale) add(POINTS.finale, 'Mot final');
     const doors = Object.keys(prog).filter((k) => /^av_\d+$/.test(k)).length;
     if (doors) add(doors * POINTS.advent, `Calendrier de l’Avent (${doors} porte${doors > 1 ? 's' : ''})`);
+    // Bonus / malus donnés par l'organisateur.
+    for (const a of (Array.isArray(p.adj) ? p.adj : [])) { const n = Math.round(Number(a?.n) || 0); if (n) add(n, `⚖️ ${a.why || 'Ajustement de l’organisateur'}`); }
     out.set(p.id, { pts, lines });
   }
   return out;

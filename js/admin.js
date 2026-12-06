@@ -268,6 +268,16 @@ async function jeu() {
       <table class="progress"><thead><tr><th></th><th>Pts</th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 2 - CHAPTERS.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
       <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td><td><b>${sb.get(p.id)?.pts ?? 0}</b></td>${cols.map((c) => `<td>${(p.jokers || []).includes(c) ? '🃏' : (p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 2}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
     </div>
+    <h3 class="section">⚖️ Ajouter ou retirer des points</h3>
+    <div class="card">
+      <p class="small muted">Un bonus (+) ou une pénalité (−) sur le score d’un joueur. La raison s’affiche dans le détail de ses points, visible par tous.</p>
+      <form id="adj-form" class="stack">
+        <select name="pid" aria-label="Joueur" required><option value="">Choisis un joueur…</option>${people.map((p) => `<option value="${esc(p.id)}">${esc(p.firstName)} (${sb.get(p.id)?.pts ?? 0} pts)</option>`).join('')}</select>
+        <div class="row"><input name="n" type="number" min="-100" max="100" step="1" value="-5" aria-label="Points (négatif pour retirer)" required style="width:110px"><input name="why" maxlength="60" placeholder="Raison (ex. : triche, retard, fair-play…)" aria-label="Raison" style="flex:1;min-width:0"></div>
+        <div class="row wrap"><button type="button" class="btn small ghost adj-q" data-n="-10">−10</button><button type="button" class="btn small ghost adj-q" data-n="-5">−5</button><button type="button" class="btn small ghost adj-q" data-n="5">+5</button><button type="button" class="btn small ghost adj-q" data-n="10">+10</button><button class="btn primary small">Appliquer</button></div>
+      </form>
+      ${people.filter((p) => (p.adj || []).length).map((p) => (p.adj || []).map((a, i) => `<div class="row between adj-row"><span><b>${esc(p.firstName)}</b> ${a.n > 0 ? '+' : ''}${esc(a.n)} pts <small class="muted">${esc(a.why || '')}</small></span><button type="button" class="btn small ghost adj-del" data-pid="${esc(p.id)}" data-i="${i}">Annuler</button></div>`).join('')).join('')}
+    </div>
     <h3 class="section">Énigmes bonus</h3>
     <div class="card">
       <p class="small muted">Dans le tableau : ✓ = résolu, 🃏 = résolu avec un joker.</p>
@@ -481,6 +491,21 @@ const bind = {
       const n = Math.max(0, Math.min(10, Number(e.target.n.value) || 0));
       await backend.set('config/game', { jokers: n }, true); toast(`${n} joker(s) par joueur`, 'ok');
     });
+    document.querySelectorAll('.adj-q').forEach((b) => b.addEventListener('click', () => { $('#adj-form [name=n]').value = b.dataset.n; }));
+    $('#adj-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target; const n = Math.round(Number(f.n.value)); const pid = f.pid.value;
+      if (!pid || !n) return toast('Choisis un joueur et un nombre de points.', 'error');
+      const p = await backend.get(`participants/${pid}`);
+      const adj = [...(Array.isArray(p?.adj) ? p.adj : []), { n, why: f.why.value.trim().slice(0, 60), at: new Date().toISOString() }];
+      try { await backend.update(`participants/${pid}`, { adj }); toast(`${n > 0 ? '+' : ''}${n} pts pour ${p.firstName}`, 'ok'); render(); }
+      catch (err) { toast(/règles|permission/i.test(err.message) ? 'Refusé : recopie d’abord les nouvelles règles Firebase.' : err.message, 'error'); }
+    });
+    document.querySelectorAll('.adj-del').forEach((b) => b.addEventListener('click', async () => {
+      const p = await backend.get(`participants/${b.dataset.pid}`);
+      const adj = (p.adj || []).filter((_, i) => i !== Number(b.dataset.i));
+      try { await backend.update(`participants/${b.dataset.pid}`, { adj }); toast('Ajustement annulé', 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
+    }));
     document.querySelectorAll('.open-ch').forEach((b) => b.addEventListener('click', async () => {
       const ids = b.dataset.set === '1-3' ? CLUE_CHAPTERS : NAME_CHAPTERS;
       const on = b.dataset.on === '1';

@@ -95,6 +95,8 @@ service cloud.firestore {
       allow update: if isAdmin() && !drawDone() && onlyChanged(['kid']) && request.resource.data.kid is bool;
       // Invité (hors tirage) : seulement avant le tirage.
       allow update: if isAdmin() && !drawDone() && onlyChanged(['guest']) && request.resource.data.guest is bool;
+      // Bonus / malus de points donnés par l'organisateur (visibles par tous dans le détail des points).
+      allow update: if isAdmin() && onlyChanged(['adj']) && request.resource.data.adj is list && request.resource.data.adj.size() <= 50;
       // Parent d'un enfant (papa ou maman), modifiable à tout moment.
       allow update: if isAdmin() && onlyChanged(['parent']) && request.resource.data.parent is string;
       // L'admin peut réinitialiser un compte, seulement avant le tirage.

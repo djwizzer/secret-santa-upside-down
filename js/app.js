@@ -238,12 +238,26 @@ async function pageProfile() {
 }
 
 // ---------- « Je m'en occupe » (mini-listes) ----------
+function claimsOf(claims, w) { return claims.filter((x) => x.id === w.id || x.id.startsWith(`${w.id}__`)); }
+function itemQty(w) { const n = Math.floor(Number(w.qty) || 1); return Math.min(Math.max(n, 1), 10); }
 function claimBarFor(claims, owner, w) {
-  const c = claims.find((x) => x.id === w.id);
-  if (!c) return `<div class="claim"><button type="button" class="btn small claim-btn" data-owner="${esc(owner)}" data-iid="${esc(w.id)}">🙋 Je m’en occupe</button></div>`;
-  if (c.by === state.me.pid) return `<div class="claim mine">✅ Tu t’en occupes <button type="button" class="linklike unclaim-btn" data-owner="${esc(owner)}" data-iid="${esc(w.id)}">annuler</button></div>`;
-  return `<div class="claim taken">🔒 ${esc(c.name)} s’en occupe</div>`;
+  const qty = itemQty(w);
+  const cs = claimsOf(claims, w);
+  const btnData = (cid) => `data-owner="${esc(owner)}" data-iid="${esc(cid)}"`;
+  if (qty === 1) {
+    const c = cs[0];
+    if (!c) return `<div class="claim"><button type="button" class="btn small claim-btn" ${btnData(w.id)}>🙋 Je m’en occupe</button></div>`;
+    if (c.by === state.me.pid) return `<div class="claim mine">✅ Tu t’en occupes <button type="button" class="linklike unclaim-btn" ${btnData(c.id)}>annuler</button></div>`;
+    return `<div class="claim taken">🔒 ${esc(c.name)} s’en occupe</div>`;
+  }
+  const mine = cs.find((c) => c.by === state.me.pid);
+  const others = cs.filter((c) => c !== mine).map((c) => esc(c.name));
+  const count = `<span class="claim-n">${cs.length}/${qty}</span>`;
+  if (mine) return `<div class="claim mine">✅ Tu en offres un ${count} <button type="button" class="linklike unclaim-btn" ${btnData(mine.id)}>annuler</button>${others.length ? `<small class="claim-who">Aussi : ${others.join(', ')}</small>` : ''}</div>`;
+  if (cs.length < qty) return `<div class="claim"><button type="button" class="btn small claim-btn" ${btnData(`${w.id}__${state.me.pid}`)}>🙋 J’en offre un</button> ${count}${others.length ? `<small class="claim-who">Déjà : ${others.join(', ')}</small>` : ''}</div>`;
+  return `<div class="claim taken">🔒 Complet ${count} : ${others.join(', ')}</div>`;
 }
+function claimsFull(claims, w) { return claimsOf(claims, w).length >= itemQty(w); }
 function bindClaims(after) {
   document.querySelectorAll('.claim-btn').forEach((b) => b.addEventListener('click', async () => {
     try {
@@ -300,7 +314,7 @@ async function pagePlayer(id) {
   const minisOpen = outOfDraw(p) || (event.miniEnabled && rv.open && !!(await drawStatus()));
   const items = minisOpen ? await backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => []) : [];
   const claims = minisOpen && !self ? await backend.list(`claims/${p.id}/items`).catch(() => []) : [];
-  const taken = claims.length;
+  const taken = items.filter((w) => claimsFull(claims, w)).length;
   const tag = isKid(p) ? '🧒 Junior' : isGuest(p) ? '🎟️ Invité' : p.uid ? '🎮 Joueur' : '⏳ Pas encore inscrit';
   view().innerHTML = shell(`
     <section class="card profile-card center player-hero">
@@ -775,7 +789,7 @@ function wishCard(w, editable, extra = '') {
       <div class="wish-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span>🎁</span>'}</div>
       <div class="wish-body">
         <b>${esc(w.title)}</b>
-        ${w.price ? `<span class="price">${esc(w.price)} €</span>` : ''}
+        ${w.price ? `<span class="price">${esc(w.price)} €</span>` : ''}${itemQty(w) > 1 ? ` <span class="qty-tag">×${itemQty(w)} · ${itemQty(w)} personnes peuvent l’offrir</span>` : ''}
         ${w.note ? `<p class="small wish-note">💬 ${esc(w.note).replace(/\n/g, '<br>')}</p>` : ''}
         <div class="row">
           ${url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Voir le lien ↗</a>` : ''}
@@ -932,6 +946,7 @@ function wishForm(base, w = {}, { max = null } = {}) {
       <p class="small muted" id="fetch-status"></p>
       <label class="field"><span>Titre *</span><input name="title" required maxlength="120" value="${esc(w.title || '')}" placeholder="Ex : Casque audio rétro"></label>
       <label class="field"><span>${max ? `Prix (€, ${max} € maximum) *` : 'Prix indicatif (€)'}</span><input name="price" inputmode="decimal" maxlength="12" value="${esc(w.price || '')}" ${max ? 'required' : ''}></label>
+      ${base.startsWith('minilists/') ? `<label class="field"><span>Combien de personnes peuvent l’offrir ?</span><select name="qty">${[1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option value="${n}" ${itemQty(w) === n ? 'selected' : ''}>${n === 1 ? '1 seule personne' : `${n} personnes (ex : carte cadeau)`}</option>`).join('')}</select></label>` : ''}
       <label class="field"><span>💬 Commentaire / directives</span><textarea name="note" rows="3" maxlength="500" placeholder="Taille, couleur, où l’acheter, alternative si épuisé...">${esc(w.note || '')}</textarea></label>
       <div class="field"><span>Image</span>
         <div class="img-pick">
@@ -989,6 +1004,7 @@ function wishForm(base, w = {}, { max = null } = {}) {
       title: f.title.value.trim(), url, price: f.price.value.trim(), note: f.note.value.trim(),
       image: safeImg(image) ? image : '', createdAt: w.createdAt || new Date().toISOString(),
     };
+    if (f.qty) data.qty = Number(f.qty.value) || 1;
     try {
       await backend.set(`${base}/${w.id || newId()}`, data);
       wrap.remove(); toast('Enregistré', 'ok'); render();

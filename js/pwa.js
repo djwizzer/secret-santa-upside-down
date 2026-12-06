@@ -4,9 +4,9 @@
 import { DEMO } from './backend.js';
 import { $, toast, modal } from './ui.js';
 
-let deferred = null;
+let deferred = window.__hkInstall || null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
-window.addEventListener('appinstalled', () => { deferred = null; toast('Appli installée 🎄 Retrouve-la sur ton écran d’accueil !', 'ok'); });
+window.addEventListener('appinstalled', () => { deferred = null; window.__hkInstall = null; toast('Appli installée 🎄 Retrouve-la sur ton écran d’accueil !', 'ok'); });
 
 export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -132,7 +132,9 @@ export function appCardsHtml() {
 }
 export function bindAppCards(rerender = () => location.reload()) {
   document.querySelectorAll('.install-btn').forEach((b) => b.addEventListener('click', async () => {
+    deferred = deferred || window.__hkInstall || null;
     if (deferred) {
+      window.__hkInstall = null;
       deferred.prompt();
       const r = await deferred.userChoice.catch(() => null);
       deferred = null;
@@ -147,7 +149,7 @@ export function bindAppCards(rerender = () => location.reload()) {
         ? '<ol class="install-steps"><li>Touche le menu <b>☰</b> en bas à droite.</li><li>Choisis <b>« Ajouter la page à »</b> puis <b>« Écran d’accueil »</b>.</li></ol>'
         : /Firefox/i.test(ua)
           ? '<ol class="install-steps"><li>Touche le menu <b>⋮</b>.</li><li>Choisis <b>« Installer »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li></ol>'
-          : '<ol class="install-steps"><li>Touche le menu <b>⋮</b> en haut à droite de Chrome.</li><li>Choisis <b>« Installer l’appli »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li><li>Confirme avec <b>Installer</b>.</li></ol>';
+          : '<ol class="install-steps"><li>Touche le menu <b>⋮</b> en haut à droite de Chrome.</li><li>Choisis <b>« Ajouter à l’écran d’accueil »</b> puis <b>Installer</b>.</li></ol><p class="small muted">Si Chrome affiche « Impossible d’installer cette appli » : ferme l’onglet, rouvre le site, attends 10 secondes et réessaie. Sinon, « Créer un raccourci » marche aussi.</p>';
     await modal({ title: '📲 Installer l’appli', body: `${steps}<p class="small muted">L’icône 🎄 apparaîtra sur ton écran d’accueil. Ouvre ensuite l’appli depuis cette icône.</p>`, confirm: 'Compris', cancel: null });
   }));
   $('.notif-on')?.addEventListener('click', async () => { await enableNotif(); rerender(); });

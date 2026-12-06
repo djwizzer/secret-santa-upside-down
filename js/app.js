@@ -416,8 +416,10 @@ async function pageChat() {
 // Qui n'a pas encore franchi le Portail (Acte I) : visible par tout le monde, pour relancer les retardataires.
 function portalCard(people) {
   const all = people.filter((x) => x.firstName);
-  const inside = all.filter((x) => x.progress?.act1);
-  const missing = all.filter((x) => !x.progress?.act1);
+  // Un enfant géré par son parent compte comme entré : c'est le parent qui s'en occupe.
+  const ok = (x) => !!x.progress?.act1 || (isKid(x) && !!x.parent);
+  const inside = all.filter(ok);
+  const missing = all.filter((x) => !ok(x));
   if (!all.length || !missing.length) return '';
   const pct = Math.round((inside.length / all.length) * 100);
   const chip = (x) => {

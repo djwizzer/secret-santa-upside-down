@@ -1,5 +1,5 @@
 // Service worker : appli installable, hors-ligne de secours, clics sur les notifications, rappel quotidien.
-const CACHE = 'hk-shell-v1';
+const CACHE = 'hk-shell-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE && k !== 'hk-state') await caches.delete(k);
@@ -12,7 +12,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith((async () => {
     try {
-      const res = await fetch(req);
+      // « no-cache » : on revalide toujours auprès du serveur, pour ne jamais garder une vieille version du site.
+      const res = await fetch(req, { cache: 'no-cache' });
       if (res.ok) { const c = await caches.open(CACHE); c.put(req, res.clone()); }
       return res;
     } catch {

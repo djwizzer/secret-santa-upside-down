@@ -14,7 +14,17 @@ const NKEY = 'hk-notif';
 
 export async function registerSW() {
   if (!('serviceWorker' in navigator)) return null;
-  try { return await navigator.serviceWorker.register('./sw.js'); } catch { return null; }
+  try {
+    // Quand une nouvelle version du site est installée, on recharge une fois pour l'afficher.
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!had || sessionStorage.getItem('hk-swreload')) return;
+      sessionStorage.setItem('hk-swreload', '1'); location.reload();
+    });
+    const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    reg.update().catch(() => {});
+    return reg;
+  } catch { return null; }
 }
 export function notifState() {
   if (!('Notification' in window)) return 'unsupported';

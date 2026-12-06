@@ -9,7 +9,7 @@ import { MAX_WORD } from './words.js';
 import { resetCustomMusic } from './sound.js';
 import { botSay } from './bot.js';
 import { monitorHtml, eventsHtml, startTicker } from './monitor.js';
-import { ymdOf } from './game.js';
+import { ymdOf, duelDraw, duelEligible, ARCADE_META, isKid } from './game.js';
 
 const view = () => $('#view');
 const TABS = [
@@ -232,6 +232,27 @@ async function tirage() {
 }
 
 // ---------- Jeu ----------
+// Duels du jour : qui affronte qui aujourd'hui, qui n'est pas dedans, et bouton pour refaire le tirage avec tout le monde.
+async function duelAdminCard(people) {
+  const d = ymdOf();
+  const day = await backend.get(`duels/${d}`).catch(() => null);
+  const name = (pid) => people.find((p) => p.id === pid)?.firstName || '?';
+  const elig = duelEligible(people);
+  const inDraw = new Set(day ? [...day.pairs.flatMap((x) => [x.a, x.b]), ...(day.bye ? [day.bye] : [])] : []);
+  const missing = day ? elig.filter((p) => !inDraw.has(p.id)) : [];
+  const out = people.filter((p) => p.firstName && !isKid(p) && !p.progress?.act1);
+  const g = day && ARCADE_META.find((x) => x.id === day.game);
+  return `<div class="card quick-open duel-admin">
+    <p class="eyebrow">⚔️ Duels du jour</p>
+    ${day ? `<p class="small">Jeu du jour : <b>${esc(g?.n || day.game)}</b></p>
+      <ul class="duel-adm-list">${day.pairs.map((x) => `<li>${esc(name(x.a))} <i>contre</i> ${esc(name(x.b))}</li>`).join('')}${day.bye ? `<li class="muted">${esc(name(day.bye))} : pas d’adversaire (nombre impair)</li>` : ''}</ul>
+      ${missing.length ? `<p class="small warn">⚠️ Pas dans le tirage d’aujourd’hui : <b>${esc(missing.map((p) => p.firstName).join(', '))}</b> (arrivés après le tirage).</p>` : '<p class="small muted">✅ Tous les joueurs sont dans le tirage.</p>'}`
+      : `<p class="small muted">Pas encore de tirage aujourd’hui : il se fait quand le premier joueur ouvre le site${game0().duel ? '' : ' (et seulement si le Duel du jour est ouvert)'}.</p>`}
+    ${out.length ? `<p class="small muted">Pas encore éligibles (Portail pas franchi) : ${esc(out.map((p) => p.firstName).join(', '))}. Les enfants ne font pas de duels.</p>` : ''}
+    <button type="button" class="btn ${missing.length ? 'primary' : 'ghost'} small" id="duel-redo">🔁 Refaire le tirage du jour avec tout le monde</button>
+  </div>`;
+}
+function game0() { return state.config.game || {}; }
 async function jeu() {
   const story = await loadStory();
   const { game } = state.config;
@@ -272,9 +293,9 @@ async function jeu() {
       <div class="row wrap">
         <button type="button" class="btn" id="beta-test">${localStorage.getItem('hk-beta-test') === '1' ? '🧪 Mode test actif sur ce téléphone · arrêter' : '🧪 Tester les nouveautés sur ce téléphone'}</button>
         <a class="btn ghost" href="#/tv">📺 Ouvrir le mode soirée</a>
-        <button type="button" class="btn ghost small" id="duel-redo">🔁 Refaire le tirage des duels du jour</button>
       </div>
     </div>
+    ${await duelAdminCard(people)}
     <div class="card quick-open">
       <p class="eyebrow">🕹️ Salle d’arcade</p>
       <p class="small muted">${game.arcade ? 'Ouverte : tous les joueurs voient l’onglet Arcade.' : 'Fermée : les joueurs ne voient pas l’onglet. Pour tester avant, active le mode test sur ce téléphone puis reconnecte-toi avec ton compte joueur.'}</p>
@@ -608,12 +629,20 @@ const bind = {
       render();
     });
     $('#duel-redo')?.addEventListener('click', async () => {
-      if (!await modal({ title: 'Refaire le tirage du jour ?', body: '<p>Les duels d’aujourd’hui sont effacés (et les scores déjà joués aujourd’hui aussi). Un nouveau tirage se fait dès qu’un joueur ouvre le site.</p>', confirm: 'Refaire', danger: true })) return;
+      if (!await modal({ title: 'Refaire le tirage du jour ?', body: '<p>Un nouveau tirage est fait tout de suite avec <b>tous les joueurs</b> entrés dans le Portail. Les duels déjà joués aujourd’hui sont effacés : chacun pourra rejouer.</p>', confirm: 'Refaire', danger: true })) return;
       const d = ymdOf();
       try {
+        const people = (await backend.list('participants')).filter((p) => p.uid);
+        const day = duelDraw(people, `${d}`);
+        // Mélange différent du premier tirage : on décale l'ordre avec l'heure.
+        const ids = duelEligible(people).map((p) => p.id).sort(() => Math.random() - 0.5);
+        const pairs = []; for (let i = 0; i + 1 < ids.length; i += 2) pairs.push({ a: ids[i], b: ids[i + 1] });
         const res = (await backend.list('duelres')).filter((r) => r.d === d);
-        await Promise.all([backend.del(`duels/${d}`), ...res.map((r) => backend.del(`duelres/${r.id}`))]);
-        toast('Tirage du jour effacé', 'ok');
+        await Promise.all(res.map((r) => backend.del(`duelres/${r.id}`)));
+        if (!pairs.length) { await backend.del(`duels/${d}`); toast('Pas assez de joueurs pour un duel.', 'error'); return render(); }
+        await backend.set(`duels/${d}`, { d, game: day.game, pairs, bye: ids.length % 2 ? ids[ids.length - 1] : null, at: new Date().toISOString() });
+        toast(`Nouveau tirage : ${pairs.length} duel${pairs.length > 1 ? 's' : ''} ✅`, 'ok');
+        render();
       } catch (err) { toast(err.message, 'error'); }
     });
     $('#arcade-test')?.addEventListener('click', () => {

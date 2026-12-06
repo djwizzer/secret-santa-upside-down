@@ -1224,3 +1224,7 @@ details.gains ul { font-size: .9rem; }
 .rk-more[open] > summary { display: none; }
 .rk-card:has(.rk-more[open]) .rk-mine { display: none; }
 .rk-mine li, .rk-more li { color: #cfe9ff !important; }
+.duel-adm-list { list-style: none; padding: 0; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 4px; }
+.duel-adm-list li { padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.duel-adm-list i { color: var(--muted); font-style: normal; margin: 0 4px; }
+.duel-admin .warn { color: #ffd23b; }

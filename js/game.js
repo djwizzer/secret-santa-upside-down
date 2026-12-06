@@ -80,8 +80,9 @@ export function duelStats(pid, data = duelData) {
 // Crée le tirage du jour s'il n'existe pas encore (le premier qui passe le fait pour tout le monde).
 export async function ensureDuelDay(people, cfg) {
   const d = ymdOf();
-  const have = duelData.days.find((x) => x.d === d) || await backend.get(`duels/${d}`).catch(() => null);
-  if (have) { if (!duelData.days.some((x) => x.d === d)) duelData.days.push({ id: d, ...have, d }); return have; }
+  // Toujours relu : l'organisateur a pu refaire le tirage du jour.
+  const have = await backend.get(`duels/${d}`).catch(() => null) || null;
+  if (have) { duelData.days = [...duelData.days.filter((x) => x.d !== d), { id: d, ...have, d }]; return have; }
   const day = duelDraw(people, d);
   if (!day.pairs.length) return null;
   try {

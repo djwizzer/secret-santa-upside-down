@@ -717,3 +717,15 @@ a.board-row:active { background: rgba(255, 255, 255, .05); }
 .how-faq p { font-size: .9rem; margin: 6px 0; line-height: 1.45; }
 .install-steps { text-align: left; padding-left: 20px; line-height: 1.6; }
 .install-steps li { margin: 6px 0; }
+
+/* Talkie plein écran : seule la liste défile */
+body.chat-mode { padding-bottom: 0; }
+body.chat-mode .foot { display: none; }
+body.chat-mode .container { padding-bottom: 0; }
+body.chat-mode h1.title { font-size: 1.6rem; margin: 4px 0 8px; }
+body.chat-mode .chat-tabs { margin-bottom: 6px; }
+body.chat-mode .lead.small { font-size: .82rem; margin: 0 0 8px; line-height: 1.35; }
+body.chat-mode .card.chat { margin-bottom: 0; }
+.card.chat .chat-list { flex: 1 1 auto; height: auto; min-height: 0; overscroll-behavior: contain; }
+.card.chat > :not(.chat-list):not(.chat-new) { flex: none; }
+body.chat-mode .chat-tabs a { white-space: nowrap; font-size: .85rem; padding-top: 8px; padding-bottom: 8px; min-height: 40px; }

@@ -312,6 +312,29 @@ function bindMentions() {
   $('#chat-form').addEventListener('submit', () => { box.hidden = true; });
 }
 
+// Le talkie occupe exactement l'écran (entre le haut de la carte et la barre du bas) :
+// seule la liste des messages défile, plus besoin de faire défiler toute la page.
+let fitBound = false;
+export function fitChat() {
+  const card = document.querySelector('.card.chat');
+  if (!card) return;
+  const vh = window.visualViewport?.height || window.innerHeight;
+  const tab = document.querySelector('.tabbar');
+  const kb = window.visualViewport ? window.innerHeight - window.visualViewport.height : 0;
+  const bottom = (kb > 80 ? 0 : (tab?.offsetHeight || 0)) + 8;
+  const top = card.getBoundingClientRect().top + window.scrollY;
+  const h = Math.max(300, vh - top - bottom);
+  card.style.height = `${h}px`;
+  const box = $('#chat-list');
+  if (box && box.dataset.init && box.scrollHeight - box.scrollTop - box.clientHeight < 160) box.scrollTop = box.scrollHeight;
+  if (!fitBound) {
+    fitBound = true;
+    const refit = () => { if (document.body.classList.contains('chat-mode')) { fitChat(); window.scrollTo(0, 0); } };
+    window.addEventListener('resize', refit);
+    window.visualViewport?.addEventListener('resize', refit);
+  }
+}
+
 // Menu d'un message (réactions, répondre, copier, supprimer), double-tap = ❤️.
 function bindMessageActions(k) {
   const box = $('#chat-list');

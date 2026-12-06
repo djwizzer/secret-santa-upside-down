@@ -21,7 +21,7 @@ import { mountGame } from './games.js';
 import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
 import { appCardsHtml, bindAppCards, registerSW, saveReminders, isStandalone, notifState } from './pwa.js';
 import { ADVENT, adventToday, adventKey, adventOpened, ACHIEVEMENTS, unlocked, wornHtml } from './extras.js';
-import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage } from './chat.js';
+import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage, fitChat } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
 
 export const state = { user: null, isAdmin: false, me: null, config: null };
@@ -147,6 +147,8 @@ export async function render() {
   bindCommon();
   pageGlitch(view());
   window.scrollTo(0, 0);
+  document.body.classList.toggle('chat-mode', name === 'tchat');
+  if (name === 'tchat') fitChat();
 }
 function bindCommon() {
   $('#logout')?.addEventListener('click', logout);

@@ -969,7 +969,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
         </form>`}
         <div class="helpers">
           ${hints.length ? `<div id="hint-list" class="hint-list"></div><button class="btn small ghost" type="button" id="hint"></button>` : ''}
-          ${step.j ? `<button class="btn small joker" type="button" id="joker" ${jokersLeft ? '' : 'disabled'}>🃏 Utiliser un joker (${jokersLeft} restant${jokersLeft > 1 ? 's' : ''})</button>` : ''}
+          ${step.j ? `<button class="btn small joker" type="button" id="joker" ${jokersLeft ? '' : 'disabled'}>🃏 Utiliser un joker (${jokersLeft} restant${jokersLeft > 1 ? 's' : ''})</button>` : step.kind === 'bonus' ? `<p class="small muted joker-note">🃏 Pas de joker sur les énigmes surprises : c’est une course ! Tes ${jokersLeft} joker${jokersLeft > 1 ? 's' : ''} servent pour les <a href="#/enigmes">chapitres</a>.</p>` : ''}
         </div>`}
       </div>
       ${solvedReward && solo && gain ? `<p class="card note-clue">🏆 <b>+${gain[1]} pts</b> · bravo ! <a href="#/">Voir au QG ›</a></p>` : ''}

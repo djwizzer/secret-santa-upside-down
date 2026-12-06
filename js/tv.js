@@ -7,6 +7,7 @@ import { sfx } from './sound.js';
 import { avatarHtml } from './profile.js';
 import { scoreBoard, isKid, isGuest, setArcadeScores, arcadeBoard, ARCADE_META, ymdOf, getDuelData, duelOutcomes, POINTS } from './game.js';
 import { trophies } from './extras.js';
+import { monitorHtml, eventsHtml, startTicker } from './monitor.js';
 
 const view = () => document.getElementById('view');
 const medal = ['🥇', '🥈', '🥉'];
@@ -43,6 +44,8 @@ const PANELS = [
     if (!list.length) return '<p class="tv-empty">Aucun sondage pour l’instant.</p>';
     return list.map((pl) => { const v = Object.values(pl.votes || {}); return `<div class="tv-poll"><h3>${esc(pl.q)} <small>· ${esc(pl.name)}</small></h3>${pl.opts.map((o, i) => { const n = v.filter((x) => x === i).length; const pc = v.length ? Math.round((n / v.length) * 100) : 0; return `<div class="tv-bar"><span style="width:${pc}%"></span><b>${esc(o)}</b><em>${pc}%</em></div>`; }).join('')}</div>`; }).join('');
   }, () => featureOn('polls')],
+  ['📡 Les révélations', () => `<div class="tv-mon">${monitorHtml(state.config, data.people)}</div>`, () => !!monitorHtml(state.config, data.people)],
+  ['⏳ Les comptes à rebours', () => `<div class="tv-ev">${eventsHtml(state.config, { duel: featureOn('duel') })}</div>`, () => !!eventsHtml(state.config, { duel: featureOn('duel') })],
   ['🕹️ Records de l’arcade', () => `<div class="tv-arc">${ARCADE_META.map((g) => { const top = arcadeBoard(g)[0]; return `<div><b>${esc(g.n)}</b><span>${top ? `${esc(top.name)} · ${esc(String(top.best))}` : '—'}</span></div>`; }).join('')}</div>`, () => featureOn('arcade')],
 ];
 
@@ -57,6 +60,7 @@ function draw() {
   box.classList.remove('in'); void box.offsetWidth;
   box.innerHTML = `<h2 class="tv-h">${t}</h2>${fn()}`;
   box.classList.add('in');
+  startTicker();
   $('#tv-dots').innerHTML = list.map((_, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('');
 }
 function tick() {

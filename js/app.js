@@ -20,6 +20,7 @@ import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
 import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
 import { appCardsHtml, bindAppCards, registerSW, saveReminders, isStandalone, notifState, startUpdateWatch } from './pwa.js';
+import { monitorHtml, eventsHtml, startTicker } from './monitor.js';
 import { ADVENT, adventToday, adventKey, adventOpened, visibleAchievements, unlocked, wornHtml, trophies } from './extras.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage, fitChat } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
@@ -552,6 +553,8 @@ async function pageHome() {
     <h3 class="section">🔔 À faire maintenant</h3>
     <div class="card now-card">${nowRows.length ? `<ul>${nowRows.map(([href, t, hot]) => `<li><a class="${hot ? 'hot' : ''}" href="${href}"><em class="t">${t}</em><span>›</span></a></li>`).join('')}</ul>` : '<p class="muted now-ok">✅ Rien d’urgent : tu es à jour !</p>'}</div>
     ${portalCard(people)}
+    ${(() => { const m = monitorHtml(state.config, people, state.me.pid); return m ? `<h3 class="section">📡 Moniteur des révélations</h3>${m}` : ''; })()}
+    ${(() => { const e = eventsHtml(state.config, { duel: featureOn('duel') }); return e ? `<h3 class="section">⏳ Les comptes à rebours</h3>${e}` : ''; })()}
     <h3 class="section">🧭 Ton aventure</h3>
     <div class="acts">
       ${acts.map((a) => `
@@ -562,7 +565,6 @@ async function pageHome() {
         </a>`).join('')}
     </div>
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Ton dossier</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} récupéré${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} dans les énigmes</small></span><span>›</span></a>
-    ${solo ? '' : revealCard(rv, draw)}
     ${solo ? '' : santaCard(p, draw)}
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
@@ -574,6 +576,7 @@ async function pageHome() {
     </div>
     ${appTip ? `<div class="card app-card app-tip"><span class="app-ico">📲</span><a href="#/profil?app=1"><b>${isStandalone() ? 'Active les notifications' : 'Installe l’appli sur ton téléphone'}</b><small>${isStandalone() ? 'Pour savoir quand ton Santa t’écrit.' : 'Plus pratique, et tu peux recevoir des notifications.'}</small></a><button type="button" class="x app-tip-x" aria-label="Masquer">✕</button></div>` : ''}`);
   bindGuess();
+  startTicker();
   announceNewBadges(unlocked(p, sb.get(state.me.pid), board.find((b) => b.me)?.rank ?? -1, featureOn));
   $('#clues-pin')?.addEventListener('submit', async (e) => {
     e.preventDefault();

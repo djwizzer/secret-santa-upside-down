@@ -8,6 +8,7 @@ import { randomId } from './crypto.js';
 import { MAX_WORD } from './words.js';
 import { resetCustomMusic } from './sound.js';
 import { botSay } from './bot.js';
+import { monitorHtml, eventsHtml, startTicker } from './monitor.js';
 import { ymdOf } from './game.js';
 
 const view = () => $('#view');
@@ -24,6 +25,7 @@ export async function pageAdmin(tab = 'apercu') {
     <nav class="admin-tabs">${TABS.map(([id, l]) => `<a href="#/admin/${id}" class="${id === tab ? 'active' : ''}">${l}</a>`).join('')}<a href="${DEMO ? '#/test' : '?demo=1#/test'}" class="test-tab">🧪 Mode test</a></nav>
     ${body}`, { title: 'Tableau de bord', nav: false });
   bind[tab]?.();
+  startTicker();
   $('#logout')?.addEventListener('click', logout);
 }
 
@@ -105,6 +107,8 @@ async function apercu() {
       <div class="card stat"><b>${people.reduce((s, p) => s + p.wishes, 0)}</b><span>envies</span></div>
       <div class="card stat"><b>${draw ? '✓' : '–'}</b><span>tirage</span></div>
     </div>
+    ${(() => { const m = monitorHtml(state.config, people); return m ? `<h3 class="section">📡 Moniteur des révélations</h3>${m}` : ''; })()}
+    ${(() => { const e = eventsHtml(state.config, { duel: !!game.duel }); return e ? `<h3 class="section">⏳ Les comptes à rebours</h3>${e}` : ''; })()}
     <h3 class="section">Prochaines étapes</h3>
     <div class="card checklist">${steps.map(([ok, label, tab]) => `<a href="#/admin/${tab}" class="${ok ? 'ok' : ''}"><span>${ok ? '✓' : '○'}</span>${esc(label)}</a>`).join('')}</div>
     <a class="card test-card" href="${DEMO ? '#/test' : '?demo=1#/test'}"><b>🧪 Mode test</b><span>Génère une fausse partie complète (faux joueurs, tirage, mini-jeux, soirée) pour tout vérifier avant l’événement, sans toucher à la vraie partie.</span></a>

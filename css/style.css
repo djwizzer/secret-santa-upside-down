@@ -1189,3 +1189,25 @@ details.gains > summary small { color: var(--muted); font-weight: 400; font-size
 details.gains > summary::after { content: '▾'; color: var(--muted); transition: transform .2s; }
 details.gains[open] > summary::after { transform: rotate(180deg); }
 details.gains ul { font-size: .9rem; }
+
+/* =========================================================
+   PERFORMANCE (téléphones) : mêmes effets, beaucoup moins de calcul
+   ========================================================= */
+:root { --card: rgba(24, 20, 36, 0.93); }
+/* Le flou derrière chaque carte (au-dessus de la neige animée) était recalculé à chaque image : on le retire. */
+.card, .tabbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tabbar { background: rgba(10, 8, 16, .97); }
+/* Lignes VHS sans mélange de calques (le mode « multiply » forçait à repeindre tout l'écran). */
+.fx-scan { mix-blend-mode: normal; background: repeating-linear-gradient(180deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 3px); }
+.fx-grain, #snow { will-change: transform; }
+/* Animations : seulement l'opacité ou la transformation (gérées par la carte graphique). */
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes pillpulse { 50% { transform: scale(1.08); } }
+.surprise-link, .door.today:not(.done), .sur-card, .ps-btn { will-change: auto; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+/* Halos qui « respirent » : un calque dont on anime seulement l'opacité, au lieu de redessiner l'ombre. */
+.sur-card, .surprise-link { animation: none; position: relative; }
+.sur-card::after, .surprise-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; animation: glowop 2.4s ease-in-out infinite; }
+.sur-card::after { box-shadow: 0 0 28px rgba(255,210,59,.6), inset 0 0 26px rgba(255,210,59,.14); }
+.surprise-link::after { box-shadow: 0 0 26px rgba(255, 200, 60, .45); }
+@keyframes glowop { 50% { opacity: 1; } }

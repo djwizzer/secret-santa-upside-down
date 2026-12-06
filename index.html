@@ -10,7 +10,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Permanent+Marker&family=Inter:wght@400;600;800&family=VT323&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Permanent+Marker&family=Inter:wght@400;600;800&family=VT323&family=Special+Elite&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Permanent+Marker&family=Inter:wght@400;600;800&family=VT323&family=Special+Elite&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Permanent+Marker&family=Inter:wght@400;600;800&family=VT323&family=Special+Elite&display=swap" rel="stylesheet"></noscript>
   <link rel="manifest" href="manifest.webmanifest?v=3">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,6 +20,27 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Upside Down">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/backend.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/game.js">
+  <link rel="modulepreload" href="js/fx.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <link rel="modulepreload" href="js/crypto.js">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/chat.js">
+  <link rel="modulepreload" href="js/pwa.js">
+  <link rel="modulepreload" href="js/extras.js">
+  <link rel="modulepreload" href="js/polls.js">
+  <link rel="modulepreload" href="js/bot.js">
+  <link rel="modulepreload" href="js/profile.js">
+  <link rel="modulepreload" href="js/symbols.js">
+  <link rel="modulepreload" href="js/words.js">
+  <link rel="modulepreload" href="js/monitor.js">
+  <link rel="modulepreload" href="js/games.js">
+  <link rel="modulepreload" href="js/icons.js">
+  <link rel="modulepreload" href="js/lore.js">
+  <link rel="modulepreload" href="js/vendor/firebase.js">
 </head>
 <body>
   <div id="view"></div>

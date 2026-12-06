@@ -311,8 +311,10 @@ async function pagePlayer(id) {
   const sb = scoreBoard(all, state.config).get(p.id);
   const rv = revealState(state.config, all, state.me.pid);
   const minisOpen = outOfDraw(p) || (event.miniEnabled && rv.open && !!(await drawStatus()));
-  const items = minisOpen ? await backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => []) : [];
-  const claims = minisOpen && !self ? await backend.list(`claims/${p.id}/items`).catch(() => []) : [];
+  const [items, claims] = await Promise.all([
+    minisOpen ? backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => []) : [],
+    minisOpen && !self ? backend.list(`claims/${p.id}/items`).catch(() => []) : [],
+  ]);
   const taken = items.filter((w) => claimsFull(claims, w)).length;
   const tag = isKid(p) ? '🧒 Junior' : isGuest(p) ? '🎟️ Invité' : p.uid ? '🎮 Joueur' : '⏳ Pas encore inscrit';
   view().innerHTML = shell(`
@@ -458,14 +460,18 @@ async function pageHome() {
   const { event, game } = state.config;
   const p = state.me.participant;
   const progress = p.progress || {};
-  const draw = await drawStatus();
-  const story = await loadStory();
+  // Tous les chargements partent en même temps (bien plus rapide sur mobile qu'un par un).
+  const [draw, story, people, bonusAll, myWishes, myMinis] = await Promise.all([
+    drawStatus(),
+    loadStory(),
+    backend.list('participants'),
+    backend.list('bonus').catch(() => []),
+    state.me.listId ? backend.list(`wishlists/${state.me.listId}/wishes`) : [],
+    event.miniEnabled || outOfDraw(p) ? backend.list(`minilists/${state.me.pid}/items`).catch(() => []) : [],
+  ]);
   const step = (id) => story.steps.find((s) => s.id === id);
-  const people = await backend.list('participants');
   state.people = people;
-  const openBonus = (await backend.list('bonus').catch(() => [])).filter((b) => b.open && !progress[b.id]);
-  const myWishes = state.me.listId ? await backend.list(`wishlists/${state.me.listId}/wishes`) : [];
-  const myMinis = event.miniEnabled || outOfDraw(p) ? await backend.list(`minilists/${state.me.pid}/items`).catch(() => []) : [];
+  const openBonus = bonusAll.filter((b) => b.open && !progress[b.id]);
   let miniDone = 0;
   try { miniDone = JSON.parse(localStorage.getItem(boughtKey()) || '[]').length; } catch { /* rien */ }
   const cd = countdown(event.date);
@@ -900,9 +906,11 @@ async function pageMinis() {
   // Les listes des enfants sont visibles tout de suite ; les mini-listes des adultes se dévoilent avec le tirage.
   const people = all.filter((p) => p.firstName && p.id !== state.me.pid && (open || outOfDraw(p)))
     .sort((a, b) => (outOfDraw(b) - outOfDraw(a)) || a.firstName.localeCompare(b.firstName));
-  const lists = await Promise.all(people.map((p) => backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => [])));
-  // « Je m'en occupe » : visible par les autres, jamais par la personne qui reçoit.
-  const claims = await Promise.all(people.map((p) => backend.list(`claims/${p.id}/items`).catch(() => [])));
+  // « Je m'en occupe » : visible par les autres, jamais par la personne qui reçoit. Tout est chargé en parallèle.
+  const [lists, claims] = await Promise.all([
+    Promise.all(people.map((p) => backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => []))),
+    Promise.all(people.map((p) => backend.list(`claims/${p.id}/items`).catch(() => []))),
+  ]);
   const claimBar = (owner, w, i) => claimBarFor(claims[i], owner, w);
   let bought = [];
   try { bought = JSON.parse(localStorage.getItem(boughtKey()) || '[]'); } catch { /* rien */ }
@@ -1124,10 +1132,9 @@ async function historyHtml(story, allBonus) {
 }
 
 async function pageRiddles() {
-  const story = await loadStory();
+  const [story, allBonus] = await Promise.all([loadStory(), backend.list('bonus')]);
   const { game } = state.config;
   const progress = state.me.participant.progress || {};
-  const allBonus = await backend.list('bonus');
   const bonus = allBonus.filter((b) => b.open);
   const chapters = story.steps.filter((s) => s.kind === 'chapter' && !s.expert);
   const experts = story.steps.filter((s) => s.expert);

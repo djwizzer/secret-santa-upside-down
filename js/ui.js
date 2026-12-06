@@ -108,35 +108,52 @@ export function startSnow() {
   const c = document.createElement('canvas');
   c.id = 'snow';
   document.body.prepend(c);
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { alpha: true });
   let flakes = [];
   const resize = () => {
     c.width = innerWidth; c.height = innerHeight;
-    const n = Math.min(90, Math.round(innerWidth / 12));
+    const n = Math.min(60, Math.round(innerWidth / 14));
     flakes = Array.from({ length: n }, (_, i) => ({ spore: i % 4 === 0, x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 2 + 0.6, s: Math.random() * 0.6 + 0.25, d: Math.random() * 6.28 }));
   };
   resize();
-  addEventListener('resize', resize);
+  // Pas de recalcul à chaque pixel de redimensionnement (clavier mobile, barre d'adresse).
+  let rt = null;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 200); });
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tick = () => {
+  // ~30 images/seconde suffisent pour la neige : deux fois moins de travail pour le téléphone.
+  let last = 0;
+  const draw = (k) => {
     ctx.clearRect(0, 0, c.width, c.height);
-    for (const f of flakes) {
-      f.d += 0.01;
-      if (f.spore) {
-        // Particules de l'Envers : elles montent doucement
-        f.y -= f.s * 0.35; f.x += Math.sin(f.d * 0.7) * 0.25;
-        if (f.y < -5) { f.y = c.height + 5; f.x = Math.random() * c.width; }
-        ctx.fillStyle = 'rgba(200,180,190,0.35)';
-      } else {
-        f.y += f.s; f.x += Math.sin(f.d) * 0.3;
-        if (f.y > c.height + 5) { f.y = -5; f.x = Math.random() * c.width; }
-        ctx.fillStyle = 'rgba(230,230,255,0.75)';
+    // Un seul tracé par couleur au lieu d'un par flocon.
+    for (const spore of [false, true]) {
+      ctx.beginPath();
+      for (const f of flakes) {
+        if (f.spore !== spore) continue;
+        f.d += 0.01 * k;
+        if (spore) {
+          // Particules de l'Upside Down : elles montent doucement
+          f.y -= f.s * 0.35 * k; f.x += Math.sin(f.d * 0.7) * 0.25 * k;
+          if (f.y < -5) { f.y = c.height + 5; f.x = Math.random() * c.width; }
+        } else {
+          f.y += f.s * k; f.x += Math.sin(f.d) * 0.3 * k;
+          if (f.y > c.height + 5) { f.y = -5; f.x = Math.random() * c.width; }
+        }
+        ctx.moveTo(f.x + f.r, f.y); ctx.arc(f.x, f.y, f.r, 0, 6.28);
       }
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
+      ctx.fillStyle = spore ? 'rgba(200,180,190,0.35)' : 'rgba(230,230,255,0.75)';
+      ctx.fill();
     }
-    if (!reduce) requestAnimationFrame(tick);
   };
-  tick();
+  const tick = (t) => {
+    if (reduce) return;
+    requestAnimationFrame(tick);
+    if (document.hidden || t - last < 32) return;
+    const k = last ? Math.min(3, (t - last) / 16.7) : 1;
+    last = t;
+    draw(k);
+  };
+  draw(1);
+  if (!reduce) requestAnimationFrame(tick);
 }
 
 const BULB_COLORS = ['#ff3b3b', '#ffd23b', '#3bb2ff', '#3bff7a', '#ff6bd6', '#ff9a3b'];

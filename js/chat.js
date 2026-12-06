@@ -316,22 +316,20 @@ function bindMentions() {
 // seule la liste des messages défile, plus besoin de faire défiler toute la page.
 let fitBound = false;
 export function fitChat() {
-  const card = document.querySelector('.card.chat');
-  if (!card) return;
-  const vh = window.visualViewport?.height || window.innerHeight;
+  // La hauteur est gérée en CSS (body.chat-mode) ; ici on mesure juste la barre d'onglets et on colle la liste en bas.
   const tab = document.querySelector('.tabbar');
-  const kb = window.visualViewport ? window.innerHeight - window.visualViewport.height : 0;
-  const bottom = (kb > 80 ? 0 : (tab?.offsetHeight || 0)) + 8;
-  const top = card.getBoundingClientRect().top + window.scrollY;
-  const h = Math.max(300, vh - top - bottom);
-  card.style.height = `${h}px`;
+  if (tab) document.body.style.setProperty('--tabh', `${tab.offsetHeight}px`);
   const box = $('#chat-list');
-  if (box && box.dataset.init && box.scrollHeight - box.scrollTop - box.clientHeight < 160) box.scrollTop = box.scrollHeight;
+  const stick = () => { if (box && box.isConnected) box.scrollTop = box.scrollHeight; };
+  stick(); requestAnimationFrame(stick); setTimeout(stick, 300);
   if (!fitBound) {
     fitBound = true;
-    const refit = () => { if (document.body.classList.contains('chat-mode')) { fitChat(); window.scrollTo(0, 0); } };
+    const refit = () => { if (!document.body.classList.contains('chat-mode')) return; window.scrollTo(0, 0); const b = $('#chat-list'); if (b && b.scrollHeight - b.scrollTop - b.clientHeight < 200) b.scrollTop = b.scrollHeight; };
     window.addEventListener('resize', refit);
     window.visualViewport?.addEventListener('resize', refit);
+    // Pendant qu'on écrit : on cache les onglets et le titre pour laisser la place au clavier.
+    document.addEventListener('focusin', (e) => { if (document.body.classList.contains('chat-mode') && e.target.closest?.('#chat-form')) { document.body.classList.add('typing'); setTimeout(refit, 250); } });
+    document.addEventListener('focusout', (e) => { if (e.target.closest?.('#chat-form')) setTimeout(() => { if (!document.activeElement?.closest?.('#chat-form')) document.body.classList.remove('typing'); }, 150); });
   }
 }
 

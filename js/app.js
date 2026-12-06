@@ -14,7 +14,7 @@ import {
 import { unhide, normalize } from './crypto.js';
 import { SYMBOLS, JOKER } from './symbols.js';
 import { PROLOGUE, EPILOGUE } from './lore.js';
-import { CHAPTERS, EXPERT, ALL_CHAPTERS } from './game.js';
+import { CHAPTERS, EXPERT, ALL_CHAPTERS, setArcadeScores } from './game.js';
 import { ICONS } from './icons.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
@@ -129,12 +129,17 @@ function parseHash() {
   return { name: parts[0] || '', args: parts.slice(1), q: new URLSearchParams(qs || '') };
 }
 let rendering = 0;
+let arcadeLoadedAt = 0;
 export async function render() {
   const token = ++rendering;
   const { name, args, q } = parseHash();
   const fn = routes[name] || pageHome;
   try {
     state.config = await loadConfig();
+    if (state.config.game.arcade && Date.now() - arcadeLoadedAt > 30000) {
+      arcadeLoadedAt = Date.now();
+      try { setArcadeScores(await backend.list('arcade')); } catch { /* sans arcade */ }
+    }
     const needsPlayer = ['profil', 'joueur', 'arcade', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       if (token === rendering) { location.hash = '#/'; }
@@ -150,6 +155,7 @@ export async function render() {
   pageGlitch(view());
   window.scrollTo(0, 0);
   document.body.classList.toggle('chat-mode', name === 'tchat');
+  if (name !== 'tchat') document.body.classList.remove('typing');
   if (name === 'tchat') fitChat();
 }
 function bindCommon() {
@@ -333,9 +339,9 @@ async function pageArcade(id) {
   const A = await import('./arcade.js');
   if (id) {
     const html = await A.arcadeGame(state.me, id);
-    if (html) { const g = A.ARCADE.find((x) => x.id === id); view().innerHTML = shell(html, { title: `${g.e} ${esc(g.n)}` }); A.bindArcadeGame(state.me, id); return; }
+    if (html) { const g = A.ARCADE.find((x) => x.id === id); view().innerHTML = shell(html); A.bindArcadeGame(state.me, id); return; }
   }
-  view().innerHTML = shell(await A.arcadeHome(state.me), { title: '🕹️ Salle d’arcade' });
+  view().innerHTML = shell(await A.arcadeHome(state.me, state.config.game));
 }
 
 async function pageChat() {
@@ -355,7 +361,8 @@ function portalCard(people) {
   const chip = (x) => {
     const joined = !!x.uid || (isKid(x) && x.parent);
     const me = x.id === state.me?.pid;
-    const inner = `${avatarHtml(x, 26)}<span><b>${esc(x.firstName)}${me ? ' (toi)' : ''}</b><small>${joined ? 'inscrit, pas entré' : 'pas encore inscrit'}</small></span>`;
+    const par = isKid(x) && x.parent ? all.find((y) => y.id === x.parent) : null;
+    const inner = `${avatarHtml(x, 26)}<span><b>${esc(x.firstName)}${me ? ' (toi)' : ''}</b><small>${par ? `🧒 à faire avec ${esc(par.firstName)}` : joined ? 'inscrit, pas entré' : 'pas encore inscrit'}</small></span>`;
     return me ? `<a class="portal-chip me" href="#/portail">${inner}</a>`
       : joined && !isKid(x) ? `<a class="portal-chip" href="#/tchat?mention=${encodeURIComponent(x.firstName)}" title="Le relancer dans le talkie">${inner}</a>`
       : `<span class="portal-chip">${inner}</span>`;
@@ -1285,7 +1292,8 @@ async function boot() {
   registerSW();
   startUpdateWatch();
   await render();
-  bootIntro(esc(state.config?.event.name || 'Christmas in the Upside Down'));
+  // L'intro ne s'affiche plus pour ceux qui ont déjà franchi le Portail (ni pour l'organisateur).
+  if (!state.me?.participant?.progress?.act1 && !state.me?.parent?.progress?.act1 && !state.isAdmin) bootIntro(esc(state.config?.event.name || 'Christmas in the Upside Down'));
 }
 export const reloadSession = loadSession;
 export { shell, legendTable, tryAnswer };

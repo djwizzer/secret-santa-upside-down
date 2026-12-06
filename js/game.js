@@ -21,6 +21,18 @@ export const CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
 // Niveau expert : 3 chapitres bonus plus durs (pas de légende, pas de révélation, plus de points).
 export const EXPERT = ['ch7', 'ch8', 'ch9'];
 export const ALL_CHAPTERS = [...CHAPTERS, ...EXPERT];
+// Salle d'arcade : les 3 premiers de chaque classement gagnent des points (quand l'arcade est ouverte).
+export const ARCADE_META = [
+  { id: 'reflexes', n: 'Réflexes', low: true }, { id: 'cadeaux', n: 'Attrape-cadeaux' }, { id: 'guirlande', n: 'Guirlande mémoire' },
+  { id: 'calcul', n: 'Calcul éclair' }, { id: 'monstre', n: 'Tape le monstre' },
+  { id: 'qmusique', n: 'Quiz Musique 80s', quiz: true }, { id: 'qpays', n: 'Quiz Pays', quiz: true }, { id: 'qcinema', n: 'Quiz Cinéma', quiz: true },
+  { id: 'qnoel', n: 'Quiz Noël', quiz: true }, { id: 'qsciences', n: 'Quiz Sciences', quiz: true }, { id: 'qsport', n: 'Quiz Sport', quiz: true },
+];
+let arcadeScores = [];
+export function setArcadeScores(list) { arcadeScores = Array.isArray(list) ? list : []; }
+export function arcadeBoard(g, list = arcadeScores) {
+  return list.filter((x) => x.game === g.id && typeof x.best === 'number' && x.best > 0).sort((a, b) => (g.low ? a.best - b.best : b.best - a.best) || String(a.at).localeCompare(String(b.at)));
+}
 export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, ch7: false, ch8: false, ch9: false, act4: false, legendFull: false, names: false, arcade: false };
 export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Christmas in the Upside Down', revealAt: '', nameRevealAt: '', revealMode: 'group', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', announce: '', exclusions: [] };
 
@@ -253,6 +265,7 @@ export const POINTS = {
   rank: [25, 20, 15], step: 10, joker: 4, late: 5, missed: -5,
   bonusRank: [15, 12, 10], bonus: 8,
   expertRank: [35, 30, 25], expert: 20,
+  arcade: [10, 6, 3], quiz: [5, 3, 1],
   act: 10, guess: 15, finale: 10, advent: 1,
 };
 export function chaptersSolved(p) { return CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
@@ -346,6 +359,11 @@ export function scoreBoard(people, cfg) {
     if (prog.finale) add(POINTS.finale, 'Mot final');
     const doors = Object.keys(prog).filter((k) => /^av_\d+$/.test(k)).length;
     if (doors) add(doors * POINTS.advent, `Calendrier de l’Avent (${doors} porte${doors > 1 ? 's' : ''})`);
+    if (cfg?.game?.arcade) for (const g of ARCADE_META) {
+      const r = arcadeBoard(g).filter((x) => players.some((y) => y.id === x.pid)).findIndex((x) => x.pid === p.id);
+      const n = (g.quiz ? POINTS.quiz : POINTS.arcade)[r];
+      if (r >= 0 && n) add(n, `🕹️ ${g.n} (${r + 1}${r ? 'e' : 'er'})`, `arc_${g.id}`);
+    }
     // Bonus / malus donnés par l'organisateur.
     for (const a of (Array.isArray(p.adj) ? p.adj : [])) { const n = Math.round(Number(a?.n) || 0); if (n) add(n, `⚖️ ${a.why || 'Ajustement de l’organisateur'}`); }
     out.set(p.id, { pts, lines });

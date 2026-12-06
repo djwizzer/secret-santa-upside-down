@@ -1,70 +1,98 @@
-// La salle d'arcade : petits jeux originaux avec classement entre joueurs.
+// La salle d'arcade : petits jeux originaux et quiz, avec classements entre joueurs.
 // Scores dans arcade/{jeu}_{pid} = { game, pid, name, best, at } (on ne garde que le record).
 import { backend } from './backend.js';
 import { $, esc, toast } from './ui.js';
 import { sfx, beep } from './sound.js';
 import { avatarHtml } from './profile.js';
+import { ARCADE_META, arcadeBoard, setArcadeScores, POINTS } from './game.js';
+import { QUIZ } from './quiz-bank.js';
 
-export const ARCADE = [
-  { id: 'reflexes', e: '⚡', n: 'Réflexes de Hawkins', d: 'Les lumières virent au rouge : tape le plus vite possible. 5 essais, on garde ta moyenne.', unit: 'ms', low: true },
-  { id: 'cadeaux', e: '🎁', n: 'Attrape-cadeaux', d: 'Glisse le traîneau, attrape les cadeaux (⭐ = 3 pts) et évite le charbon du Krampus. 30 secondes.', unit: 'pts' },
-  { id: 'guirlande', e: '💡', n: 'Guirlande mémoire', d: 'Regarde les ampoules s’allumer puis répète la séquence. Elle s’allonge à chaque tour.', unit: 'niv.' },
-  { id: 'calcul', e: '🧮', n: 'Calcul éclair', d: 'Un maximum de calculs justes en 30 secondes. Une erreur coûte 1 point.', unit: 'pts' },
-  { id: 'monstre', e: '👾', n: 'Tape le monstre', d: 'Des monstres sortent des portails : tape-les ! Mais pas les lutins 🧝 (−3). 30 secondes.', unit: 'pts' },
-];
+const LOOK = {
+  reflexes: { e: '⚡', c: '#ffd23b', d: 'Les lumières virent au rouge : tape le plus vite possible. 5 essais, on garde ta moyenne. Le plus petit temps gagne.', unit: 'ms' },
+  cadeaux: { e: '🎁', c: '#3bff7a', d: 'Glisse ton doigt pour bouger le traîneau. Attrape les cadeaux 🎁 (+1) et les étoiles ⭐ (+3), évite le charbon du Krampus (−2). 30 secondes.', unit: 'pts' },
+  guirlande: { e: '💡', c: '#ff4fd8', d: 'Les ampoules s’allument dans un ordre : répète la séquence. Elle s’allonge à chaque tour.', unit: 'niv.' },
+  calcul: { e: '🧮', c: '#3bd5ff', d: 'Un maximum de calculs justes en 30 secondes. Une erreur coûte 1 point.', unit: 'pts' },
+  monstre: { e: '👾', c: '#b36bff', d: 'Des monstres sortent des portails : tape-les ! Pas les lutins 🧝 (−3). 30 secondes.', unit: 'pts' },
+  qmusique: { e: '🎸', c: '#ff4fd8', t: 'Musique des années 80' },
+  qpays: { e: '🌍', c: '#3bd5ff', t: 'Pays et capitales' },
+  qcinema: { e: '🎬', c: '#ffd23b', t: 'Cinéma et séries' },
+  qnoel: { e: '🎄', c: '#3bff7a', t: 'Noël autour du monde' },
+  qsciences: { e: '🔬', c: '#7affd1', t: 'Sciences et nature' },
+  qsport: { e: '⚽', c: '#ff8a3b', t: 'Sport' },
+};
+export const ARCADE = ARCADE_META.map((g) => ({ ...g, ...LOOK[g.id], n: g.quiz ? LOOK[g.id].t : g.n, unit: g.quiz ? 'pts' : LOOK[g.id].unit, d: g.quiz ? '10 questions, 12 secondes chacune. Plus tu réponds vite, plus tu marques : 100 points par bonne réponse + un bonus de vitesse.' : LOOK[g.id].d }));
 const byId = Object.fromEntries(ARCADE.map((g) => [g.id, g]));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const better = (g, a, b) => (b == null ? true : g.low ? a < b : a > b);
 const fmt = (g, v) => `${v} ${g.unit}`;
+const medal = ['🥇', '🥈', '🥉'];
 
 let cache = { at: 0, list: [] };
 async function scores(force = false) {
-  if (force || Date.now() - cache.at > 15000) cache = { at: Date.now(), list: await backend.list('arcade').catch(() => []) };
+  if (force || Date.now() - cache.at > 15000) { cache = { at: Date.now(), list: await backend.list('arcade').catch(() => []) }; setArcadeScores(cache.list); }
   return cache.list;
-}
-function board(list, g) {
-  return list.filter((s) => s.game === g.id && typeof s.best === 'number').sort((a, b) => (g.low ? a.best - b.best : b.best - a.best));
 }
 
 // ---------- Pages ----------
-export async function arcadeHome(me) {
+function cabinet(g, b, me, small = false) {
+  const top = b[0];
+  const mine = b.find((x) => x.pid === me.pid);
+  return `<a class="cab ${small ? 'small' : ''}" href="#/arcade/${g.id}" style="--c:${g.c}">
+    <span class="cab-marquee">${esc(g.n)}</span>
+    <span class="cab-screen"><span class="cab-e">${g.e}</span>
+      <span class="cab-hi">${top ? `HI ${esc(top.name.toUpperCase())}<br>${esc(String(top.best))} ${esc(g.unit)}` : 'AUCUN RECORD'}</span></span>
+    <span class="cab-panel"><i class="stick"></i><i class="btn-a"></i><i class="btn-b"></i></span>
+    <span class="cab-me">${mine ? `Toi : ${esc(fmt(g, mine.best))} · ${b.indexOf(mine) + 1}<sup>e</sup>` : '<span class="blink">▶ INSERT COIN</span>'}</span>
+  </a>`;
+}
+
+export async function arcadeHome(me, game = {}) {
   const [list, people] = await Promise.all([scores(true), backend.list('participants').catch(() => [])]);
-  const champs = {};
-  const cards = ARCADE.map((g) => {
-    const b = board(list, g);
-    const mine = b.find((s) => s.pid === me.pid);
-    if (b[0]) champs[b[0].pid] = (champs[b[0].pid] || 0) + 1;
-    return `<a class="arc-card" href="#/arcade/${g.id}">
-      <span class="arc-ico">${g.e}</span>
-      <span class="arc-body"><b>${esc(g.n)}</b>
-        <small>${b[0] ? `👑 ${esc(b[0].name)} · ${esc(fmt(g, b[0].best))}` : 'Aucun record : à toi de jouer !'}</small>
-        <small class="arc-me">${mine ? `Ton record : ${esc(fmt(g, mine.best))} (${b.indexOf(mine) + 1}<sup>e</sup>)` : 'Pas encore joué'}</small></span>
-      <span class="arc-go" aria-hidden="true">›</span></a>`;
-  }).join('');
-  const champList = Object.entries(champs).sort((a, b) => b[1] - a[1]);
-  const pName = (pid) => people.find((p) => p.id === pid)?.firstName || list.find((s) => s.pid === pid)?.name || '?';
-  return `<div class="card arc-hero"><p><b>Bienvenue à la salle d’arcade de Hawkins !</b> Des petits jeux pour se défier entre nous. Ton meilleur score est enregistré, rejoue autant que tu veux pour battre les autres.</p>
-      <p class="muted small">Ces jeux sont juste pour le fun : ils ne comptent pas dans les points de l’enquête.</p></div>
-    <div class="arc-list">${cards}</div>
-    ${champList.length ? `<h3 class="section">👑 Rois et reines de l’arcade</h3><div class="card"><ol class="arc-board">${champList.map(([pid, n]) => {
-      const p = people.find((x) => x.id === pid);
-      return `<li class="${pid === me.pid ? 'me' : ''}">${avatarHtml(p, 30)}<span>${esc(pName(pid))}</span><b>${n} record${n > 1 ? 's' : ''}</b></li>`;
-    }).join('')}</ol></div>` : ''}`;
+  const boards = Object.fromEntries(ARCADE.map((g) => [g.id, arcadeBoard(g, list)]));
+  // Classement général de l'arcade = points gagnés grâce aux podiums.
+  const tally = {};
+  for (const g of ARCADE) boards[g.id].slice(0, 3).forEach((x, i) => { tally[x.pid] = (tally[x.pid] || 0) + (g.quiz ? POINTS.quiz : POINTS.arcade)[i]; });
+  const hall = Object.entries(tally).sort((a, b) => b[1] - a[1]);
+  const pName = (pid) => people.find((p) => p.id === pid)?.firstName || list.find((x) => x.pid === pid)?.name || '?';
+  return `<div class="arcade">
+    <header class="arc-marquee"><span class="neon-1">HAWKINS</span><span class="neon-2">ARCADE</span><small>Salle de jeux · Depuis 1985</small></header>
+    <div class="arc-rules"><b>🏆 Les podiums rapportent des points au tableau de Hawkins</b>
+      <span>Jeux : <b>+${POINTS.arcade[0]}</b> au 1er, +${POINTS.arcade[1]} au 2e, +${POINTS.arcade[2]} au 3e · Quiz : +${POINTS.quiz[0]}, +${POINTS.quiz[1]}, +${POINTS.quiz[2]} par thème.</span>
+      <span>Rejoue autant que tu veux : seul ton meilleur score compte.${game.arcade ? '' : ' <i>(Arcade en test : les points comptent à l’ouverture.)</i>'}</span></div>
+    <h3 class="arc-h">🕹️ Les bornes</h3>
+    <div class="cabs">${ARCADE.filter((g) => !g.quiz).map((g) => cabinet(g, boards[g.id], me)).join('')}</div>
+    <h3 class="arc-h">🧠 Quiz culture générale</h3>
+    <div class="cabs quiz">${ARCADE.filter((g) => g.quiz).map((g) => cabinet(g, boards[g.id], me, true)).join('')}</div>
+    <h3 class="arc-h">👑 Hall of Fame</h3>
+    <div class="hiscores">${hall.length ? `<ol>${hall.map(([pid, n], i) => `<li class="${pid === me.pid ? 'me' : ''}"><i>${medal[i] || `${i + 1}.`}</i>${avatarHtml(people.find((x) => x.id === pid), 28)}<span>${esc(pName(pid).toUpperCase())}</span><b>+${n} pts</b></li>`).join('')}</ol>` : '<p class="muted">Personne sur les podiums pour l’instant. À toi de jouer !</p>'}</div>
+  </div>`;
 }
 
 export async function arcadeGame(me, gid) {
   const g = byId[gid];
   if (!g) return null;
-  return `<p class="muted"><a href="#/arcade">‹ Salle d’arcade</a></p>
-    <div class="card"><p>${esc(g.d)}</p><div id="arc-stage" class="arc-stage"><button type="button" class="btn primary big" id="arc-play">▶︎ Jouer</button></div><div id="arc-result"></div></div>
-    <h3 class="section">🏆 Classement</h3><div class="card" id="arc-board">${await boardHtml(me, g)}</div>`;
+  return `<div class="arcade">
+    <p class="arc-back"><a href="#/arcade">‹ Retour aux bornes</a></p>
+    <div class="cab-big" style="--c:${g.c}">
+      <div class="cab-marquee big"><span>${g.e}</span> ${esc(g.n)}</div>
+      <div class="crt"><div id="arc-stage" class="arc-stage">${startScreen(g)}</div></div>
+      <div id="arc-result"></div>
+    </div>
+    <h3 class="arc-h">🏆 High scores</h3>
+    <div class="hiscores" id="arc-board">${await boardHtml(me, g)}</div>
+  </div>`;
+}
+function startScreen(g, again = false) {
+  return `<div class="press-start"><p class="ps-rules">${esc(g.d)}</p>
+    <button type="button" class="ps-btn" id="arc-play">${again ? '↻ REJOUER' : '▶ PRESS START'}</button>
+    <p class="ps-pts">Podium : +${(g.quiz ? POINTS.quiz : POINTS.arcade).join(' / +')} pts au tableau de Hawkins</p></div>`;
 }
 async function boardHtml(me, g, force = false) {
   const [list, people] = await Promise.all([scores(force), backend.list('participants').catch(() => [])]);
-  const b = board(list, g);
+  const b = arcadeBoard(g, list);
   if (!b.length) return '<p class="muted">Personne n’a encore joué. Sois le premier !</p>';
-  const medal = ['🥇', '🥈', '🥉'];
-  return `<ol class="arc-board">${b.slice(0, 15).map((s, i) => `<li class="${s.pid === me.pid ? 'me' : ''}"><i>${medal[i] || i + 1}</i>${avatarHtml(people.find((p) => p.id === s.pid), 30)}<span>${esc(s.name)}</span><b>${esc(fmt(g, s.best))}</b></li>`).join('')}</ol>`;
+  const pts = g.quiz ? POINTS.quiz : POINTS.arcade;
+  return `<ol>${b.slice(0, 15).map((x, i) => `<li class="${x.pid === me.pid ? 'me' : ''}"><i>${medal[i] || `${i + 1}.`}</i>${avatarHtml(people.find((p) => p.id === x.pid), 28)}<span>${esc(x.name.toUpperCase())}</span><b>${esc(fmt(g, x.best))}</b>${pts[i] ? `<em>+${pts[i]}</em>` : ''}</li>`).join('')}</ol>`;
 }
 
 export function bindArcadeGame(me, gid) {
@@ -74,29 +102,64 @@ export function bindArcadeGame(me, gid) {
   const start = async () => {
     $('#arc-result').innerHTML = '';
     stage.classList.add('playing');
-    setTimeout(() => stage.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-    const score = await GAMES[g.id](stage);
+    setTimeout(() => stage.closest('.cab-big')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    const score = await (g.quiz ? quiz(stage, g.id) : GAMES[g.id](stage));
     if (!stage.isConnected) return;
     stage.classList.remove('playing');
-    stage.innerHTML = '<button type="button" class="btn primary big" id="arc-play">↻ Rejouer</button>';
+    stage.innerHTML = startScreen(g, true);
     $('#arc-play').addEventListener('click', start);
     if (score == null) return;
     const id = `${g.id}_${me.pid}`;
-    const old = (await scores(true)).find((s) => s.id === id);
-    const record = better(g, score, old?.best);
-    $('#arc-result').innerHTML = `<div class="arc-score ${record ? 'rec' : ''}"><small>Ton score</small><b>${esc(fmt(g, score))}</b>${record ? '<span>🎉 Nouveau record perso !</span>' : `<span class="muted">Ton record : ${esc(fmt(g, old.best))}</span>`}</div>`;
+    const old = (await scores(true)).find((x) => x.id === id);
+    const valid = g.low ? score > 0 : score > 0;
+    const record = valid && better(g, score, old?.best);
+    $('#arc-result').innerHTML = `<div class="arc-score ${record ? 'rec' : ''}"><small>GAME OVER · TON SCORE</small><b>${esc(fmt(g, score))}</b>${record ? '<span>🎉 NOUVEAU RECORD !</span>' : old ? `<span class="muted">Ton record : ${esc(fmt(g, old.best))}</span>` : '<span class="muted">0 point : retente ta chance !</span>'}</div>`;
+    $('#arc-result').scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (record) {
       sfx('success');
       try {
         await backend.set(`arcade/${id}`, { game: g.id, pid: me.pid, name: me.participant.firstName || '?', best: score, at: new Date().toISOString() });
-        const b = board(await scores(true), g);
-        const rank = b.findIndex((s) => s.pid === me.pid);
-        if (rank === 0 && b.length > 1) toast('👑 Tu prends la 1re place du classement !', 'ok');
+        const b = arcadeBoard(g, await scores(true));
+        const rank = b.findIndex((x) => x.pid === me.pid);
+        if (rank >= 0 && rank < 3) toast(`${medal[rank]} Tu es ${rank + 1}${rank ? 'e' : 'er'} du classement !`, 'ok');
       } catch (err) { toast('Score non enregistré : ' + err.message, 'error'); }
       $('#arc-board').innerHTML = await boardHtml(me, g, true);
     }
   };
   $('#arc-play').addEventListener('click', start);
+}
+
+// ---------- Quiz ----------
+async function quiz(el, theme) {
+  const bank = [...QUIZ[theme]].sort(() => Math.random() - 0.5).slice(0, 10);
+  let score = 0, good = 0;
+  for (let i = 0; i < bank.length; i++) {
+    if (!el.isConnected) return null;
+    const [q, ok, ...bad] = bank[i];
+    const opts = [ok, ...bad].sort(() => Math.random() - 0.5);
+    el.innerHTML = `<div class="arc-hud"><span>Q ${i + 1}/${bank.length}</span><span>${score} pts</span></div>
+      <div class="qz-bar"><i></i></div><p class="qz-q">${esc(q)}</p>
+      <div class="qz-a">${opts.map((o, k) => `<button type="button" class="qz-btn" data-k="${k}"><b>${'ABCD'[k]}</b>${esc(o)}</button>`).join('')}</div>`;
+    const bar = $('.qz-bar i', el);
+    const T = 12000, t0 = performance.now();
+    const tick = setInterval(() => { const f = Math.max(0, 1 - (performance.now() - t0) / T); bar.style.width = `${f * 100}%`; bar.classList.toggle('low', f < 0.3); }, 100);
+    const pick = await Promise.race([
+      new Promise((res) => el.querySelectorAll('.qz-btn').forEach((b) => (b.onclick = () => res(Number(b.dataset.k))))),
+      wait(T).then(() => -1),
+    ]);
+    clearInterval(tick);
+    const left = Math.max(0, T - (performance.now() - t0));
+    const btns = [...el.querySelectorAll('.qz-btn')];
+    btns.forEach((b) => (b.disabled = true));
+    const right = opts.indexOf(ok);
+    btns[right].classList.add('good');
+    if (pick === right) { good++; score += 100 + Math.round(left / 100); beep(1046, 0.08, 'square', 0.09); }
+    else { if (pick >= 0) btns[pick].classList.add('bad'); sfx('error'); }
+    await wait(pick === right ? 700 : 1400);
+  }
+  el.innerHTML = `<p class="qz-end">${good}/10 bonnes réponses</p>`;
+  await wait(600);
+  return el.isConnected ? score : null;
 }
 
 // ---------- Les jeux ----------
@@ -127,44 +190,67 @@ const GAMES = {
   },
 
   async cadeaux(el) {
-    el.innerHTML = '<div class="arc-hud"><span id="g-t">30</span><span id="g-s">0 pt</span></div><canvas class="arc-canvas" width="360" height="440" aria-label="Zone de jeu : glisse le doigt pour déplacer le traîneau"></canvas>';
+    el.innerHTML = '<div class="arc-hud"><span id="g-t">⏱ 30 s</span><span id="g-s">0 pt</span></div><canvas class="arc-canvas" aria-label="Zone de jeu : glisse le doigt pour déplacer le traîneau"></canvas><p class="small muted center">Glisse ton doigt n’importe où dans le cadre.</p>';
     const cv = $('canvas', el), ctx = cv.getContext('2d');
-    const W = cv.width, H = cv.height;
-    let x = W / 2, score = 0, items = [], last = performance.now(), spawn = 0, flash = 0;
+    const W = 360, H = 480, SLED_Y = H - 46, SLED_W = 84;
+    const fit = () => { const r = cv.getBoundingClientRect(); const d = window.devicePixelRatio || 1; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); };
+    fit();
+    let x = W / 2, tx = W / 2, score = 0, items = [], pops = [], last = performance.now(), spawn = 300, flash = 0, combo = 0;
     const end = performance.now() + 30000;
-    const move = (e) => { const r = cv.getBoundingClientRect(); x = Math.max(24, Math.min(W - 24, ((e.clientX - r.left) / r.width) * W)); };
-    cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
+    const move = (e) => { const r = cv.getBoundingClientRect(); tx = Math.max(SLED_W / 2, Math.min(W - SLED_W / 2, ((e.clientX - r.left) / r.width) * W)); };
     cv.style.touchAction = 'none';
-    const kinds = [['🎁', 1, 0.7], ['⭐', 3, 0.1], ['coal', -2, 0.2]];
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture?.(e.pointerId); move(e); });
+    cv.addEventListener('pointermove', move);
+    const key = (e) => { if (e.key === 'ArrowLeft') tx = Math.max(SLED_W / 2, tx - 40); if (e.key === 'ArrowRight') tx = Math.min(W - SLED_W / 2, tx + 40); };
+    document.addEventListener('keydown', key);
+    // [emoji, points, probabilité, vitesse]
+    const kinds = [['🎁', 1, 0.66, 1], ['⭐', 3, 0.1, 1.4], ['coal', -2, 0.24, 1.1]];
+    const draw = (it) => {
+      if (it.k[0] === 'coal') {
+        ctx.save(); ctx.shadowColor = '#ff2b2b'; ctx.shadowBlur = 10; ctx.fillStyle = '#1b1b1b'; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(it.x, it.y, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#ff6b6b'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('−2', it.x, it.y + 1);
+      } else { ctx.font = it.k[0] === '⭐' ? '34px serif' : '38px serif'; ctx.fillText(it.k[0], it.x, it.y); }
+    };
     return new Promise((resolve) => {
+      const done = (v) => { document.removeEventListener('keydown', key); resolve(v); };
       const frame = (now) => {
-        if (!el.isConnected) return resolve(null);
-        const dt = Math.min(50, now - last); last = now;
+        if (!el.isConnected) return done(null);
+        const dt = Math.min(40, now - last); last = now;
         const left = Math.max(0, end - now);
-        const speed = 0.14 + (30000 - left) / 30000 * 0.16;
+        const p = (30000 - left) / 30000;
+        x += (tx - x) * Math.min(1, dt / 50); // le traîneau suit le doigt en douceur
         spawn -= dt;
-        if (spawn <= 0) {
-          spawn = 520 - (30000 - left) / 30000 * 260;
-          const r = Math.random(); let acc = 0; const k = kinds.find(([, , p]) => (acc += p) >= r) || kinds[0];
-          items.push({ x: 20 + Math.random() * (W - 40), y: -20, k });
+        if (spawn <= 0 && items.length < 9) {
+          spawn = 650 - p * 300;
+          const r = Math.random(); let acc = 0; const k = kinds.find(([, , pr]) => (acc += pr) >= r) || kinds[0];
+          items.push({ x: 24 + Math.random() * (W - 48), y: -24, k });
         }
-        ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = flash > 0 ? 'rgba(255,43,43,.25)' : 'rgba(0,0,0,0)'; ctx.fillRect(0, 0, W, H); flash -= dt;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const v = (0.16 + p * 0.14) * dt;
         items = items.filter((it) => {
-          it.y += speed * dt * (it.k[0] === '⭐' ? 1.35 : 1);
-          if (it.y > H - 52 && it.y < H - 18 && Math.abs(it.x - x) < 34) {
+          const y0 = it.y; it.y += v * it.k[3];
+          // attrapé quand il traverse le haut du traîneau (pas de « trou » même si l'image saute)
+          if (y0 < SLED_Y - 8 && it.y >= SLED_Y - 8 && Math.abs(it.x - x) < SLED_W / 2 + 10) {
             score = Math.max(0, score + it.k[1]);
-            if (it.k[1] < 0) { flash = 180; sfx('error'); } else beep(it.k[1] > 1 ? 1320 : 880, 0.07, 'square', 0.08);
+            if (it.k[1] < 0) { flash = 220; combo = 0; sfx('error'); } else { combo++; beep(it.k[1] > 1 ? 1320 : 880 + Math.min(combo, 8) * 40, 0.07, 'square', 0.08); }
+            pops.push({ x: it.x, y: SLED_Y - 30, t: 700, txt: it.k[1] > 0 ? `+${it.k[1]}` : `${it.k[1]}`, c: it.k[1] > 0 ? (it.k[1] > 1 ? '#ffd23b' : '#3bff7a') : '#ff3b3b' });
             return false;
           }
-          if (it.k[0] === 'coal') { ctx.fillStyle = '#222'; ctx.strokeStyle = '#ff2b2b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(it.x, it.y, 13, 0, 7); ctx.fill(); ctx.stroke(); }
-          else { ctx.font = '28px serif'; ctx.fillText(it.k[0], it.x, it.y); }
           return it.y < H + 30;
         });
-        ctx.font = '40px serif'; ctx.fillText('🛷', x, H - 30);
+        ctx.clearRect(0, 0, W, H);
+        if (flash > 0) { ctx.fillStyle = `rgba(255,43,43,${0.3 * flash / 220})`; ctx.fillRect(0, 0, W, H); flash -= dt; }
+        // sol enneigé
+        ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, H - 14, W, 14);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        items.forEach(draw);
+        // traîneau + zone de réception lumineuse
+        ctx.save(); ctx.shadowColor = '#ffd23b'; ctx.shadowBlur = 14; ctx.fillStyle = 'rgba(255,210,59,.25)';
+        ctx.beginPath(); ctx.ellipse(x, SLED_Y + 4, SLED_W / 2, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        ctx.font = '54px serif'; ctx.fillText('🛷', x, SLED_Y + 6);
+        pops = pops.filter((pp) => { pp.t -= dt; pp.y -= dt * 0.05; ctx.globalAlpha = Math.max(0, pp.t / 700); ctx.fillStyle = pp.c; ctx.font = 'bold 24px sans-serif'; ctx.fillText(pp.txt, pp.x, pp.y); ctx.globalAlpha = 1; return pp.t > 0; });
         $('#g-t', el).textContent = `⏱ ${Math.ceil(left / 1000)} s`; $('#g-s', el).textContent = `${score} pt${score > 1 ? 's' : ''}`;
-        if (left <= 0) return resolve(score);
+        if (left <= 0) return done(score);
         requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
@@ -173,8 +259,8 @@ const GAMES = {
 
   async guirlande(el) {
     const cols = [['r', 'Rouge', 330], ['g', 'Vert', 392], ['y', 'Or', 494], ['b', 'Bleu', 587]];
-    el.innerHTML = `<p class="arc-msg" aria-live="polite">Regarde bien…</p><div class="bulbs">${cols.map(([c, n]) => `<button type="button" class="bulb ${c}" data-c="${c}" aria-label="Ampoule ${n}" disabled></button>`).join('')}</div>`;
-    const msg = $('.arc-msg', el), btns = [...el.querySelectorAll('.bulb')];
+    el.innerHTML = `<p class="arc-msg" aria-live="polite">Regarde bien…</p><div class="gbulbs">${cols.map(([c, n]) => `<button type="button" class="gbulb ${c}" data-c="${c}" aria-label="Ampoule ${n}" disabled></button>`).join('')}</div>`;
+    const msg = $('.arc-msg', el), btns = [...el.querySelectorAll('.gbulb')];
     const light = async (i, ms) => { btns[i].classList.add('on'); beep(cols[i][2], ms / 1000, 'triangle', 0.15); await wait(ms); btns[i].classList.remove('on'); };
     const seq = [];
     for (;;) {

@@ -175,8 +175,8 @@ async function participants() {
             <div><b>${esc(fullName(p))}</b><small>${p.kid && p.parent ? `🧒 Géré par ${esc(name(p.parent))} · ${p.minis} idée(s) · ${Object.keys(p.progress || {}).length} énigme(s)${p.uid ? ' · a aussi son compte' : ''}` : p.uid ? `✓ Inscrit · ${p.wishes} envie${p.wishes > 1 ? 's' : ''} · ${p.minis} mini · ${Object.keys(p.progress || {}).length} énigme(s)` : '✉️ Invitation pas encore ouverte'}</small></div>
           </div>
           <div class="row wrap">
-            <button class="btn small a-copy">Copier le lien</button>
-            <button class="btn small a-share">Partager</button>
+            ${p.kid && p.parent ? `<span class="small muted">🧒 Pas besoin de lien : ${esc(name(p.parent))} joue pour lui depuis son QG (« L’espace de ${esc(p.firstName)} »).</span>` : `<button class="btn small a-copy">Copier le lien</button>
+            <button class="btn small a-share">Partager</button>`}
             <button class="btn small ghost a-rename">Renommer</button>
             <label class="check nost" title="Énigmes de culture générale au lieu de celles sur Stranger Things"><input type="checkbox" class="a-nost" ${p.noST ? 'checked' : ''}><span>Pas fan de Stranger Things</span></label>
             <label class="check nost" title="Enfant : énigmes adaptées, hors tirage des cadeaux, sa liste est visible par tous"><input type="checkbox" class="a-kid" ${p.kid ? 'checked' : ''} ${draw ? 'disabled' : ''}><span>🧒 Enfant (hors tirage)</span></label>

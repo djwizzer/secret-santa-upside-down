@@ -363,6 +363,8 @@ function portalCard(people) {
     const me = x.id === state.me?.pid;
     const par = isKid(x) && x.parent ? all.find((y) => y.id === x.parent) : null;
     const inner = `${avatarHtml(x, 26)}<span><b>${esc(x.firstName)}${me ? ' (toi)' : ''}</b><small>${par ? `🧒 à faire avec ${esc(par.firstName)}` : joined ? 'inscrit, pas entré' : 'pas encore inscrit'}</small></span>`;
+    const mine = par && (state.me?.kids || []).some((k) => k.id === x.id);
+    if (mine) return `<button type="button" class="portal-chip me play-kid" data-kid="${esc(x.id)}" title="Ouvrir l’espace de ${esc(x.firstName)}">${inner.replace(/à faire avec [^<]+/, '👉 touche pour ouvrir son espace')}</button>`;
     return me ? `<a class="portal-chip me" href="#/portail">${inner}</a>`
       : joined && !isKid(x) ? `<a class="portal-chip" href="#/tchat?mention=${encodeURIComponent(x.firstName)}" title="Le relancer dans le talkie">${inner}</a>`
       : `<span class="portal-chip">${inner}</span>`;

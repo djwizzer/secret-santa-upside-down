@@ -198,7 +198,11 @@ async function toggleReact(k, id, e) {
   m.re = { ...(m.re || {}), [mk]: val };
   selected = null; drawMessages();
   if (val) sfx('click');
-  try { await backend.update(`${c.path}/${id}`, { [`re.${mk}`]: val }); } catch (err) { toast(err.message, 'error'); }
+  try { await backend.update(`${c.path}/${id}`, { [`re.${mk}`]: val }); }
+  catch (err) {
+    m.re = { ...(m.re || {}), [mk]: val ? '' : e }; drawMessages();
+    toast(/règles|permission/i.test(err.message) ? 'Les réactions ne sont pas encore activées par l’organisateur.' : err.message, 'error');
+  }
 }
 function showReply() {
   const bar = $('#reply-bar');

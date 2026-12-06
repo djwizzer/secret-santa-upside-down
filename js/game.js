@@ -24,7 +24,7 @@ export const ALL_CHAPTERS = [...CHAPTERS, ...EXPERT];
 // Salle d'arcade : les 3 premiers de chaque classement gagnent des points (quand l'arcade est ouverte).
 export const ARCADE_META = [
   { id: 'reflexes', n: 'Réflexes', low: true }, { id: 'cadeaux', n: 'Attrape-cadeaux' }, { id: 'guirlande', n: 'Guirlande mémoire' },
-  { id: 'calcul', n: 'Calcul éclair' }, { id: 'monstre', n: 'Tape le monstre' },
+  { id: 'calcul', n: 'Calcul éclair' }, { id: 'monstre', n: 'Tape le monstre' }, { id: 'gaufres', n: 'Tour de gaufres' },
   { id: 'qmusique', n: 'Quiz Musique 80s', quiz: true }, { id: 'qpays', n: 'Quiz Pays', quiz: true }, { id: 'qcinema', n: 'Quiz Cinéma', quiz: true },
   { id: 'qnoel', n: 'Quiz Noël', quiz: true }, { id: 'qsciences', n: 'Quiz Sciences', quiz: true }, { id: 'qsport', n: 'Quiz Sport', quiz: true },
 ];

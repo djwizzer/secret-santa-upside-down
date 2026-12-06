@@ -140,7 +140,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update: if signedIn()
         && request.resource.data.keys().hasOnly(['game', 'pid', 'name', 'best', 'at'])
-        && request.resource.data.game in ['reflexes', 'cadeaux', 'guirlande', 'calcul', 'monstre', 'qmusique', 'qpays', 'qcinema', 'qnoel', 'qsciences', 'qsport']
+        && request.resource.data.game in ['reflexes', 'cadeaux', 'guirlande', 'calcul', 'monstre', 'gaufres', 'qmusique', 'qpays', 'qcinema', 'qnoel', 'qsciences', 'qsport']
         && request.resource.data.pid is string
         && id == request.resource.data.game + '_' + request.resource.data.pid
         && request.resource.data.best is number && request.resource.data.best >= 0 && request.resource.data.best <= 100000

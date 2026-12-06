@@ -13,6 +13,7 @@ const LOOK = {
   guirlande: { e: '💡', c: '#ff4fd8', d: 'Les ampoules s’allument dans un ordre : répète la séquence. Elle s’allonge à chaque tour.', unit: 'niv.' },
   calcul: { e: '🧮', c: '#3bd5ff', d: 'Un maximum de calculs justes en 30 secondes. Une erreur coûte 1 point.', unit: 'pts' },
   monstre: { e: '👾', c: '#b36bff', d: 'Des monstres sortent des portails : tape-les ! Pas les lutins 🧝 (−3). 30 secondes.', unit: 'pts' },
+  gaufres: { e: '🧇', c: '#ff8a3b', d: 'Une gaufre glisse : touche l’écran pour la lâcher sur la pile. Ce qui dépasse tombe ! Empile le plus haut possible. Pile bien au centre = gaufre « parfaite ».', unit: 'étages' },
   qmusique: { e: '🎸', c: '#ff4fd8', t: 'Musique des années 80' },
   qpays: { e: '🌍', c: '#3bd5ff', t: 'Pays et capitales' },
   qcinema: { e: '🎬', c: '#ffd23b', t: 'Cinéma et séries' },
@@ -42,7 +43,7 @@ function cabinet(g, b, me, small = false) {
     <span class="cab-screen"><span class="cab-e">${g.e}</span>
       <span class="cab-hi">${top ? `HI ${esc(top.name.toUpperCase())}<br>${esc(String(top.best))} ${esc(g.unit)}` : 'AUCUN RECORD'}</span></span>
     <span class="cab-panel"><i class="stick"></i><i class="btn-a"></i><i class="btn-b"></i></span>
-    <span class="cab-me">${mine ? `Toi : ${esc(fmt(g, mine.best))} · ${b.indexOf(mine) + 1}<sup>e</sup>` : '<span class="blink">▶ INSERT COIN</span>'}</span>
+    <span class="cab-me">${mine ? `Toi : ${esc(fmt(g, mine.best))} · ${b.indexOf(mine) + 1}<sup>${b.indexOf(mine) ? 'e' : 'er'}</sup>` : '<span class="blink">▶ INSERT COIN</span>'}</span>
   </a>`;
 }
 
@@ -210,7 +211,7 @@ const GAMES = {
         ctx.save(); ctx.shadowColor = '#ff2b2b'; ctx.shadowBlur = 10; ctx.fillStyle = '#1b1b1b'; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(it.x, it.y, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
         ctx.fillStyle = '#ff6b6b'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('−2', it.x, it.y + 1);
-      } else { ctx.font = it.k[0] === '⭐' ? '34px serif' : '38px serif'; ctx.fillText(it.k[0], it.x, it.y); }
+      } else { ctx.fillStyle = '#fff'; ctx.font = it.k[0] === '⭐' ? '34px serif' : '38px serif'; ctx.fillText(it.k[0], it.x, it.y); }
     };
     return new Promise((resolve) => {
       const done = (v) => { document.removeEventListener('keydown', key); resolve(v); };
@@ -247,10 +248,71 @@ const GAMES = {
         // traîneau + zone de réception lumineuse
         ctx.save(); ctx.shadowColor = '#ffd23b'; ctx.shadowBlur = 14; ctx.fillStyle = 'rgba(255,210,59,.25)';
         ctx.beginPath(); ctx.ellipse(x, SLED_Y + 4, SLED_W / 2, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-        ctx.font = '54px serif'; ctx.fillText('🛷', x, SLED_Y + 6);
+        ctx.fillStyle = '#fff'; ctx.font = '54px serif'; ctx.fillText('🛷', x, SLED_Y + 6); // les émojis prennent la transparence du fillStyle
         pops = pops.filter((pp) => { pp.t -= dt; pp.y -= dt * 0.05; ctx.globalAlpha = Math.max(0, pp.t / 700); ctx.fillStyle = pp.c; ctx.font = 'bold 24px sans-serif'; ctx.fillText(pp.txt, pp.x, pp.y); ctx.globalAlpha = 1; return pp.t > 0; });
         $('#g-t', el).textContent = `⏱ ${Math.ceil(left / 1000)} s`; $('#g-s', el).textContent = `${score} pt${score > 1 ? 's' : ''}`;
         if (left <= 0) return done(score);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+  },
+
+  async gaufres(el) {
+    el.innerHTML = '<div class="arc-hud"><span id="g-t">🧇 0 étage</span><span id="g-s"></span></div><canvas class="arc-canvas" aria-label="Zone de jeu : touche pour lâcher la gaufre"></canvas><p class="small muted center">Touche n’importe où dans le cadre pour lâcher.</p>';
+    const cv = $('canvas', el), ctx = cv.getContext('2d');
+    const W = 360, H = 480, BH = 26;
+    const r0 = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r0.width * dpr); cv.height = Math.round(r0.height * dpr); ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    cv.style.touchAction = 'manipulation';
+    const stack = [{ x: 80, w: 200 }];
+    let cur = { x: 0, w: 200, dir: 1 }, speed = 0.16, cam = 0, falling = [], msg = null, over = false, last = performance.now();
+    const yOf = (i) => H - 40 - (i + 1) * BH + cam;
+    const waffle = (x, y, w, alpha = 1) => {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#d99a3a'; ctx.fillRect(x, y, w, BH - 3);
+      ctx.fillStyle = '#b8772a'; for (let gx = x + 8; gx < x + w - 4; gx += 14) ctx.fillRect(gx, y + 4, 8, BH - 11);
+      ctx.fillStyle = 'rgba(255,240,200,.5)'; ctx.fillRect(x, y, w, 3);
+      ctx.globalAlpha = 1;
+    };
+    const drop = () => {
+      if (over) return;
+      const top = stack[stack.length - 1];
+      let left = Math.max(cur.x, top.x), right = Math.min(cur.x + cur.w, top.x + top.w);
+      if (Math.abs(cur.x - top.x) < 5) { left = top.x; right = top.x + top.w; msg = { t: 700, txt: 'PARFAIT !' }; beep(1568, 0.1, 'square', 0.1); }
+      const w = right - left;
+      if (w <= 0) { falling.push({ x: cur.x, y: yOf(stack.length - 1), w: cur.w, vy: 0 }); over = true; sfx('error'); return; }
+      if (cur.x < left) falling.push({ x: cur.x, y: yOf(stack.length - 1), w: left - cur.x, vy: 0 });
+      if (cur.x + cur.w > right) falling.push({ x: right, y: yOf(stack.length - 1), w: cur.x + cur.w - right, vy: 0 });
+      stack.push({ x: left, w });
+      if (!msg || msg.txt !== 'PARFAIT !' || msg.t < 690) beep(660 + stack.length * 15, 0.06, 'triangle', 0.1);
+      speed = Math.min(0.42, 0.16 + stack.length * 0.012);
+      cur = { x: Math.random() < 0.5 ? -w : W, w, dir: 1 };
+      cur.dir = cur.x < 0 ? 1 : -1;
+      $('#g-t', el).textContent = `🧇 ${stack.length - 1} étage${stack.length > 2 ? 's' : ''}`;
+    };
+    const onTap = (e) => { e.preventDefault(); drop(); };
+    cv.addEventListener('pointerdown', onTap);
+    const key = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); drop(); } };
+    document.addEventListener('keydown', key);
+    return new Promise((resolve) => {
+      let endAt = 0;
+      const frame = (now) => {
+        if (!el.isConnected) { document.removeEventListener('keydown', key); return resolve(null); }
+        const dt = Math.min(40, now - last); last = now;
+        if (!over) {
+          cur.x += cur.dir * speed * dt;
+          if (cur.x + cur.w > W + 10) cur.dir = -1; else if (cur.x < -10) cur.dir = 1;
+        }
+        const want = Math.max(0, (stack.length + 1) * BH - (H - 180));
+        cam += (want - cam) * Math.min(1, dt / 200);
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(60, H - 40 + cam, 240, 12); // assiette
+        stack.forEach((b, i) => { if (i) waffle(b.x, yOf(i - 1), b.w); else { ctx.fillStyle = '#e8e8f0'; ctx.fillRect(b.x - 10, H - 40 + cam - 4, b.w + 20, 8); } });
+        falling = falling.filter((f) => { f.vy += 0.0012 * dt; f.y += f.vy * dt; waffle(f.x, f.y, f.w, 0.85); return f.y < H + 40; });
+        if (!over) waffle(cur.x, yOf(stack.length - 1) - 0, cur.w);
+        if (msg) { msg.t -= dt; ctx.globalAlpha = Math.max(0, msg.t / 700); ctx.fillStyle = '#ffd23b'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(msg.txt, W / 2, 90); ctx.globalAlpha = 1; if (msg.t <= 0) msg = null; }
+        if (over) { if (!endAt) endAt = now + 1200; if (now > endAt) { document.removeEventListener('keydown', key); return resolve(stack.length - 1); } }
         requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);

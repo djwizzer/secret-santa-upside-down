@@ -1091,3 +1091,16 @@ body.tv-mode .tabbar, body.tv-mode .foot { display: none; }
 
 .hk-radio[hidden] { display: none; }
 .tv .av, .tv-reveal .av, .duel-match .av, .trophy .av { flex: none; aspect-ratio: 1 / 1; }
+/* QG : « À faire maintenant » */
+.now-card { padding: 6px 14px; }
+.now-card ul { list-style: none; margin: 0; padding: 0; }
+.now-card li + li { border-top: 1px solid var(--line); }
+.now-card a { display: flex; align-items: center; gap: 8px; padding: 12px 0; color: var(--text); text-decoration: none; }
+.now-card a > span { margin-left: auto; color: var(--muted); font-size: 1.2rem; }
+.now-card a small { color: var(--muted); }
+.now-card a.hot { color: var(--gold); font-weight: 600; }
+.now-card a.hot::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.now-ok { margin: 12px 0; text-align: center; }
+.now-card a em.t { font-style: normal; flex: 1; }
+.tiles:has(> a:nth-child(4):last-child), .tiles:has(> a:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tiles:has(> a:nth-child(2):last-child) .tile, .tiles:has(> a:nth-child(4):last-child) .tile { min-height: 96px; }

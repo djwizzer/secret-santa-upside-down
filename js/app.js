@@ -491,16 +491,26 @@ async function pageHome() {
   saveReminders(todos);
   const appTip = (!isStandalone() || notifState() === 'default') && !localStorage.getItem('hk-apptip');
   let duelTile = '';
+  let duelNow = null;
   if (featureOn('duel') && !kid) {
     try { await ensureDuelDay(people, state.config); } catch { /* sans */ }
     const dd = getDuelData(); const day = dd.days.find((x) => x.d === ymdOf());
     const o = day && duelOutcomes(day, dd.res).find((x) => x.a === state.me.pid || x.b === state.me.pid);
     const opp = o && people.find((x) => x.id === (o.a === state.me.pid ? o.b : o.a));
     const played = o && dd.res.some((r) => r.id === `${day.d}_${state.me.pid}`);
+    if (o && !played && o.state === 'wait') duelNow = ['#/duel', `⚔️ Ton duel du jour contre <b>${esc(opp?.firstName || '?')}</b> : une seule tentative !`, 1];
     duelTile = `<a class="card tile ${o && !played ? 'hot' : ''}" href="#/duel"><span class="tile-e">⚔️</span><b>Duel du jour</b><small>${o ? (played ? (o.state === 'done' ? (o.winner === state.me.pid ? 'Gagné ! 🏆' : o.winner === 'tie' ? 'Égalité' : 'Perdu…') : 'En attente…') : `Contre ${esc(opp?.firstName || '?')} !`) : 'Voir les duels'}</small></a>`;
   }
   let pollsTodo = 0;
   if (featureOn('polls')) { try { const { cachedPolls } = await import('./polls.js'); const uid = backend.user()?.uid; pollsTodo = cachedPolls().filter((x) => !x.closed && (x.votes || {})[uid] == null).length; } catch { /* sans */ } }
+  // « À faire maintenant » : les énigmes surprises et le duel d'abord (ça rapporte gros si on est rapide), puis les rappels.
+  const nowRows = [
+    ...openBonus.slice(0, 3).map((b) => [`#/enigme/${esc(b.id)}`, `${esc(b.title)} <small>· les 3 premiers gagnent le plus</small>`, 1]),
+    ...(openBonus.length > 3 ? [['#/enigmes', `🎲 Et ${openBonus.length - 3} autre${openBonus.length > 4 ? 's' : ''} énigme${openBonus.length > 4 ? 's' : ''} bonus`, 1]] : []),
+    ...(duelNow ? [duelNow] : []),
+    ...(pollsTodo ? [['#/sondages', `📊 ${pollsTodo} sondage${pollsTodo > 1 ? 's' : ''} attend${pollsTodo > 1 ? 'ent' : ''} ton vote`, 0]] : []),
+    ...todos.map(([h, t]) => [h, t, 0]),
+  ];
   view().innerHTML = shell(`
     <section class="hero card id-card">
       <div class="id-strip"><span>HAWKINS NATIONAL LAB</span><span>${kid ? 'AGENT JUNIOR' : solo ? 'INVITÉ' : 'AGENT'} N°${String(Math.max(1, people.findIndex((x) => x.id === state.me.pid) + 1)).padStart(3, '0')}</span></div>
@@ -526,20 +536,10 @@ async function pageHome() {
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
-    ${appTip ? `<div class="card app-card app-tip"><span class="app-ico">📲</span><a href="#/profil?app=1"><b>${isStandalone() ? 'Active les notifications' : 'Installe l’appli sur ton téléphone'}</b><small>${isStandalone() ? 'Pour savoir quand ton Santa t’écrit.' : 'Plus pratique, et tu peux recevoir des notifications.'}</small></a><button type="button" class="x app-tip-x" aria-label="Masquer">✕</button></div>` : ''}
-    ${todos.length ? `<div class="card todo"><p class="eyebrow">⏰ À faire</p><ul>${todos.map(([href, t]) => `<li><a href="${href}">${t} ›</a></li>`).join('')}</ul></div>` : ''}
+    <h3 class="section">🔔 À faire maintenant</h3>
+    <div class="card now-card">${nowRows.length ? `<ul>${nowRows.map(([href, t, hot]) => `<li><a class="${hot ? 'hot' : ''}" href="${href}"><em class="t">${t}</em><span>›</span></a></li>`).join('')}</ul>` : '<p class="muted now-ok">✅ Rien d’urgent : tu es à jour !</p>'}</div>
     ${portalCard(people)}
-    ${openBonus.length ? `<a class="card dossier-link surprise-link" href="#/enigme/${esc(openBonus[0].id)}"><span class="glyph">🎲</span><span><b>${openBonus.length > 1 ? `${openBonus.length} énigmes bonus t’attendent !` : esc(openBonus[0].title)}</b><small>Fonce : les 3 premiers gagnent le plus de points</small></span><span>›</span></a>` : ''}
-    <nav class="tiles" aria-label="Raccourcis">
-      ${today >= 1 && today <= 24 ? `<a class="card tile ${progress[adventKey(today)] ? '' : 'hot'}" href="#/avent"><span class="tile-e">🗓️</span><b>Calendrier</b><small>${progress[adventKey(today)] ? `${adventOpened(p)}/24 portes` : `Porte n°${today} !`}</small></a>` : ''}
-      <a class="card tile" href="#/dossier"><span class="tile-e">📁</span><b>Dossier</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document${Object.keys(localRewards(state.me.pid)).length ? 's' : ''}</small></a>
-      <a class="card tile" href="#/tchat"><span class="tile-e">📻</span><b>Talkie</b><small>${solo ? 'Le groupe' : 'Groupe + Santa'}</small></a>
-      ${duelTile}
-      ${featureOn('polls') ? `<a class="card tile ${pollsTodo ? 'hot' : ''}" href="#/sondages"><span class="tile-e">📊</span><b>Sondages</b><small>${pollsTodo ? `${pollsTodo} à voter !` : 'Pose ta question'}</small></a>` : ''}
-      <a class="card tile" href="#/trophees"><span class="tile-e">🏆</span><b>Trophées</b><small>Qui mène ?</small></a>
-      ${featureOn('tv') ? '<a class="card tile" href="#/tv"><span class="tile-e">📺</span><b>Mode soirée</b><small>Sur la télé</small></a>' : ''}
-    </nav>
-    <h3 class="section">Ton aventure</h3>
+    <h3 class="section">🧭 Ton aventure</h3>
     <div class="acts">
       ${acts.map((a) => `
         <a class="act card ${a.open ? '' : 'locked'} ${a.done ? 'done' : ''}" href="${a.open ? a.href : '#/'}" ${a.open ? '' : 'aria-disabled="true"'}>
@@ -548,8 +548,22 @@ async function pageHome() {
           <span class="act-state">${a.done ? '✓' : a.open ? '›' : '🔒'}</span>
         </a>`).join('')}
     </div>
+    <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Ton dossier</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} récupéré${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} dans les énigmes</small></span><span>›</span></a>
     ${solo ? '' : revealCard(rv, draw)}
     ${solo ? '' : santaCard(p, draw)}
+    <h3 class="section">🎮 Jeux et défis</h3>
+    <nav class="tiles" aria-label="Jeux et défis">${''}
+      ${today >= 1 && today <= 24 ? `<a class="card tile ${progress[adventKey(today)] ? '' : 'hot'}" href="#/avent"><span class="tile-e">🗓️</span><b>Calendrier</b><small>${progress[adventKey(today)] ? `${adventOpened(p)}/24 portes` : `Porte n°${today} !`}</small></a>` : ''}
+      ${duelTile}
+      ${arcadeOpen() ? '<a class="card tile" href="#/arcade"><span class="tile-e">🕹️</span><b>Arcade</b><small>Bats les records</small></a>' : ''}
+      <a class="card tile" href="#/trophees"><span class="tile-e">🏆</span><b>Trophées</b><small>Qui mène ?</small></a>
+    </nav>
+    <h3 class="section">👥 Le groupe</h3>
+    <nav class="tiles" aria-label="Le groupe">
+      <a class="card tile" href="#/tchat"><span class="tile-e">📻</span><b>Talkie</b><small>${solo ? 'Le groupe' : 'Groupe + Santa'}</small></a>
+      ${featureOn('polls') ? `<a class="card tile ${pollsTodo ? 'hot' : ''}" href="#/sondages"><span class="tile-e">📊</span><b>Sondages</b><small>${pollsTodo ? `${pollsTodo} à voter !` : 'Pose ta question'}</small></a>` : ''}
+      ${featureOn('tv') ? '<a class="card tile" href="#/tv"><span class="tile-e">📺</span><b>Mode soirée</b><small>Sur la télé</small></a>' : ''}
+    </nav>
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}
@@ -557,7 +571,8 @@ async function pageHome() {
       ${board.length ? board.map((b) => `<a class="board-row ${b.me ? 'me' : ''}" href="#/joueur/${esc(b.p.id)}"><span>${medal(b)} ${avatarHtml(b.p, 26)} ${esc(b.name)} ${wornHtml(b.p)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.badges ? `<small class="badges" title="Succès débloqués">🏅${b.badges}</small> ` : ''}${b.pts} pts</span></a>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
       ${kid ? '' : POINTS_HELP}
       ${myLines.length ? `<details class="how"><summary>Le détail de mes points</summary><ul class="pts-lines">${myLines.map(([l, n]) => `<li><span>${esc(l)}</span><b class="${n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</b></li>`).join('')}</ul></details>` : ''}
-    </div>`);
+    </div>
+    ${appTip ? `<div class="card app-card app-tip"><span class="app-ico">📲</span><a href="#/profil?app=1"><b>${isStandalone() ? 'Active les notifications' : 'Installe l’appli sur ton téléphone'}</b><small>${isStandalone() ? 'Pour savoir quand ton Santa t’écrit.' : 'Plus pratique, et tu peux recevoir des notifications.'}</small></a><button type="button" class="x app-tip-x" aria-label="Masquer">✕</button></div>` : ''}`);
   bindGuess();
   announceNewBadges(unlocked(p, sb.get(state.me.pid), board.find((b) => b.me)?.rank ?? -1, featureOn));
   $('#clues-pin')?.addEventListener('submit', async (e) => {

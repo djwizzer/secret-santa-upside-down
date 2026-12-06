@@ -506,8 +506,7 @@ async function pageHome() {
   if (featureOn('polls')) { try { const { cachedPolls } = await import('./polls.js'); const uid = backend.user()?.uid; pollsTodo = cachedPolls().filter((x) => !x.closed && (x.votes || {})[uid] == null).length; } catch { /* sans */ } }
   // « À faire maintenant » : les énigmes surprises et le duel d'abord (ça rapporte gros si on est rapide), puis les rappels.
   const nowRows = [
-    ...openBonus.slice(0, 3).map((b) => [`#/enigme/${esc(b.id)}`, `${esc(b.title)} <small>· les 3 premiers gagnent le plus</small>`, 1]),
-    ...(openBonus.length > 3 ? [['#/enigmes', `🎲 Et ${openBonus.length - 3} autre${openBonus.length > 4 ? 's' : ''} énigme${openBonus.length > 4 ? 's' : ''} bonus`, 1]] : []),
+    ...(openBonus.length > 3 ? [['#/enigmes', `🎲 Et ${openBonus.length - 3} autre${openBonus.length > 4 ? 's' : ''} énigme${openBonus.length > 4 ? 's' : ''} surprise${openBonus.length > 4 ? 's' : ''}`, 1]] : []),
     ...(duelNow ? [duelNow] : []),
     ...(pollsTodo ? [['#/sondages', `📊 ${pollsTodo} sondage${pollsTodo > 1 ? 's' : ''} attend${pollsTodo > 1 ? 'ent' : ''} ton vote`, 0]] : []),
     ...todos.map(([h, t]) => [h, t, 0]),
@@ -550,8 +549,9 @@ async function pageHome() {
       ${featureOn('polls') ? `<a class="card tile ${pollsTodo ? 'hot' : ''}" href="#/sondages"><span class="tile-e">📊</span><b>Sondages</b><small>${pollsTodo ? `${pollsTodo} à voter !` : 'Pose ta question'}</small></a>` : ''}
       ${featureOn('tv') ? '<a class="card tile" href="#/tv"><span class="tile-e">📺</span><b>Mode soirée</b><small>Sur la télé</small></a>' : ''}
     </nav>
-    <h3 class="section">🔔 À faire maintenant</h3>
-    <div class="card now-card">${nowRows.length ? `<ul>${nowRows.map(([href, t, hot]) => `<li><a class="${hot ? 'hot' : ''}" href="${href}"><em class="t">${t}</em><span>›</span></a></li>`).join('')}</ul>` : '<p class="muted now-ok">✅ Rien d’urgent : tu es à jour !</p>'}</div>
+    <h3 class="section sur-h">🔔 À faire maintenant${nowRows.length + Math.min(3, openBonus.length) ? `<b class="pill-n">${nowRows.length + Math.min(3, openBonus.length)}</b>` : ''}</h3>
+    ${openBonus.length ? `<div class="sur-list">${openBonus.slice(0, 3).map((b) => `<a class="sur-card" href="#/enigme/${esc(b.id)}"><span class="sur-dice">🎲</span><span class="sur-body"><em class="sur-tag">● À RÉSOUDRE</em><b>${esc(b.title.replace(/^🎲\s*/, ''))}</b><small>+${POINTS.bonusRank[0]} pts au 1er · +${POINTS.bonusRank[1]} au 2e · +${POINTS.bonusRank[2]} au 3e</small></span><span class="sur-go">Jouer ›</span><b class="pill-n abs">1</b></a>`).join('')}</div>` : ''}
+    <div class="card now-card">${nowRows.length ? `<ul>${nowRows.map(([href, t, hot]) => `<li><a class="${hot ? 'hot' : ''}" href="${href}"><em class="t">${t}</em><span>›</span></a></li>`).join('')}</ul>` : (openBonus.length ? '' : '<p class="muted now-ok">✅ Rien d’urgent : tu es à jour !</p>')}</div>
     ${portalCard(people)}
     <h3 class="section">🧭 Ton aventure</h3>
     <div class="acts">

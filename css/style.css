@@ -1162,3 +1162,4 @@ body.tv-mode .tabbar, body.tv-mode .foot { display: none; }
 .chan-tabs .badge[hidden] { display: none; }
 .chat-info { margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: rgba(255,210,59,.07); border: 1px dashed rgba(255,210,59,.3); font-size: .78rem; line-height: 1.35; color: var(--muted); }
 .chat-info b { color: var(--text); }
+.now-card:empty { display: none; } .sur-list + .now-card { margin-top: 4px; }

@@ -908,3 +908,46 @@ body.chat-mode .topbar { padding-top: 6px; padding-bottom: 4px; }
 body.chat-mode.typing .tabbar { display: none; }
 body.chat-mode.typing #view > main.container { padding-bottom: 6px; }
 body.chat-mode.typing h1.title, body.chat-mode.typing .lead.small { display: none; }
+/* QG : carte d'agent */
+.id-card { padding: 0; overflow: hidden; background: linear-gradient(160deg, rgba(255, 43, 43, .14), rgba(24, 20, 36, .92) 45%), var(--card); }
+.id-strip { display: flex; justify-content: space-between; gap: 8px; padding: 7px 14px; font-family: var(--mono); font-size: .95rem; letter-spacing: .12em; color: #ffd9d9; background: linear-gradient(90deg, #8a0f17, #c4121b); }
+.id-main { display: flex; gap: 14px; align-items: center; padding: 14px 14px 6px; }
+.id-photo { position: relative; flex: none; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 210, 59, .6), 0 0 22px rgba(255, 43, 43, .45); }
+.id-photo .av { display: block; }
+.id-edit { position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; background: #1b1530; border: 1px solid var(--line); }
+.id-who { min-width: 0; flex: 1; }
+.id-who > small { color: var(--muted); }
+.id-who h2 { margin: 0 0 8px; font-size: 1.7rem; line-height: 1.1; overflow-wrap: anywhere; }
+.id-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.id-stats span { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 10px; background: rgba(0, 0, 0, .3); border: 1px solid var(--line); }
+.id-stats b { font-family: var(--mono); font-size: 1.5rem; line-height: 1; color: var(--gold); }
+.id-stats small { font-size: .68rem; color: var(--muted); text-align: center; }
+.id-facts { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 0; }
+.id-facts span { font-size: .85rem; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+.id-count { margin: 10px 14px 0; padding: 6px 10px; text-align: center; border-radius: 10px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 43, 43, .35); font-size: 1.7rem; }
+.id-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px 12px; font-size: .85rem; }
+.id-foot a { color: var(--gold); min-height: 32px; display: inline-flex; align-items: center; }
+.id-foot small { color: var(--muted); }
+/* Liste : le mot pour le Santa façon post-it */
+.my-note { margin: 16px 0 8px; }
+.postit { position: relative; padding: 14px 16px 16px; margin-bottom: 8px; border-radius: 4px 4px 14px 4px; background: linear-gradient(170deg, #ffe680, #f5cf4a); color: #3a2a05; transform: rotate(-1deg); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.postit small { display: block; font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; opacity: .75; margin-bottom: 4px; }
+.postit p { margin: 0; font-family: var(--hand); font-size: 1.15rem; line-height: 1.35; }
+.note-edit summary { cursor: pointer; list-style: none; min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px dashed rgba(255, 210, 59, .5); color: var(--gold); font-weight: 600; }
+.note-edit summary::-webkit-details-marker { display: none; }
+.note-edit[open] summary { margin-bottom: 8px; }
+.note-edit form { padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+/* Énigmes collectives */
+.acts.coop .act { border-color: rgba(59, 213, 255, .45); box-shadow: 0 0 16px rgba(59, 213, 255, .12); }
+.coop-card h2 { margin: 4px 0 8px; }
+.my-frag { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.my-frag > div { display: flex; flex-direction: column; align-items: center; padding: 10px; border-radius: 14px; background: rgba(0, 0, 0, .35); border: 2px solid rgba(59, 213, 255, .5); }
+.my-frag small { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+.my-frag b { font-family: var(--mono); font-size: 3rem; line-height: 1; color: #3bd5ff; text-shadow: 0 0 12px rgba(59, 213, 255, .6); }
+.my-frag b.dg { color: var(--gold); text-shadow: 0 0 12px rgba(255, 210, 59, .6); }
+.code-grid { display: grid; grid-template-columns: repeat(min(var(--n), 6), 1fr); gap: 8px; margin: 10px 0 14px; }
+.code-grid label { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.code-grid small { color: var(--muted); font-family: var(--mono); }
+.code-grid input { width: 100%; min-height: 52px; text-align: center; font-family: var(--mono); font-size: 2rem; padding: 0; border-radius: 10px; }
+.code-grid input.mine { border-color: var(--gold); color: var(--gold); background: rgba(255, 210, 59, .08); }
+.quick-open .btn { white-space: normal; max-width: 100%; text-align: left; }

@@ -135,6 +135,15 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     // « Je m'en occupe » sur les mini-listes : un seul joueur par idée, il peut annuler.
+    // Énigmes collectives : chaque joueur ne lit que SON morceau ; seul l'organisateur distribue.
+    match /coop/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      match /frags/{pid} {
+        allow read: if signedIn() && ownsOrParent(pid);
+        allow write: if isAdmin();
+      }
+    }
     // Salle d'arcade : un record par jeu et par joueur, écrit par le joueur (ou son parent).
     match /arcade/{id} {
       allow read: if signedIn();

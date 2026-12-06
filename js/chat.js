@@ -264,6 +264,8 @@ export function bindChatPage() {
   bindMessageActions(k);
   const pre = new URLSearchParams(location.hash.split('?')[1] || '').get('mention');
   if (pre && k === 'group') { const i = $('#chat-form [name=t]'); if (i) { i.value = `@${pre} `; i.focus(); } }
+  const preMsg = new URLSearchParams(location.hash.split('?')[1] || '').get('msg');
+  if (preMsg && k === 'group') { const i = $('#chat-form [name=t]'); if (i) { i.value = preMsg.slice(0, 500); i.focus(); } }
   $('#chat-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = e.target.t;

@@ -33,7 +33,7 @@ export function setArcadeScores(list) { arcadeScores = Array.isArray(list) ? lis
 export function arcadeBoard(g, list = arcadeScores) {
   return list.filter((x) => x.game === g.id && typeof x.best === 'number' && x.best > 0).sort((a, b) => (g.low ? a.best - b.best : b.best - a.best) || String(a.at).localeCompare(String(b.at)));
 }
-export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, ch7: false, ch8: false, ch9: false, act4: false, legendFull: false, names: false, arcade: false };
+export const DEFAULT_GAME = { jokers: 3, act1: true, act2: false, ch1: false, ch2: false, ch3: false, ch4: false, ch5: false, ch6: false, ch7: false, ch8: false, ch9: false, act4: false, legendFull: false, names: false, arcade: false, coop: false };
 export const DEFAULT_EVENT = { boardPrize: 'Le n°1 du tableau ouvre son cadeau en premier le soir de la fête 🏆', name: 'Christmas in the Upside Down', revealAt: '', nameRevealAt: '', revealMode: 'group', date: '', place: '', budget: 100, miniEnabled: true, miniBudget: 20, max: 10, finalMessage: '', announce: '', exclusions: [] };
 
 export async function loadConfig() {
@@ -265,7 +265,7 @@ export const POINTS = {
   rank: [25, 20, 15], step: 10, joker: 4, late: 5, missed: -5,
   bonusRank: [15, 12, 10], bonus: 8,
   expertRank: [35, 30, 25], expert: 20,
-  arcade: [10, 6, 3], quiz: [5, 3, 1],
+  arcade: [10, 6, 3], quiz: [5, 3, 1], coop: 15,
   act: 10, guess: 15, finale: 10, advent: 1,
 };
 export function chaptersSolved(p) { return CHAPTERS.filter((c) => (p.progress || {})[c]).length; }
@@ -359,6 +359,8 @@ export function scoreBoard(people, cfg) {
     if (prog.finale) add(POINTS.finale, 'Mot final');
     const doors = Object.keys(prog).filter((k) => /^av_\d+$/.test(k)).length;
     if (doors) add(doors * POINTS.advent, `Calendrier de l’Avent (${doors} porte${doors > 1 ? 's' : ''})`);
+    const COOP_T = { c1: 'Le Coffre du Club', c2: 'La Fréquence perdue', c3: 'La Combinaison du Portail' };
+    for (const k of Object.keys(prog).filter((x) => /^coop_c\d$/.test(x))) add(POINTS.coop, `🤝 ${COOP_T[k.slice(5)] || 'Énigme collective'}`, k);
     if (cfg?.game?.arcade) for (const g of ARCADE_META) {
       const r = arcadeBoard(g).filter((x) => players.some((y) => y.id === x.pid)).findIndex((x) => x.pid === p.id);
       const n = (g.quiz ? POINTS.quiz : POINTS.arcade)[r];

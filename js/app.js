@@ -79,7 +79,7 @@ function shell(content, { nav = true, title = '' } = {}) {
   const tabs = [
     ['#/', ICONS.home, 'QG', HOME],
     [outOfDraw(state.me?.participant) ? '#/mini' : '#/liste', ICONS.gift, 'Listes', ['#/liste', '#/mini', '#/sa-liste', '#/minis']],
-    ['#/enigmes', ICONS.torch, 'Énigmes', ['#/enigmes', '#/enigme/']],
+    ['#/enigmes', ICONS.torch, 'Énigmes', ['#/enigmes', '#/enigme/', '#/coop/']],
     ['#/tchat', ICONS.radio, 'Talkie', ['#/tchat']],
     ...(arcadeOpen() ? [['#/arcade', ICONS.arcade, 'Arcade', ['#/arcade', '#/arcade/']]] : []),
     ['#/profil', ICONS.user, 'Profil', ['#/profil']],
@@ -119,6 +119,7 @@ const routes = {
   avent: pageAdvent,
   tchat: pageChat,
   arcade: (id) => pageArcade(id),
+  coop: (id) => pageCoop(id),
   test: async () => (await import('./testmode.js')).pageTest(),
   admin: async (...args) => (await import('./admin.js')).pageAdmin(...args),
 };
@@ -140,7 +141,7 @@ export async function render() {
       arcadeLoadedAt = Date.now();
       try { setArcadeScores(await backend.list('arcade')); } catch { /* sans arcade */ }
     }
-    const needsPlayer = ['profil', 'joueur', 'arcade', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    const needsPlayer = ['profil', 'joueur', 'arcade', 'coop', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       if (token === rendering) { location.hash = '#/'; }
       return;
@@ -333,6 +334,13 @@ async function pageAdvent() {
 }
 
 // ---------- Tchat ----------
+function coopOpen() { return !!state.config?.game?.coop || state.isAdmin || localStorage.getItem('hk-coop-test') === '1'; }
+async function pageCoop(id) {
+  if (!coopOpen()) { location.hash = '#/enigmes'; return; }
+  const C = await import('./coop.js');
+  view().innerHTML = shell(await C.coopPage(state.me, id));
+  C.bindCoopPage(state.me, id, render);
+}
 function arcadeOpen() { return !!state.config?.game?.arcade || state.isAdmin || localStorage.getItem('hk-arcade-test') === '1'; }
 async function pageArcade(id) {
   if (!arcadeOpen()) { location.hash = '#/'; return; }
@@ -424,22 +432,33 @@ async function pageHome() {
   board.forEach((b) => { b.rank = b.kid ? -1 : rank++; });
   const medal = (b) => (b.kid ? '🧒' : ['🥇', '🥈', '🥉'][b.rank] || `${b.rank + 1}.`);
   board.forEach((b) => { b.badges = unlocked(b.p, sb.get(b.p.id), b.rank).length; });
+  const meBoard = board.find((b) => b.me);
   const today = adventToday();
   const todos = remindersFor({ p, game, event, draw, rv, myWishes, myMinis, solo, kid, miniDone, people, today });
   saveReminders(todos);
   const appTip = (!isStandalone() || notifState() === 'default') && !localStorage.getItem('hk-apptip');
   view().innerHTML = shell(`
-    <section class="hero card">
-      <p class="eyebrow">Bienvenue à Hawkins</p>
-      <div class="hero-top"><a href="#/profil">${avatarHtml(p, 56)}</a><div><h2>Salut ${esc(p.firstName)} !</h2><a class="edit-profile" href="#/profil">✏️ Mon profil (avatar, tailles, goûts)</a></div></div>
-      <div class="facts">
-        ${event.date ? `<div><b>📅</b> ${esc(formatDate(event.date))}</div>` : '<div><b>📅</b> Date à venir</div>'}
-        ${event.place ? `<div><b>📍</b> ${esc(event.place)}</div>` : ''}
-        ${kid ? '<div><b>🧒</b> Agent junior du Club</div>' : solo ? '<div><b>🎟️</b> Invité du Club (hors tirage)</div>' : `<div><b>💶</b> Budget : ${esc(event.budget)} €</div>`}
-        <div><b>🃏</b> ${jokersRemaining(p, game)} joker${jokersRemaining(p, game) > 1 ? 's' : ''}</div>
-        ${myLogin() ? `<div><b>🔑</b> Identifiant : ${esc(myLogin())}</div>` : ''}
+    <section class="hero card id-card">
+      <div class="id-strip"><span>HAWKINS NATIONAL LAB</span><span>${kid ? 'AGENT JUNIOR' : solo ? 'INVITÉ' : 'AGENT'} N°${String(Math.max(1, people.findIndex((x) => x.id === state.me.pid) + 1)).padStart(3, '0')}</span></div>
+      <div class="id-main">
+        <a href="#/profil" class="id-photo" aria-label="Modifier mon profil">${avatarHtml(p, 84)}<span class="id-edit">✏️</span></a>
+        <div class="id-who">
+          <small>Salut,</small>
+          <h2>${esc(p.firstName)} ${wornHtml(p)}</h2>
+          <div class="id-stats">
+            <span><b>${meBoard?.pts ?? 0}</b><small>pts</small></span>
+            <span><b>${meBoard && !meBoard.kid ? `${meBoard.rank + 1}<sup>${meBoard.rank ? 'e' : 'er'}</sup>` : '🧒'}</b><small>${meBoard && !meBoard.kid ? 'au classement' : 'junior'}</small></span>
+            <span><b>${jokersRemaining(p, game)}</b><small>joker${jokersRemaining(p, game) > 1 ? 's' : ''}</small></span>
+          </div>
+        </div>
       </div>
-      ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
+      <div class="id-facts">
+        <span>📅 ${event.date ? esc(formatDate(event.date)) : 'Date à venir'}</span>
+        ${event.place ? `<span>📍 ${esc(event.place)}</span>` : ''}
+        ${kid || solo ? '' : `<span>💶 ${esc(event.budget)} €</span>`}
+      </div>
+      ${cd ? `<div class="countdown id-count">${esc(cd)}</div>` : ''}
+      <div class="id-foot"><a href="#/profil">Mon profil (avatar, tailles, goûts) ›</a>${myLogin() ? `<small>🔑 ${esc(myLogin())}</small>` : ''}</div>
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
@@ -710,19 +729,26 @@ async function pageMyList(kind = 'big') {
     <p class="lead">${kid ? 'Ta liste de cadeaux. <b>Tout le monde peut la voir</b> : ajoute plein d’idées (avec un lien ou une photo si tu peux) !' : mini
       ? `Des petits plaisirs à <b>${esc(event.miniBudget)} € maximum</b>. Tout le monde voit cette liste : chacun t’offrira un mini-cadeau.`
       : `Le gros cadeau (budget : <b>${esc(event.budget)} €</b>). Seul ton Secret Santa pourra voir cette liste.`}</p>
-    <form id="list-note" class="card stack">
-      <label class="field"><span>📝 ${mini ? 'Un mot pour tout le monde (directives, précisions...)' : 'Un mot pour ton Secret Santa (directives, précisions...)'}</span>
-      <textarea name="note" rows="2" maxlength="300" placeholder="${mini ? 'Ex. : pas de chocolat au lait, je suis plutôt salé !' : 'Ex. : n’importe quelle idée de la liste me fera plaisir, la n°1 est ma préférée.'}">${esc((state.me.participant.profile || {})[mini ? 'miniNote' : 'santaNote'] || '')}</textarea></label>
-      <button class="btn small">Enregistrer le mot</button>
-    </form>
     <button class="btn primary" id="add">+ Ajouter ${kid ? 'une idée' : mini ? 'un mini-cadeau' : 'une envie'}</button>
-    <div class="wishes">${wishes.map((w) => wishCard(w, true)).join('') || `<p class="muted">${mini ? 'Ta mini-liste est vide. Pense à plusieurs petites idées : chacun en choisira une !' : 'Ta liste est vide pour l’instant.'}</p>`}</div>`, { title: kid ? 'Ma liste de cadeaux' : mini ? 'Ma mini-liste' : 'Ma liste d’envies' });
+    <div class="wishes">${wishes.map((w) => wishCard(w, true)).join('') || `<p class="muted">${mini ? 'Ta mini-liste est vide. Pense à plusieurs petites idées : chacun en choisira une !' : 'Ta liste est vide pour l’instant.'}</p>`}</div>
+    ${(() => {
+      const note = (state.me.participant.profile || {})[mini ? 'miniNote' : 'santaNote'] || '';
+      const who = mini ? 'tout le monde' : 'ton Secret Santa';
+      return `<section class="my-note">
+        ${note ? `<div class="postit"><small>📝 Ton mot pour ${who}</small><p>${esc(note).replace(/\n/g, '<br>')}</p></div>` : ''}
+        <details class="note-edit"><summary>${note ? '✏️ Modifier ce mot' : `📝 Laisser un mot pour ${who}`}</summary>
+          <form id="list-note" class="stack">
+            <small class="muted">${mini ? 'Directives, allergies, goûts... Tout le monde le verra.' : 'Directives, précisions, taille... Seul ton Secret Santa le verra.'}</small>
+            <textarea name="note" rows="3" maxlength="300" placeholder="${mini ? 'Ex. : pas de chocolat au lait, je suis plutôt salé !' : 'Ex. : n’importe quelle idée de la liste me fera plaisir, la n°1 est ma préférée.'}">${esc(note)}</textarea>
+            <button class="btn small primary">Enregistrer le mot</button>
+          </form></details></section>`;
+    })()}`, { title: kid ? 'Ma liste de cadeaux' : mini ? 'Ma mini-liste' : 'Ma liste d’envies' });
   const opts = mini && !kid ? { max: Number(event.miniBudget) || 20 } : {};
   $('#add').addEventListener('click', () => wishForm(base, {}, opts));
   $('#list-note').addEventListener('submit', async (e) => {
     e.preventDefault();
     const profile = { ...(state.me.participant.profile || {}), [mini ? 'miniNote' : 'santaNote']: e.target.note.value.trim().slice(0, 300) };
-    try { await backend.update(`participants/${state.me.pid}`, { profile }); state.me.participant.profile = profile; sfx('success'); toast('Mot enregistré !', 'ok'); }
+    try { await backend.update(`participants/${state.me.pid}`, { profile }); state.me.participant.profile = profile; sfx('success'); toast('Mot enregistré !', 'ok'); render(); }
     catch (err) { toast(err.message, 'error'); }
   });
   document.querySelectorAll('.w-edit').forEach((b) => b.addEventListener('click', () => {
@@ -982,6 +1008,8 @@ async function pageRiddles() {
   const bonus = allBonus.filter((b) => b.open);
   const chapters = story.steps.filter((s) => s.kind === 'chapter' && !s.expert);
   const experts = story.steps.filter((s) => s.expert);
+  let coopHtml = '';
+  if (coopOpen()) { const C = await import('./coop.js'); coopHtml = C.coopListHtml(await backend.list('coop').catch(() => []), progress); }
   view().innerHTML = shell(`
     ${isKid(state.me.participant) ? `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
       <ul><li>📜 <b>1 page de légende</b> : elle servira à trouver le mot final le soir de la fête</li>
@@ -1001,7 +1029,7 @@ async function pageRiddles() {
           <span class="act-state">${progress[c.id] ? '✓' : game[c.id] ? '›' : '🔒'}</span>
         </a>`).join('')}
     </div>
-    ${experts.some((c) => game[c.id]) ? `<h3 class="section">🔥 Niveau expert</h3>
+    ${experts.length ? `<h3 class="section">🔥 Niveau expert ${experts.some((c) => game[c.id]) ? '' : '<small class="muted">(bientôt)</small>'}</h3>
     <p class="small muted expert-note">Plus durs, pour les cerveaux. Pas de page de légende, mais plus de points : <b>+${POINTS.expertRank[0]}</b> au 1er, +${POINTS.expertRank[1]}, +${POINTS.expertRank[2]}, puis +${POINTS.expert}.</p>
     <div class="acts expert">
       ${experts.map((c) => `
@@ -1010,6 +1038,7 @@ async function pageRiddles() {
           <span class="act-state">${progress[c.id] ? '✓' : game[c.id] ? '›' : '🔒'}</span>
         </a>`).join('')}
     </div>` : ''}
+    ${coopHtml}
     ${bonus.length ? `<h3 class="section">Énigmes bonus & surprises</h3><div class="acts">${bonus.map((b) => `
       <a class="act card ${progress[b.id] ? 'done' : ''}" href="#/enigme/${esc(b.id)}"><span class="act-n">✦</span><span class="act-body"><b>${esc(b.title)}</b><small>${progress[b.id] ? 'Résolue' : 'Disponible'}</small></span><span class="act-state">${progress[b.id] ? '✓' : '›'}</span></a>`).join('')}</div>` : ''}
     ${await historyHtml(story, allBonus)}

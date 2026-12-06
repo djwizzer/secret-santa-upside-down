@@ -231,6 +231,7 @@ async function jeu() {
   const { game } = state.config;
   const people = (await loadPeople()).filter((p) => p.uid);
   const bonus = await backend.list('bonus');
+  const coopDocs = await backend.list('coop').catch(() => []);
   const draw = await drawStatus();
   const rv = revealState(state.config, people, '');
   const nv = nameState(state.config, people, '');
@@ -263,6 +264,16 @@ async function jeu() {
         ${game.arcade ? '' : `<button type="button" class="btn" id="arcade-test">${localStorage.getItem('hk-arcade-test') === '1' ? '🧪 Mode test actif sur ce téléphone · arrêter' : '🧪 Tester l’Arcade sur ce téléphone'}</button>`}
         <button type="button" class="btn ghost small" id="arcade-reset">🗑️ Effacer tous les scores</button>
       </div>
+    </div>
+    <div class="card quick-open">
+      <p class="eyebrow">🤝 Énigmes collectives</p>
+      <p class="small muted">${game.coop ? 'Visibles par tous les joueurs dans l’onglet Énigmes.' : 'Cachées aux joueurs. Pour tester : active le mode test sur ce téléphone puis reconnecte-toi avec ton compte joueur.'} Au lancement, chaque joueur inscrit reçoit un chiffre et sa place (tu ne vois jamais le code).</p>
+      <div class="row wrap">
+        <button type="button" class="btn ${game.coop ? 'ghost' : 'primary'}" id="coop-toggle" data-on="${game.coop ? '0' : '1'}">${game.coop ? '✅ Visibles par tous · cacher' : '🔓 Rendre visibles à tout le monde'}</button>
+        ${game.coop ? '' : `<button type="button" class="btn" id="coop-test">${localStorage.getItem('hk-coop-test') === '1' ? '🧪 Mode test actif sur ce téléphone · arrêter' : '🧪 Tester sur ce téléphone'}</button>`}
+      </div>
+      <div class="row wrap">${['c1', 'c2', 'c3'].map((id, i) => { const d = coopDocs.find((x) => x.id === id); return `<button type="button" class="btn small ${d?.open ? 'ghost' : ''} coop-launch" data-id="${id}" data-state="${d ? (d.open ? 'open' : 'closed') : 'new'}">${d?.open ? `✅ n°${i + 1} ouverte · fermer` : d ? `🔓 Rouvrir n°${i + 1}` : `🚀 Lancer n°${i + 1} (après ch. ${i * 3 + 1}-${i * 3 + 3})`}</button>`; }).join('')}</div>
+      ${coopDocs.length ? '<p class="small muted"><button type="button" class="linklike" id="coop-redo">Relancer une énigme avec un nouveau code…</button></p>' : ''}
     </div>
     <form id="jk" class="card row between">
       <span><b>🃏 Jokers par joueur</b><br><small class="muted">Un joker résout une énigme à la place du joueur.</small></span>
@@ -495,7 +506,7 @@ const bind = {
       toast('Tirage annulé.', 'ok'); render();
     });
   },
-  jeu() {
+  async jeu() {
     $('#jk').addEventListener('submit', async (e) => {
       e.preventDefault();
       const n = Math.max(0, Math.min(10, Number(e.target.n.value) || 0));
@@ -516,6 +527,33 @@ const bind = {
       const adj = (p.adj || []).filter((_, i) => i !== Number(b.dataset.i));
       try { await backend.update(`participants/${b.dataset.pid}`, { adj }); toast('Ajustement annulé', 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
     }));
+    $('#coop-toggle')?.addEventListener('click', async (e) => {
+      const on = e.currentTarget.dataset.on === '1';
+      try { await backend.set('config/game', { coop: on }, true); state.config.game = { ...state.config.game, coop: on }; toast(on ? '🤝 Énigmes collectives visibles par tous' : 'Énigmes collectives cachées', 'ok'); } catch (err) { toast(err.message, 'error'); }
+      render();
+    });
+    $('#coop-test')?.addEventListener('click', () => {
+      const on = localStorage.getItem('hk-coop-test') !== '1';
+      if (on) localStorage.setItem('hk-coop-test', '1'); else localStorage.removeItem('hk-coop-test');
+      toast(on ? '🧪 Sur ce téléphone, les énigmes collectives s’affichent. Connecte-toi avec ton compte joueur.' : 'Mode test arrêté', 'ok');
+      render();
+    });
+    const { launchCoop } = await import('./coop.js');
+    document.querySelectorAll('.coop-launch').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.dataset.id;
+      try {
+        if (b.dataset.state === 'new') { await launchCoop(id); toast('🤝 Énigme lancée : chaque joueur a reçu son morceau !', 'ok'); }
+        else await backend.update(`coop/${id}`, { open: b.dataset.state !== 'open' });
+      } catch (err) { toast(err.message, 'error'); }
+      render();
+    }));
+    $('#coop-redo')?.addEventListener('click', async () => {
+      const n = await modal({ title: 'Relancer avec un nouveau code', body: '<p>Tout le monde reçoit un <b>nouveau morceau</b> (pratique si de nouveaux joueurs sont arrivés). Ceux qui ont déjà trouvé gardent leurs points.</p>', input: { label: 'Numéro de l’énigme (1, 2 ou 3)', value: '1' }, confirm: 'Relancer' });
+      const id = { 1: 'c1', 2: 'c2', 3: 'c3' }[String(n).trim()];
+      if (!id) return;
+      try { await launchCoop(id); toast('Nouveau code distribué !', 'ok'); } catch (err) { toast(err.message, 'error'); }
+      render();
+    });
     $('#arcade-test')?.addEventListener('click', () => {
       const on = localStorage.getItem('hk-arcade-test') !== '1';
       if (on) localStorage.setItem('hk-arcade-test', '1'); else localStorage.removeItem('hk-arcade-test');

@@ -615,3 +615,10 @@ a, button, summary, label[for], .door, .av-pick, .act { cursor: pointer; }
 .wish-body .row { flex-wrap: wrap; }
 .pills { flex-wrap: wrap; overflow: visible; }
 .pills a { min-height: 40px; padding: 0 14px; }
+/* Mentions @prénom */
+.mention { color: var(--gold); font-weight: 700; }
+.mention.me { background: rgba(255, 210, 59, .2); border-radius: 6px; padding: 0 3px; }
+.msg.pinged { border-color: rgba(255, 210, 59, .7); box-shadow: 0 0 12px rgba(255, 210, 59, .25); }
+.mention-sug { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; border-top: 1px solid var(--line); background: rgba(0, 0, 0, .25); }
+.mention-sug .sug { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px 4px 4px; border-radius: 99px; border: 1px solid rgba(255, 210, 59, .5); background: rgba(255, 210, 59, .1); color: var(--text); font: inherit; font-weight: 600; }
+.mention-sug .sug .avatar { flex-basis: 24px; width: 24px; height: 24px; font-size: .7rem; }

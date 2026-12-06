@@ -9,6 +9,27 @@ import { avatarHtml } from './profile.js';
 let peopleById = {};
 
 const MAX = 80;
+
+// ---------- Mentions @Prénom (canal de groupe) ----------
+const fold = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function mentionNames() {
+  const names = new Set(Object.values(peopleById).map((p) => p.firstName).filter(Boolean));
+  if (me?.participant?.firstName) names.add(me.participant.firstName);
+  return [...names].sort((a, b) => b.length - a.length);
+}
+export const mentionsMe = (m) => {
+  const n = me?.participant?.firstName;
+  return !!n && m.pid !== me?.pid && new RegExp(`@${reEsc(fold(n))}(?![\\p{L}\\d])`, 'u').test(fold(m.text));
+};
+function withMentions(text) {
+  const names = mentionNames();
+  const html = esc(text);
+  if (!names.length) return html;
+  const myName = fold(me?.participant?.firstName);
+  const re = new RegExp(`@(${names.map((n) => reEsc(esc(n))).join('|')})(?![\\p{L}\\d])`, 'giu');
+  return html.replace(re, (all, n) => `<b class="mention${fold(n) === fold(esc(myName)) ? ' me' : ''}">@${n}</b>`);
+}
 const SEEN = DEMO ? 'hk-chat-seen-demo' : 'hk-chat-seen';
 let me = null;
 const channels = {}; // key -> { path, side, unsub, msgs }
@@ -51,6 +72,8 @@ function open(k, path, side) {
     const before = c.msgs.length ? c.msgs[c.msgs.length - 1].at : '';
     c.msgs = list;
     const fresh = !first && list.some((m) => m.at > before && !isMine(k, m));
+    const ping = k === 'group' && !first && list.find((m) => m.at > before && mentionsMe(m));
+    if (ping && currentKey() !== 'group') toast(`📣 ${ping.name} t’a mentionné dans le talkie !`);
     first = false;
     if (currentKey() === k) { drawMessages(); markSeen(k); if (fresh) sfx('walkie'); } else if (fresh) sfx('click');
     updateChatBadge();
@@ -89,7 +112,7 @@ function drawMessages() {
     const mine = isMine(k, m);
     const who = k === 'group' ? m.name : otherLabel;
     const av = k === 'group' && !mine ? `<span class="msg-av">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}</span>` : '';
-    return `<div class="msg-row ${mine ? 'mine' : ''}">${av}<div class="msg ${mine ? 'mine' : ''}">${mine ? '' : `<b class="who">${esc(who)}</b>`}<p>${esc(m.text)}</p><small>${esc(time(m.at))}</small></div></div>`;
+    return `<div class="msg-row ${mine ? 'mine' : ''}">${av}<div class="msg ${mine ? 'mine' : ''}${k === 'group' && mentionsMe(m) ? ' pinged' : ''}">${mine ? '' : `<b class="who">${esc(who)}</b>`}<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p><small>${esc(time(m.at))}</small></div></div>`;
   }).join('') : `<p class="muted center">${k === 'group' ? 'Silence radio... Lance la conversation !' : k === 'santa' ? 'Pose une question à ton Secret Santa : ta taille, tes goûts, une envie précise...' : 'Écris à ton protégé : il ne saura pas que c’est toi.'}</p>`;
   if (atBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = '1'; }
 }
@@ -127,8 +150,9 @@ export async function chatPage(player, namesOpen = true) {
     ${locked ? `<div class="card center"><p>🔒 ${locked}</p><a class="btn" href="${k === 'santa' ? '#/' : '#/tirage'}">${k === 'santa' ? 'Aller au QG' : 'Mon tirage'}</a></div>` : `
     <div class="card chat">
       <div id="chat-list" class="chat-list"></div>
+      ${k === 'group' ? '<div id="mention-sug" class="mention-sug" role="listbox" aria-label="Mentionner quelqu’un" hidden></div>' : ''}
       <form id="chat-form" class="chat-form">
-        <input name="t" aria-label="Ton message" maxlength="500" autocomplete="off" placeholder="Ton message..." required>
+        <input name="t" aria-label="Ton message" maxlength="500" autocomplete="off" placeholder="${k === 'group' ? 'Ton message... (@prénom pour mentionner)' : 'Ton message...'}" required>
         <button class="btn primary" aria-label="Envoyer">📻</button>
       </form>
     </div>`}`;
@@ -138,6 +162,7 @@ export function bindChatPage() {
   drawMessages();
   markSeen(k);
   updateChatBadge();
+  bindMentions();
   $('#chat-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = e.target.t;
@@ -149,4 +174,36 @@ export function bindChatPage() {
     const data = k === 'group' ? { pid: me.pid, name: me.participant.firstName, text, at } : { side: c.side, text, at };
     try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); } catch (err) { input.value = text; toast(err.message, 'error'); }
   });
+}
+
+// Suggestions quand on tape « @ » dans le canal de groupe.
+function bindMentions() {
+  const box = $('#mention-sug');
+  const input = $('#chat-form [name=t]');
+  if (!box || !input) return;
+  const people = Object.values(peopleById).filter((p) => p.firstName && p.id !== me?.pid && (p.uid || p.kid || p.guest));
+  const query = () => {
+    const upto = input.value.slice(0, input.selectionStart ?? input.value.length);
+    const m = upto.match(/(?:^|\s)@([\p{L}\d-]*)$/u);
+    return m ? { q: m[1], start: upto.length - m[1].length - 1 } : null;
+  };
+  const refresh = () => {
+    const at = query();
+    const list = at ? people.filter((p) => fold(p.firstName).startsWith(fold(at.q))).slice(0, 6) : [];
+    box.hidden = !list.length;
+    box.innerHTML = list.map((p) => `<button type="button" class="sug" data-name="${esc(p.firstName)}">${avatarHtml(p, 24)}<span>${esc(p.firstName)}</span></button>`).join('');
+  };
+  input.addEventListener('input', refresh);
+  input.addEventListener('click', refresh);
+  box.addEventListener('mousedown', (e) => e.preventDefault());
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.sug'); const at = query();
+    if (!b || !at) return;
+    const end = input.selectionStart ?? input.value.length;
+    const ins = `@${b.dataset.name} `;
+    input.value = input.value.slice(0, at.start) + ins + input.value.slice(end);
+    const pos = at.start + ins.length; input.setSelectionRange(pos, pos); input.focus();
+    box.hidden = true;
+  });
+  $('#chat-form').addEventListener('submit', () => { box.hidden = true; });
 }

@@ -106,9 +106,10 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.auth.token.email == inviteEmail(pid)
         && onlyChanged(['uid', 'publicKey', 'encPrivKey', 'joinedAt']);
-      // Profil : avatar (prédéfini « p:N » ou petite photo) et tailles / goûts, par le joueur ou le parent d'un enfant.
+      // Profil : avatar (prédéfini « p:N » ou petite photo), tailles / goûts et 2 badges portés au maximum, par le joueur ou le parent d'un enfant.
       allow update: if signedIn() && (resource.data.uid == request.auth.uid || isParentOf(pid))
-        && onlyChanged(['avatar', 'profile'])
+        && onlyChanged(['avatar', 'profile', 'wear'])
+        && request.resource.data.get('wear', []) is list && request.resource.data.get('wear', []).size() <= 2
         && request.resource.data.get('avatar', '') is string && request.resource.data.get('avatar', '').size() <= 70000
         && request.resource.data.get('profile', {}) is map && request.resource.data.get('profile', {}).size() <= 8;
       // Le joueur met à jour sa progression.

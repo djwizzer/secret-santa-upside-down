@@ -6,6 +6,8 @@ import { $, esc, toast, modal } from './ui.js';
 import { sfx } from './sound.js';
 import { cachedReveal, cachedClues, outOfDraw } from './game.js';
 import { avatarHtml } from './profile.js';
+import { wornHtml } from './extras.js';
+import { notify, setAppBadge } from './pwa.js';
 let peopleById = {};
 
 const MAX = 80;
@@ -56,6 +58,7 @@ export function updateChatBadge() {
   const total = Object.keys(channels).reduce((n, k) => n + unread(k), 0);
   const b = $('#chat-badge');
   if (b) { b.hidden = !total; b.textContent = total > 9 ? '9+' : String(total); }
+  setAppBadge(total);
   for (const k of Object.keys(channels)) {
     const t = document.querySelector(`[data-tab-badge="${k}"]`);
     if (t) { const n = unread(k); t.hidden = !n; t.textContent = String(n); }
@@ -80,10 +83,18 @@ function open(k, path, side) {
       for (const m of list) {
         if (!isMine(k, m) || !old[m.id]) continue;
         const nu = Object.entries(m.re || {}).find(([w, e]) => e && w !== mk && old[m.id][w] !== e);
-        if (nu) { toast(`${nu[1]} ${k === 'group' ? reactorName(k, nu[0]) : (k === 'santa' ? 'Ton Santa' : 'Ton protégé')} a réagi à ton message`); break; }
+        if (nu) { notify('❤️ Nouvelle réaction', `${k === 'group' ? reactorName(k, nu[0]) : (k === 'santa' ? 'Ton Santa' : 'Ton protégé')} a réagi ${nu[1]} à ton message`, `#/tchat?c=${k}`, 'react'); toast(`${nu[1]} ${k === 'group' ? reactorName(k, nu[0]) : (k === 'santa' ? 'Ton Santa' : 'Ton protégé')} a réagi à ton message`); break; }
       }
     }
     if (ping && currentKey() !== 'group') toast(`📣 ${ping.name} t’a mentionné dans le talkie !`);
+    if (!first) {
+      const news = list.filter((m) => m.at > before && !isMine(k, m));
+      const last = news[news.length - 1];
+      if (ping) notify(`📣 ${ping.name} t’a mentionné`, ping.text, '#/tchat', 'chat-group');
+      else if (last && k === 'santa') notify('🎅 Ton Secret Santa t’a écrit', last.text, '#/tchat?c=santa', 'chat-santa');
+      else if (last && k === 'protege') notify('🎁 Ton protégé t’a répondu', last.text, '#/tchat?c=protege', 'chat-protege');
+      else if (last) notify(`📻 ${last.name} dans le talkie`, last.text, '#/tchat', 'chat-group');
+    }
     first = false;
     if (currentKey() === k) { drawMessages(); markSeen(k); if (fresh) sfx('walkie'); } else if (fresh) sfx('click');
     updateChatBadge();
@@ -162,12 +173,13 @@ function drawMessages() {
     const mine = isMine(k, m);
     if (!prev || dayKey(prev.at) !== dayKey(m.at)) { html += `<div class="day-sep"><span>${esc(dayLabel(m.at))}</span></div>`; prev = null; }
     const cont = !!prev && (k === 'group' ? prev.pid === m.pid : prev.side === m.side) && (new Date(m.at) - new Date(prev.at) < 5 * 60e3);
-    const av = k === 'group' && !mine ? `<span class="msg-av">${cont ? '' : avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}</span>` : '';
+    const av = k === 'group' && !mine ? `<span class="msg-av">${cont ? '' : `<a href="#/joueur/${esc(m.pid)}" aria-label="Profil de ${esc(m.name)}">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}</a>`}</span>` : '';
+    const whoHtml = k === 'group' ? `<a class="who" href="#/joueur/${esc(m.pid)}">${esc(m.name)}${wornHtml(peopleById[m.pid])}</a>` : `<b class="who">${esc(authorName(k, m))}</b>`;
     const quote = m.rep ? `<button type="button" class="quote" data-goto="${esc(m.rep.id)}"><b>${esc(m.rep.name)}</b><span>${esc(m.rep.text)}</span></button>` : '';
     const pinged = k === 'group' && mentionsMe(m);
     html += `<div class="msg-row ${mine ? 'mine' : ''} ${cont ? 'cont' : ''} ${selected === m.id ? 'sel' : ''}" data-id="${esc(m.id)}">${av}
       <div class="msg-col">
-        <div class="msg ${mine ? 'mine' : ''}${pinged ? ' pinged' : ''}" tabindex="0" aria-haspopup="menu">${mine || cont ? '' : `<b class="who">${esc(authorName(k, m))}</b>`}${quote}<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p><small>${esc(time(m.at))}</small></div>
+        <div class="msg ${mine ? 'mine' : ''}${pinged ? ' pinged' : ''}" tabindex="0" aria-haspopup="menu">${mine || cont ? '' : whoHtml}${quote}<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p><small>${esc(time(m.at))}</small></div>
         ${reactsHtml(k, m)}
         ${selected === m.id ? menuHtml(k, m) : ''}
       </div></div>`;
@@ -246,6 +258,8 @@ export function bindChatPage() {
   updateChatBadge();
   bindMentions();
   bindMessageActions(k);
+  const pre = new URLSearchParams(location.hash.split('?')[1] || '').get('mention');
+  if (pre && k === 'group') { const i = $('#chat-form [name=t]'); if (i) { i.value = `@${pre} `; i.focus(); } }
   $('#chat-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = e.target.t;

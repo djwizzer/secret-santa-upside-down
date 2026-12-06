@@ -1,0 +1,82 @@
+// Application installable (PWA) et notifications.
+// Sans serveur, les notifications partent tant que l'appli tourne (ouverte ou en arrière-plan) ;
+// un rappel quotidien est aussi programmé quand le navigateur le permet (Chrome Android, appli installée).
+import { DEMO } from './backend.js';
+import { $, toast } from './ui.js';
+
+let deferred = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; document.querySelectorAll('.install-btn').forEach((b) => { b.hidden = false; }); });
+window.addEventListener('appinstalled', () => { deferred = null; toast('Appli installée 🎄 Retrouve-la sur ton écran d’accueil !', 'ok'); });
+
+export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const NKEY = 'hk-notif';
+
+export async function registerSW() {
+  if (!('serviceWorker' in navigator) || DEMO) return null;
+  try { return await navigator.serviceWorker.register('./sw.js'); } catch { return null; }
+}
+export function notifState() {
+  if (!('Notification' in window)) return 'unsupported';
+  return Notification.permission === 'granted' && localStorage.getItem(NKEY) === '0' ? 'off' : Notification.permission;
+}
+export const notifOn = () => notifState() === 'granted';
+
+// Affiche une notification système quand l'appli n'est pas au premier plan.
+export async function notify(title, body, url = '#/', tag = undefined) {
+  if (!notifOn() || document.visibilityState === 'visible') return;
+  const opts = { body, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag, renotify: !!tag, data: { url } };
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.showNotification(title, opts); else new Notification(title, opts);
+  } catch { /* pas grave */ }
+}
+export function setAppBadge(n) {
+  if (!('setAppBadge' in navigator)) return;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+}
+// Mémorise les rappels du moment pour le rappel quotidien du service worker.
+export async function saveReminders(list) {
+  if (!('caches' in window) || DEMO) return;
+  try {
+    const c = await caches.open('hk-state');
+    await c.put('reminders.json', new Response(JSON.stringify({ at: Date.now(), list: list.slice(0, 6).map(([href, text]) => ({ href, text })) }), { headers: { 'content-type': 'application/json' } }));
+  } catch { /* rien */ }
+}
+async function enableNotif() {
+  if (!('Notification' in window)) return toast('Ton navigateur ne gère pas les notifications. Installe d’abord l’appli sur ton écran d’accueil.', 'error');
+  localStorage.removeItem(NKEY);
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return toast('Notifications refusées. Tu peux les autoriser dans les réglages du navigateur.', 'error');
+  const reg = await registerSW();
+  try { await reg?.periodicSync?.register('hk-daily', { minInterval: 12 * 3600e3 }); } catch { /* pas dispo */ }
+  try { await reg?.showNotification('🔔 Notifications activées', { body: 'Tu seras prévenu des messages de ton Secret Santa, des mentions et des réactions.', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png' }); } catch { /* rien */ }
+  toast('Notifications activées 🔔', 'ok');
+}
+
+export function appCardsHtml() {
+  const st = notifState();
+  const install = isStandalone() ? '' : `
+    <div class="card app-card">
+      <span class="app-ico">📲</span>
+      <div><b>Installer l’appli</b><small>${isIOS() ? 'Sur iPhone : touche <b>Partager</b> <span aria-hidden="true">⎋</span> puis <b>« Sur l’écran d’accueil »</b>.' : 'Ajoute Christmas in the Upside Down sur ton écran d’accueil, comme une vraie appli.'}</small></div>
+      ${isIOS() ? '' : `<button type="button" class="btn small primary install-btn" ${deferred ? '' : 'hidden'}>Installer</button>`}
+    </div>`;
+  const notif = st === 'unsupported' ? (isIOS() && !isStandalone() ? `<div class="card app-card"><span class="app-ico">🔔</span><div><b>Notifications</b><small>Sur iPhone, installe d’abord l’appli (ci-dessus) puis reviens ici pour les activer.</small></div></div>` : '') : `
+    <div class="card app-card">
+      <span class="app-ico">🔔</span>
+      <div><b>Notifications</b><small>${st === 'granted' ? 'Activées : messages de ton Santa ou protégé, mentions @, réactions et rappels.' : st === 'denied' ? 'Bloquées dans les réglages du navigateur.' : 'Sois prévenu quand ton Santa t’écrit, quand on te mentionne, et pour les rappels.'}</small></div>
+      ${st === 'granted' ? '<button type="button" class="btn small ghost notif-off">Couper</button>' : st === 'denied' ? '' : '<button type="button" class="btn small primary notif-on">Activer</button>'}
+    </div>`;
+  return install || notif ? `<h3 class="section" id="app-cards">📱 Appli et notifications</h3>${install}${notif}` : '';
+}
+export function bindAppCards(rerender = () => location.reload()) {
+  document.querySelectorAll('.install-btn').forEach((b) => b.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice.catch(() => null);
+    deferred = null; b.hidden = true;
+  }));
+  $('.notif-on')?.addEventListener('click', async () => { await enableNotif(); rerender(); });
+  $('.notif-off')?.addEventListener('click', () => { localStorage.setItem(NKEY, '0'); toast('Notifications coupées', 'ok'); rerender(); });
+}

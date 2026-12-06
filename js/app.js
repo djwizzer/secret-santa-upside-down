@@ -19,7 +19,8 @@ import { ICONS } from './icons.js';
 import { sfx, soundButton, bindSoundButton, initSound } from './sound.js';
 import { mountGame } from './games.js';
 import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
-import { ADVENT, adventToday, adventKey, adventOpened, ACHIEVEMENTS, unlocked } from './extras.js';
+import { appCardsHtml, bindAppCards, registerSW, saveReminders, isStandalone, notifState } from './pwa.js';
+import { ADVENT, adventToday, adventKey, adventOpened, ACHIEVEMENTS, unlocked, wornHtml } from './extras.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
 
@@ -113,6 +114,7 @@ const routes = {
   soiree: pageParty,
   regles: pageRules,
   profil: pageProfile,
+  joueur: (id) => pagePlayer(id),
   avent: pageAdvent,
   tchat: pageChat,
   test: async () => (await import('./testmode.js')).pageTest(),
@@ -131,7 +133,7 @@ export async function render() {
   const fn = routes[name] || pageHome;
   try {
     state.config = await loadConfig();
-    const needsPlayer = ['profil', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    const needsPlayer = ['profil', 'joueur', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       if (token === rendering) { location.hash = '#/'; }
       return;
@@ -149,6 +151,7 @@ export async function render() {
 function bindCommon() {
   $('#logout')?.addEventListener('click', logout);
   $('#back-parent')?.addEventListener('click', () => playAsKid(null));
+  $('.app-tip-x')?.addEventListener('click', (e) => { localStorage.setItem('hk-apptip', '1'); e.target.closest('.app-tip')?.remove(); });
   document.querySelectorAll('.play-kid').forEach((b) => b.addEventListener('click', () => playAsKid(b.dataset.kid)));
   if (state.me) { startChat(state.me); updateChatBadge(); }
   bindSoundButton();
@@ -162,14 +165,90 @@ function achievementsOf(people, pid) {
   const p = people.find((x) => x.id === pid);
   return p ? unlocked(p, sb.get(pid), ranked.findIndex((x) => x.id === pid)) : [];
 }
-function achievementsHtml(ids) {
-  return `<h3 class="section">🏅 Mes succès (${ids.length}/${ACHIEVEMENTS.length})</h3>
-    <div class="ach-grid">${ACHIEVEMENTS.map((a) => `<div class="ach card ${ids.includes(a.id) ? 'on' : ''}"><span class="ach-e">${ids.includes(a.id) ? a.e : '🔒'}</span><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div>`).join('')}</div>`;
+function achievementsHtml(ids, { wear = null, title = '🏅 Mes succès' } = {}) {
+  return `<h3 class="section">${title} (${ids.length}/${ACHIEVEMENTS.length})</h3>
+    ${wear ? `<p class="muted small">Touche un badge débloqué pour le <b>porter</b> : il s’affiche à côté de ton prénom (2 maximum).</p>` : ''}
+    <div class="ach-grid">${ACHIEVEMENTS.map((a) => {
+      const on = ids.includes(a.id); const worn = wear?.includes(a.id);
+      const inner = `<span class="ach-e">${on ? a.e : '🔒'}</span><b>${esc(a.n)}</b><small>${esc(a.d)}</small>${worn ? '<em class="worn-tag">Porté</em>' : ''}`;
+      return wear && on ? `<button type="button" class="ach card on wear-btn ${worn ? 'worn-on' : ''}" data-ach="${a.id}" aria-pressed="${!!worn}">${inner}</button>` : `<div class="ach card ${on ? 'on' : ''}">${inner}</div>`;
+    }).join('')}</div>`;
 }
 async function pageProfile() {
   const people = await backend.list('participants');
-  view().innerHTML = shell(profilePage(state.me) + achievementsHtml(achievementsOf(people, state.me.pid)), { title: 'Mon profil' });
+  const ids = achievementsOf(people, state.me.pid);
+  const wear = (state.me.participant.wear || []).filter((w) => ids.includes(w));
+  view().innerHTML = shell(`
+    ${profilePage(state.me)}
+    ${appCardsHtml()}
+    ${achievementsHtml(ids, { wear })}
+    <p class="center"><a class="btn ghost" href="#/joueur/${esc(state.me.pid)}">👀 Voir mon profil comme les autres</a></p>`, { title: 'Mon profil' });
   bindProfilePage(state.me, () => { render(); });
+  bindAppCards(() => render());
+  if (state.q?.get('app')) setTimeout(() => $('#app-cards')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
+  document.querySelectorAll('.wear-btn').forEach((b) => b.addEventListener('click', async () => {
+    const id = b.dataset.ach;
+    let next = wear.includes(id) ? wear.filter((x) => x !== id) : [...wear, id];
+    if (next.length > 2) { toast('2 badges maximum : retire-en un d’abord.', 'error'); return; }
+    try {
+      await backend.update(`participants/${state.me.pid}`, { wear: next });
+      state.me.participant.wear = next; sfx('success');
+      toast(next.includes(id) ? 'Badge porté 🏅' : 'Badge retiré', 'ok');
+    } catch (err) { toast(err.message, 'error'); }
+    render();
+  }));
+}
+
+// ---------- « Je m'en occupe » (mini-listes) ----------
+function claimBarFor(claims, owner, w) {
+  const c = claims.find((x) => x.id === w.id);
+  if (!c) return `<div class="claim"><button type="button" class="btn small claim-btn" data-owner="${esc(owner)}" data-iid="${esc(w.id)}">🙋 Je m’en occupe</button></div>`;
+  if (c.by === state.me.pid) return `<div class="claim mine">✅ Tu t’en occupes <button type="button" class="linklike unclaim-btn" data-owner="${esc(owner)}" data-iid="${esc(w.id)}">annuler</button></div>`;
+  return `<div class="claim taken">🔒 ${esc(c.name)} s’en occupe</div>`;
+}
+function bindClaims(after) {
+  document.querySelectorAll('.claim-btn').forEach((b) => b.addEventListener('click', async () => {
+    try {
+      await backend.set(`claims/${b.dataset.owner}/items/${b.dataset.iid}`, { by: state.me.pid, name: state.me.participant.firstName, at: new Date().toISOString() });
+      sfx('success'); toast('C’est noté : les autres verront que tu t’en occupes 🎁', 'ok');
+    } catch { toast('Quelqu’un s’en occupe déjà !', 'error'); }
+    await after();
+  }));
+  document.querySelectorAll('.unclaim-btn').forEach((b) => b.addEventListener('click', async () => {
+    try { await backend.del(`claims/${b.dataset.owner}/items/${b.dataset.iid}`); toast('Annulé', 'ok'); } catch (err) { toast(err.message, 'error'); }
+    await after();
+  }));
+}
+
+// ---------- Profil public d'un joueur ----------
+async function pagePlayer(id) {
+  const { event } = state.config;
+  const all = await backend.list('participants');
+  state.people = all;
+  const p = all.find((x) => x.id === id && x.firstName);
+  if (!p) throw new Error('Joueur introuvable.');
+  const self = p.id === state.me.pid;
+  const ids = achievementsOf(all, p.id);
+  const sb = scoreBoard(all, state.config).get(p.id);
+  const rv = revealState(state.config, all, state.me.pid);
+  const minisOpen = outOfDraw(p) || (event.miniEnabled && rv.open && !!(await drawStatus()));
+  const items = minisOpen ? await backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => []) : [];
+  const claims = minisOpen && !self ? await backend.list(`claims/${p.id}/items`).catch(() => []) : [];
+  const taken = claims.length;
+  const tag = isKid(p) ? '🧒 Junior' : isGuest(p) ? '🎟️ Invité' : p.uid ? '🎮 Joueur' : '⏳ Pas encore inscrit';
+  view().innerHTML = shell(`
+    <section class="card profile-card center player-hero">
+      ${avatarHtml(p, 96)}
+      <h2>${esc(p.firstName)} ${esc(p.lastName || '')} ${wornHtml(p)}</h2>
+      <p class="muted small">${tag}${sb ? ` · <b>${sb.pts} pts</b>` : ''} · 🏅 ${ids.length} succès</p>
+      ${self ? '<a class="btn small" href="#/profil">✏️ Modifier mon profil</a>' : `<a class="btn small" href="#/tchat?mention=${encodeURIComponent(p.firstName)}">📻 Lui écrire dans le talkie</a>`}
+    </section>
+    ${profileFacts(p) ? `<h3 class="section">📏 Tailles et goûts</h3><div class="card">${profileFacts(p)}</div>` : ''}
+    <h3 class="section">🍬 ${outOfDraw(p) ? 'Sa liste' : 'Sa mini-liste'}${minisOpen && items.length ? ` <small class="muted">(${items.length} idée${items.length > 1 ? 's' : ''}${!self && taken ? `, ${taken} déjà prise${taken > 1 ? 's' : ''}` : ''})</small>` : ''}</h3>
+    ${!minisOpen ? `<div class="card center"><p>🔒 Les mini-listes se dévoilent au moment de la révélation du tirage.</p></div>`
+      : `${listNoteHtml(p.profile?.miniNote)}<div class="wishes">${items.map((w) => wishCard(w, false, self ? '' : claimBarFor(claims, p.id, w))).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien mis dans sa liste.</p>`}</div>`}
+    ${achievementsHtml(ids, { title: '🏅 Ses succès' })}`, { title: 'Profil' });
+  bindClaims(() => render());
 }
 
 // ---------- Calendrier de l'Avent ----------
@@ -259,6 +338,8 @@ async function pageHome() {
   board.forEach((b) => { b.badges = unlocked(b.p, sb.get(b.p.id), b.rank).length; });
   const today = adventToday();
   const todos = remindersFor({ p, game, event, draw, rv, myWishes, myMinis, solo, kid, miniDone, people, today });
+  saveReminders(todos);
+  const appTip = (!isStandalone() || notifState() === 'default') && !localStorage.getItem('hk-apptip');
   view().innerHTML = shell(`
     <section class="hero card">
       <p class="eyebrow">Bienvenue à Hawkins</p>
@@ -274,6 +355,7 @@ async function pageHome() {
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
+    ${appTip ? `<div class="card app-card app-tip"><span class="app-ico">📲</span><a href="#/profil?app=1"><b>${isStandalone() ? 'Active les notifications' : 'Installe l’appli sur ton téléphone'}</b><small>${isStandalone() ? 'Pour savoir quand ton Santa t’écrit.' : 'Plus pratique, et tu peux recevoir des notifications.'}</small></a><button type="button" class="x app-tip-x" aria-label="Masquer">✕</button></div>` : ''}
     ${todos.length ? `<div class="card todo"><p class="eyebrow">⏰ À faire</p><ul>${todos.map(([href, t]) => `<li><a href="${href}">${t} ›</a></li>`).join('')}</ul></div>` : ''}
     ${today >= 1 && today <= 24 ? `<a class="card dossier-link" href="#/avent"><span class="glyph">🗓️</span><span><b>Calendrier de l’Avent</b><small>${(progress[adventKey(today)] ? `Porte du jour ouverte · ${adventOpened(p)}/24` : `La porte n°${today} t’attend ! (+${POINTS.advent} pt)`)}</small></span><span>›</span></a>` : ''}
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Le Dossier Hawkins</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document(s) déclassifié(s)</small></span><span>›</span></a>
@@ -294,7 +376,7 @@ async function pageHome() {
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}
       ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner (top 3) :</b> ${esc(event.boardPrize)}</p>` : ''}
-      ${board.length ? board.map((b) => `<div class="board-row ${b.me ? 'me' : ''}"><span>${medal(b)} ${avatarHtml(b.p, 26)} ${esc(b.name)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.badges ? `<small class="badges" title="Succès débloqués">🏅${b.badges}</small> ` : ''}${b.pts} pts</span></div>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
+      ${board.length ? board.map((b) => `<a class="board-row ${b.me ? 'me' : ''}" href="#/joueur/${esc(b.p.id)}"><span>${medal(b)} ${avatarHtml(b.p, 26)} ${esc(b.name)} ${wornHtml(b.p)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.badges ? `<small class="badges" title="Succès débloqués">🏅${b.badges}</small> ` : ''}${b.pts} pts</span></a>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
       ${kid ? '' : POINTS_HELP}
       ${myLines.length ? `<details class="how"><summary>Le détail de mes points</summary><ul class="pts-lines">${myLines.map(([l, n]) => `<li><span>${esc(l)}</span><b class="${n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</b></li>`).join('')}</ul></details>` : ''}
     </div>`);
@@ -581,12 +663,7 @@ async function pageMinis() {
   const lists = await Promise.all(people.map((p) => backend.list(`minilists/${p.id}/items`).then(sortWishes).catch(() => [])));
   // « Je m'en occupe » : visible par les autres, jamais par la personne qui reçoit.
   const claims = await Promise.all(people.map((p) => backend.list(`claims/${p.id}/items`).catch(() => [])));
-  const claimBar = (owner, w, i) => {
-    const c = claims[i].find((x) => x.id === w.id);
-    if (!c) return `<div class="claim"><button type="button" class="btn small claim-btn" data-owner="${esc(owner)}" data-iid="${esc(w.id)}">🙋 Je m’en occupe</button></div>`;
-    if (c.by === state.me.pid) return `<div class="claim mine">✅ Tu t’en occupes <button type="button" class="linklike unclaim-btn" data-owner="${esc(owner)}" data-iid="${esc(w.id)}">annuler</button></div>`;
-    return `<div class="claim taken">🔒 ${esc(c.name)} s’en occupe</div>`;
-  };
+  const claimBar = (owner, w, i) => claimBarFor(claims[i], owner, w);
   let bought = [];
   try { bought = JSON.parse(localStorage.getItem(boughtKey()) || '[]'); } catch { /* rien */ }
   const done = people.filter((p) => bought.includes(p.id)).length;
@@ -598,8 +675,9 @@ async function pageMinis() {
     ${people.length ? `<div class="card progress-mini"><b>${done} / ${people.length}</b> cadeaux trouvés<div class="bar"><i style="width:${(done / people.length) * 100}%"></i></div></div>` : ''}
     ${people.map((p, i) => `
       <details class="card mini-person ${bought.includes(p.id) ? 'bought' : ''}">
-        <summary>${avatarHtml(p, 40)}<span class="mp-name"><b>${esc(fullName(p))}</b><small>${isKid(p) ? 'Junior · ' : isGuest(p) ? 'Invité · ' : ''}${lists[i].length} idée${lists[i].length > 1 ? 's' : ''}</small></span>
+        <summary>${avatarHtml(p, 40)}<span class="mp-name"><b>${esc(fullName(p))} ${wornHtml(p)}</b><small>${isKid(p) ? 'Junior · ' : isGuest(p) ? 'Invité · ' : ''}${lists[i].length} idée${lists[i].length > 1 ? 's' : ''}</small></span>
           <label class="check" onclick="event.stopPropagation()"><input type="checkbox" data-pid="${esc(p.id)}" ${bought.includes(p.id) ? 'checked' : ''}><span>Acheté</span></label></summary>
+        <a class="see-profile" href="#/joueur/${esc(p.id)}">👤 Voir le profil de ${esc(p.firstName)} ›</a>
         ${listNoteHtml(p.profile?.miniNote)}
         ${profileFacts(p)}
         <div class="wishes">${lists[i].map((w) => wishCard(w, false, claimBar(p.id, w, i))).join('') || `<p class="muted">${esc(p.firstName)} n’a encore rien mis dans sa liste.</p>`}</div>
@@ -608,19 +686,7 @@ async function pageMinis() {
     ${!people.length && !secret ? '<p class="muted">Personne d’autre pour l’instant.</p>' : ''}`, { title: open || !kids.length ? 'Les mini-cadeaux' : 'Les listes hors tirage' });
   const keepOpen = () => [...document.querySelectorAll('details.mini-person[open]')].map((d) => d.querySelector('.check input')?.dataset.pid);
   const reopen = (ids) => document.querySelectorAll('details.mini-person').forEach((d) => { if (ids.includes(d.querySelector('.check input')?.dataset.pid)) d.open = true; });
-  document.querySelectorAll('.claim-btn').forEach((b) => b.addEventListener('click', async () => {
-    const open = keepOpen();
-    try {
-      await backend.set(`claims/${b.dataset.owner}/items/${b.dataset.iid}`, { by: state.me.pid, name: state.me.participant.firstName, at: new Date().toISOString() });
-      sfx('success'); toast('C’est noté : les autres verront que tu t’en occupes 🎁', 'ok');
-    } catch { toast('Quelqu’un s’en occupe déjà !', 'error'); }
-    await render(); reopen(open);
-  }));
-  document.querySelectorAll('.unclaim-btn').forEach((b) => b.addEventListener('click', async () => {
-    const open = keepOpen();
-    try { await backend.del(`claims/${b.dataset.owner}/items/${b.dataset.iid}`); toast('Annulé', 'ok'); } catch (err) { toast(err.message, 'error'); }
-    await render(); reopen(open);
-  }));
+  bindClaims(async () => { const o = keepOpen(); await render(); reopen(o); });
   document.querySelectorAll('.check input').forEach((c) => c.addEventListener('change', () => {
     const set = new Set(bought);
     if (c.checked) set.add(c.dataset.pid); else set.delete(c.dataset.pid);
@@ -1084,6 +1150,7 @@ async function boot() {
     return;
   }
   addEventListener('hashchange', render);
+  registerSW();
   await render();
   bootIntro(esc(state.config?.event.name || 'Christmas in the Upside Down'));
 }

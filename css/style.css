@@ -675,3 +675,27 @@ a, button, summary, label[for], .door, .av-pick, .act { cursor: pointer; }
 .msg-menu .q { width: 100%; height: 36px; font-size: 1.2rem; padding: 0; }
 .msg-menu .mm-acts { flex-wrap: nowrap; }
 .msg-menu .mm-acts button { width: auto; flex: 1 1 0; min-width: 0; padding: 0 6px; white-space: nowrap; font-size: .82rem; }
+
+/* Badges portés, profils publics, appli */
+.worn { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; font-style: normal; }
+.worn i { font-style: normal; font-size: .9em; line-height: 1; filter: drop-shadow(0 0 4px rgba(255, 210, 59, .5)); }
+.msg a.who { text-decoration: none; display: inline-flex; align-items: center; gap: 2px; }
+.msg-av a { display: block; line-height: 0; }
+button.ach { font: inherit; color: inherit; text-align: center; cursor: pointer; width: 100%; position: relative; }
+.ach.worn-on { border-color: rgba(255, 210, 59, .8); box-shadow: 0 0 14px rgba(255, 210, 59, .3); }
+.worn-tag { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: .68rem; font-weight: 800; color: #1a1208; background: var(--gold); border-radius: 99px; padding: 1px 7px; }
+a.board-row { color: inherit; text-decoration: none; }
+a.board-row:active { background: rgba(255, 255, 255, .05); }
+.player-hero h2 { margin: 10px 0 4px; }
+.player-hero .avatar { margin: 0 auto; }
+.see-profile { display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); font-weight: 600; text-decoration: none; }
+.wish:has(.claim.taken) .wish-body > b, .wish:has(.claim.taken) .price { text-decoration: line-through; opacity: .55; }
+.wish:has(.claim.taken) .wish-img { filter: grayscale(.8); opacity: .6; }
+.app-card { display: flex; align-items: center; gap: 12px; }
+.app-card > div, .app-card > a { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.app-card b { display: block; }
+.app-card small { display: block; color: var(--muted); font-size: .85rem; line-height: 1.35; margin-top: 2px; }
+.app-ico { font-size: 1.8rem; flex: none; }
+.app-tip { border-color: rgba(124, 200, 255, .45); }
+.app-tip .x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--text); cursor: pointer; }
+.install-btn[hidden] { display: none; }

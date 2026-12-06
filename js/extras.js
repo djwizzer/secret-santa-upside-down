@@ -58,3 +58,10 @@ export const ACHIEVEMENTS = [
 export function unlocked(p, score, rank = -1) {
   return ACHIEVEMENTS.filter((a) => { try { return a.ok(p, score, rank); } catch { return false; } }).map((a) => a.id);
 }
+
+// Badges portés (2 max) affichés à côté du prénom.
+export function wornHtml(p) {
+  const ids = (p?.wear || []).slice(0, 2);
+  const list = ids.map((id) => ACHIEVEMENTS.find((a) => a.id === id)).filter(Boolean);
+  return list.length ? `<span class="worn" aria-label="Badges : ${list.map((a) => a.n).join(', ')}">${list.map((a) => `<i title="${a.n}">${a.e}</i>`).join('')}</span>` : '';
+}

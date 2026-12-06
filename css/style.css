@@ -913,7 +913,7 @@ body.chat-mode.typing h1.title, body.chat-mode.typing .lead.small { display: non
 .id-strip { display: flex; justify-content: space-between; gap: 8px; padding: 7px 14px; font-family: var(--mono); font-size: .95rem; letter-spacing: .12em; color: #ffd9d9; background: linear-gradient(90deg, #8a0f17, #c4121b); }
 .id-main { display: flex; gap: 14px; align-items: center; padding: 14px 14px 6px; }
 .id-photo { position: relative; flex: none; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 210, 59, .6), 0 0 22px rgba(255, 43, 43, .45); }
-.id-photo .av { display: block; }
+.id-photo .av { display: flex; }
 .id-edit { position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; background: #1b1530; border: 1px solid var(--line); }
 .id-who { min-width: 0; flex: 1; }
 .id-who > small { color: var(--muted); }

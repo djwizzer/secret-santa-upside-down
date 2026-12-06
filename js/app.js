@@ -1125,8 +1125,9 @@ async function pageRiddles() {
         </a>`).join('')}
     </div>` : ''}
     ${coopHtml}
-    ${bonus.length ? `<h3 class="section">Énigmes bonus & surprises</h3><div class="acts">${bonus.map((b) => `
-      <a class="act card ${progress[b.id] ? 'done' : ''}" href="#/enigme/${esc(b.id)}"><span class="act-n">✦</span><span class="act-body"><b>${esc(b.title)}</b><small>${progress[b.id] ? 'Résolue' : 'Disponible'}</small></span><span class="act-state">${progress[b.id] ? '✓' : '›'}</span></a>`).join('')}</div>` : ''}
+    ${(() => { const todo = bonus.filter((b) => !progress[b.id]); const doneN = bonus.length - todo.length; if (!bonus.length) return '';
+      return `<h3 class="section">Énigmes bonus & surprises</h3>${todo.length ? `<div class="acts">${todo.map((b) => `
+      <a class="act card" href="#/enigme/${esc(b.id)}"><span class="act-n">✦</span><span class="act-body"><b>${esc(b.title)}</b><small>À résoudre · les 3 premiers gagnent le plus</small></span><span class="act-state">›</span></a>`).join('')}</div>` : '<p class="muted small">✅ Aucune énigme surprise en attente. La prochaine peut tomber à tout moment !</p>'}${doneN ? `<p class="muted small">${doneN} déjà résolue${doneN > 1 ? 's' : ''} : retrouve-les dans ton historique ci-dessous.</p>` : ''}`; })()}
     ${await historyHtml(story, allBonus)}
     <h3 class="section">Ta légende</h3>
     ${LEGEND_HELP}

@@ -262,7 +262,9 @@ async function jeu() {
     <div class="card quick-open news-box">
       <p class="eyebrow">✨ Nouveautés</p>
       <p class="small muted">Chaque nouveauté reste cachée aux joueurs tant que tu ne l’ouvres pas. Pour tester avant : active le mode test sur ce téléphone, puis reconnecte-toi avec ton compte joueur.</p>
-      ${[['duel', '⚔️ Duel du jour', 'Tirage au sort chaque jour, 2 joueurs s’affrontent sur un jeu d’arcade. +6 pts au gagnant.'], ['polls', '📊 Sondages', 'Chaque joueur peut créer son sondage, tout le monde vote.'], ['radio', '📻 Radio Hawkins', 'Chants de Noël version années 80, bouton 📻 en haut de l’écran.'], ['tv', '📺 Mode soirée', 'Écran pour la télé : classement en direct, trophées, et la révélation finale du podium.'], ['bot', '🤖 Annonces du Dr Winter', 'Message automatique dans le talkie quand une surprise tombe, un chapitre s’ouvre, un duel est tiré au sort, un sondage est créé.']].map(([k, t, d]) => `<label class="toggle"><span><b>${t} ${game[k] ? '· ouvert' : '· caché'}</b><small>${d}</small></span><input type="checkbox" class="feat" data-k="${k}" ${game[k] ? 'checked' : ''}><i></i></label>`).join('')}
+      ${[['duel', '⚔️ Duel du jour', 'Tirage au sort chaque jour, 2 joueurs s’affrontent sur un jeu d’arcade. +6 pts au gagnant.'], ['polls', '📊 Sondages', 'Chaque joueur peut créer son sondage, tout le monde vote.'], ['radio', '📻 Radio Hawkins', 'Chants de Noël version années 80, bouton 📻 en haut de l’écran.'], ['tv', '📺 Mode soirée', 'Écran pour la télé le jour J (à partir de l’heure choisie ci-dessous) : classement en direct, trophées, révélation finale du podium.'], ['bot', '🤖 Annonces du Dr Winter', 'Message automatique dans le talkie quand une surprise tombe, un chapitre s’ouvre, un duel est tiré au sort, un sondage est créé.']].map(([k, t, d]) => `<label class="toggle"><span><b>${t} ${game[k] ? '· ouvert' : '· caché'}</b><small>${d}</small></span><input type="checkbox" class="feat" data-k="${k}" ${game[k] ? 'checked' : ''}><i></i></label>`).join('')}
+      <form id="tv-form" class="row wrap tv-when"><label class="field"><span>📺 Mode soirée visible par les joueurs le jour J à partir de</span><select name="from">${(() => { const d = state.config.event.date ? new Date(state.config.event.date) : null; const def = d ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : '19:00'; const cur = game.tvFrom || def; return Array.from({ length: 48 }, (_, i) => `${Math.floor(i / 2)}:${i % 2 ? '30' : '00'}`).map((v) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${v.replace(':', ' h ')}</option>`).join(''); })()}</select></label><button class="btn small primary">OK</button>
+        <small class="muted">${state.config.event.date ? `Jour J : ${esc(formatDate(state.config.event.date))}. Avant, seul toi le vois (bouton ci-dessous).` : '⚠️ Mets d’abord la date de la soirée dans l’onglet Soirée.'} Il disparaît le lendemain à 6 h.</small></form>
       <div class="row wrap">
         <button type="button" class="btn" id="beta-test">${localStorage.getItem('hk-beta-test') === '1' ? '🧪 Mode test actif sur ce téléphone · arrêter' : '🧪 Tester les nouveautés sur ce téléphone'}</button>
         <a class="btn ghost" href="#/tv">📺 Ouvrir le mode soirée</a>
@@ -590,6 +592,11 @@ const bind = {
       try { await backend.set('config/game', { [k]: on }, true); state.config.game = { ...state.config.game, [k]: on }; toast(on ? 'Ouvert à tout le monde ✅' : 'Fermé (caché aux joueurs)', 'ok'); render(); }
       catch (err) { toast(err.message, 'error'); c.checked = !on; }
     }));
+    $('#tv-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = e.target.from.value;
+      try { await backend.set('config/game', { tvFrom: v }, true); state.config.game.tvFrom = v; toast(`📺 Mode soirée visible le jour J à partir de ${v.replace(':', ' h ')}`, 'ok'); } catch (err) { toast(err.message, 'error'); }
+    });
     $('#beta-test')?.addEventListener('click', () => {
       const on = localStorage.getItem('hk-beta-test') !== '1';
       if (on) localStorage.setItem('hk-beta-test', '1'); else localStorage.removeItem('hk-beta-test');

@@ -355,7 +355,15 @@ async function pageCoop(id) {
 }
 // Nouveautés (duel, sondages, radio, mode soirée) : visibles quand l'organisateur les ouvre,
 // ou sur un téléphone en mode test (hk-beta-test) pour les essayer avant.
-export function featureOn(k) { return !!state.config?.game?.[k] || localStorage.getItem('hk-beta-test') === '1' || (k === 'arcade' && arcadeOpen()) || (k === 'coop' && coopOpen()); }
+// Mode soirée : pour les joueurs, seulement le jour de la fête, à partir de l'heure choisie (game.tvFrom = « HH:MM »).
+export function tvTimeOk(now = new Date()) {
+  const d = state.config?.event?.date ? new Date(state.config.event.date) : null;
+  if (!d || isNaN(d)) return false;
+  const [h, m] = String(state.config.game.tvFrom || `${d.getHours()}:${d.getMinutes()}`).split(':').map(Number);
+  const from = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h || 0, m || 0);
+  return now >= from && now < new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 6);
+}
+export function featureOn(k) { if (k === 'tv' && state.config?.game?.tv && !tvTimeOk() && localStorage.getItem('hk-beta-test') !== '1') return false; return !!state.config?.game?.[k] || localStorage.getItem('hk-beta-test') === '1' || (k === 'arcade' && arcadeOpen()) || (k === 'coop' && coopOpen()); }
 function arcadeOpen() { return !!state.config?.game?.arcade || state.isAdmin || localStorage.getItem('hk-arcade-test') === '1'; }
 async function pageArcade(id) {
   if (!arcadeOpen()) { location.hash = '#/'; return; }

@@ -567,7 +567,7 @@ async function pageHome() {
     <h3 class="section sur-h">🔔 À faire maintenant${nowRows.length + Math.min(3, openBonus.length) ? `<b class="pill-n">${nowRows.length + Math.min(3, openBonus.length)}</b>` : ''}</h3>
     ${openBonus.length ? `<div class="sur-list">${openBonus.slice(0, 3).map((b) => `<a class="sur-card" href="#/enigme/${esc(b.id)}"><span class="sur-dice">🎲</span><span class="sur-body"><em class="sur-tag">● À RÉSOUDRE</em><b>${esc(b.title.replace(/^🎲\s*/, ''))}</b><small>+${POINTS.bonusRank[0]} pts au 1er · +${POINTS.bonusRank[1]} au 2e · +${POINTS.bonusRank[2]} au 3e</small></span><span class="sur-go">Jouer ›</span><b class="pill-n abs">1</b></a>`).join('')}</div>` : ''}
     <div class="card now-card">${nowRows.length ? `<ul>${nowRows.map(([href, t, hot]) => `<li><a class="${hot ? 'hot' : ''}" href="${href}"><em class="t">${t}</em><span>›</span></a></li>`).join('')}</ul>` : (openBonus.length ? '' : '<p class="muted now-ok">✅ Rien d’urgent : tu es à jour !</p>')}</div>
-    ${portalCard(people)}
+    ${portalCard(people) || (solo ? '' : revealBoard({ rv, draw, people, myWishes, myMinis, game, event }))}
     <h3 class="section">🧭 Ton aventure</h3>
     <div class="acts">
       ${acts.map((a) => `
@@ -578,7 +578,7 @@ async function pageHome() {
         </a>`).join('')}
     </div>
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Ton dossier</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} récupéré${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} dans les énigmes</small></span><span>›</span></a>
-    ${solo ? '' : revealCard(rv, draw)}
+    ${solo || !portalCard(people) ? '' : revealCard(rv, draw)}
     ${solo ? '' : santaCard(p, draw)}
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
@@ -643,6 +643,33 @@ function revealWaitText(rv) {
   const date = rv.at ? `le ${formatDate(rv.at.toISOString())}` : '';
   if (rv.mode === 'solo') return rv.meDone ? (date ? `Révélation ${date}` : 'Bientôt !') : `Résous les 3 premiers chapitres${date ? ` · révélation ${date}` : ''}`;
   return `${rv.finished}/${rv.total} ont fini les 3 premiers chapitres${date ? ` · révélation ${date}` : ''}`;
+}
+// Une fois tout le monde entré dans le Portail : compte à rebours de la révélation des listes et conditions à remplir.
+function revealBoard({ rv, draw, people, myWishes, myMinis, game, event }) {
+  if (rv.open) return '';
+  const pr = state.me.participant.progress || {};
+  const mineDone = CLUE_CHAPTERS.filter((c) => pr[c]).length;
+  const chOpen = CLUE_CHAPTERS.some((c) => game[c]);
+  const late = people.filter((x) => x.uid && !outOfDraw(x) && !CLUE_CHAPTERS.every((c) => (x.progress || {})[c]));
+  const pct = rv.total ? Math.round((rv.finished / rv.total) * 100) : 0;
+  const cond = (ok, href, t, sub, opt = false) => `<li class="${ok ? 'ok' : opt ? 'opt' : 'todo'}"><a href="${href}"><span class="rb-ic">${ok ? '✅' : opt ? '➕' : '⬜'}</span><span><b>${t}</b><small>${sub}</small></span><span>›</span></a></li>`;
+  const when = rv.at && !rv.dateOk
+    ? `<div class="countdown rb-cd" data-cd="${esc(rv.at.toISOString())}"></div><p class="small center">Révélation le <b>${esc(formatDate(rv.at.toISOString()))}</b>, si tout le monde a rempli les conditions.</p>`
+    : `<p class="small center rb-asap">Ça s’ouvre <b>dès que tout le monde</b> a rempli les conditions.</p>`;
+  return `<h3 class="section">🎁 Révélation des listes</h3><div class="card reveal-board">
+    <p class="small">Tout le monde découvre en même temps la liste de la personne qu’il doit gâter, et les mini-listes s’affichent.</p>
+    ${when}
+    <p class="eyebrow">Tes conditions</p>
+    <ul class="rb-list">
+      ${cond(myWishes.length > 0, '#/liste', 'Remplir ta liste de cadeaux', myWishes.length ? `${myWishes.length} idée${myWishes.length > 1 ? 's' : ''}, ton Santa pourra choisir` : 'Vide ! Ton Santa n’aura aucune idée')}
+      ${cond(mineDone === CLUE_CHAPTERS.length, '#/enigmes', 'Résoudre les chapitres 1, 2 et 3', chOpen ? `${mineDone}/${CLUE_CHAPTERS.length} résolus${mineDone < CLUE_CHAPTERS.length ? ' : obligatoire pour la révélation' : ''}` : 'Ils ouvrent bientôt')}
+      ${event.miniEnabled ? cond(myMinis.length > 0, '#/mini', 'Ta mini-liste (facultatif)', myMinis.length ? `${myMinis.length} idée${myMinis.length > 1 ? 's' : ''}` : 'Si tu veux recevoir des p’tits cadeaux en plus', true) : ''}
+    </ul>
+    <p class="eyebrow">Le groupe · ${rv.finished}/${rv.total} prêts</p>
+    <div class="portal-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    ${late.length ? `<p class="small muted">Il manque encore les chapitres de : <b>${late.map((x) => esc(x.firstName) + (x.id === state.me.pid ? ' (toi)' : '')).join(', ')}</b></p>` : '<p class="small">Tout le monde est prêt 🎉</p>'}
+    ${draw ? '' : '<p class="small muted">Le tirage au sort sera lancé par l’organisateur.</p>'}
+  </div>`;
 }
 function revealCard(rv, draw) {
   if (!draw || rv.open) return '';
@@ -1109,17 +1136,17 @@ async function pageRiddles() {
   let coopHtml = '';
   if (coopOpen()) { const C = await import('./coop.js'); coopHtml = C.coopListHtml(await backend.list('coop').catch(() => []), progress); }
   view().innerHTML = shell(`
-    ${isKid(state.me.participant) ? `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
+    ${isKid(state.me.participant) ? `<details class="card gains"><summary><span>💡 Ce que rapporte un chapitre</span></summary>
       <ul><li>📜 <b>1 page de légende</b> : elle servira à trouver le mot final le soir de la fête</li>
       <li>🏆 <b>+${POINTS.step} points</b> au tableau de Hawkins</li>
-      <li>🃏 Bloqué ? Utilise les indices, ou un joker.</li></ul></div>` : isGuest(state.me.participant) ? `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
+      <li>🃏 Bloqué ? Utilise les indices, ou un joker.</li></ul></details>` : isGuest(state.me.participant) ? `<details class="card gains"><summary><span>💡 Ce que rapporte un chapitre</span></summary>
       <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
-      <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li></ul></div>` : `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
+      <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li></ul></details>` : `<details class="card gains"><summary><span>💡 Ce que rapporte un chapitre</span></summary>
       <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
       <li>🎁 Chapitres 1 à 3 : ils ouvrent la <b>révélation du tirage</b> (la liste de la personne que tu gâtes)</li>
       <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li>
       <li>🔓 Chapitres 4 à 6 : ils dévoilent le <b>prénom</b> de la personne que tu gâtes</li>
-      <li>📖 Chapitres 7 à 9 : la suite de l’histoire (des points, mais pas de page de légende)</li></ul></div>`}
+      <li>📖 Chapitres 7 à 9 : la suite de l’histoire (des points, mais pas de page de légende)</li></ul></details>`}
     ${chapters.some((c) => game[c.id]) ? '' : '<div class="card center locked-note"><p>🔒 <b>Les chapitres ne sont pas encore ouverts.</b><br>L’organisateur lance la course bientôt : reviens vite, les premiers arrivés gagnent le plus de points ! En attendant, remplis tes listes et ton profil.</p></div>'}
     <div class="acts">
       ${chapters.map((c) => `

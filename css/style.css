@@ -1211,3 +1211,12 @@ details.gains ul { font-size: .9rem; }
 .sur-card::after { box-shadow: 0 0 28px rgba(255,210,59,.6), inset 0 0 26px rgba(255,210,59,.14); }
 .surprise-link::after { box-shadow: 0 0 26px rgba(255, 200, 60, .45); }
 @keyframes glowop { 50% { opacity: 1; } }
+/* Arcade : classements compacts par jeu (onglets) */
+.rk-card { padding: 10px 12px; }
+.rk-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 4px; scrollbar-width: none; }
+.rk-tabs::-webkit-scrollbar { display: none; }
+.rk-tab { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 10px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: transparent; color: #cfe9ff; font: 1.05rem/1 var(--mono); letter-spacing: .04em; white-space: nowrap; cursor: pointer; }
+.rk-tab small { font-size: .85rem; opacity: .7; }
+.rk-tab.on { background: color-mix(in srgb, var(--c) 30%, transparent); border-color: var(--c); color: #fff; }
+.rk-list li { min-height: 34px; font-size: 1.1rem; }
+.rk-list .rk-gap { min-height: 18px; justify-content: center; color: #6b7a99; }

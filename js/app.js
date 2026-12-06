@@ -389,6 +389,7 @@ async function pageArcade(id) {
     if (html) { const g = A.ARCADE.find((x) => x.id === id); view().innerHTML = shell(html); A.bindArcadeGame(state.me, id); return; }
   }
   view().innerHTML = shell(await A.arcadeHome(state.me, state.config.game));
+  A.bindArcadeHome();
 }
 
 async function pageDuel() {

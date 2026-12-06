@@ -60,6 +60,7 @@ export async function arcadeHome(me, game = {}) {
     <div class="arc-rules"><b>🏆 Les podiums rapportent des points au tableau de Hawkins</b>
       <span>Jeux : <b>+${POINTS.arcade[0]}</b> au 1er, +${POINTS.arcade[1]} au 2e, +${POINTS.arcade[2]} au 3e · Quiz : +${POINTS.quiz[0]}, +${POINTS.quiz[1]}, +${POINTS.quiz[2]} par thème.</span>
       <span>Rejoue autant que tu veux : seul ton meilleur score compte.${game.arcade ? '' : ' <i>(Arcade en test : les points comptent à l’ouverture.)</i>'}</span></div>
+    ${rankCard(boards, me, people)}
     <h3 class="arc-h">🕹️ Les bornes</h3>
     <div class="cabs">${ARCADE.filter((g) => !g.quiz).map((g) => cabinet(g, boards[g.id], me)).join('')}</div>
     <h3 class="arc-h">🧠 Quiz culture générale</h3>
@@ -67,6 +68,31 @@ export async function arcadeHome(me, game = {}) {
     <h3 class="arc-h">👑 Hall of Fame</h3>
     <div class="hiscores">${hall.length ? `<ol>${hall.map(([pid, n], i) => `<li class="${pid === me.pid ? 'me' : ''}"><i>${medal[i] || `${i + 1}.`}</i>${avatarHtml(people.find((x) => x.id === pid), 28)}<span>${esc(pName(pid).toUpperCase())}</span><b>+${n} pts</b></li>`).join('')}</ol>` : '<p class="muted">Personne sur les podiums pour l’instant. À toi de jouer !</p>'}</div>
   </div>`;
+}
+
+// Classements de chaque jeu dans une seule carte compacte, avec un onglet par jeu.
+function rankCard(boards, me, people) {
+  const played = ARCADE.filter((g) => boards[g.id].length);
+  if (!played.length) return '';
+  const first = played.find((g) => boards[g.id].some((x) => x.pid === me.pid)) || played[0];
+  const panel = (g) => {
+    const b = boards[g.id];
+    const top = b.slice(0, 5);
+    const mi = b.findIndex((x) => x.pid === me.pid);
+    const row = (x, i) => `<li class="${x.pid === me.pid ? 'me' : ''}"><i>${medal[i] || `${i + 1}.`}</i>${avatarHtml(people.find((p) => p.id === x.pid), 22)}<span>${esc((people.find((p) => p.id === x.pid)?.firstName || x.name).toUpperCase())}</span><b>${esc(fmt(g, x.best))}</b></li>`;
+    return `<ol class="rk-list" data-g="${g.id}" ${g === first ? '' : 'hidden'}>${top.map(row).join('')}${mi >= 5 ? `<li class="rk-gap">…</li>${row(b[mi], mi)}` : ''}</ol>`;
+  };
+  return `<h3 class="arc-h">📊 Classements</h3>
+    <div class="hiscores rk-card">
+      <div class="rk-tabs" role="tablist">${played.map((g) => `<button type="button" role="tab" class="rk-tab ${g === first ? 'on' : ''}" data-g="${g.id}" style="--c:${g.c}" aria-selected="${g === first}"><span>${g.e}</span>${esc(g.n)} <small>${boards[g.id].length}</small></button>`).join('')}</div>
+      ${played.map(panel).join('')}
+    </div>`;
+}
+export function bindArcadeHome() {
+  document.querySelectorAll('.rk-tab').forEach((t) => t.addEventListener('click', () => {
+    document.querySelectorAll('.rk-tab').forEach((x) => { x.classList.toggle('on', x === t); x.setAttribute('aria-selected', x === t); });
+    document.querySelectorAll('.rk-list').forEach((l) => { l.hidden = l.dataset.g !== t.dataset.g; });
+  }));
 }
 
 export async function arcadeGame(me, gid) {

@@ -13,7 +13,7 @@ const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 const NKEY = 'hk-notif';
 
 export async function registerSW() {
-  if (!('serviceWorker' in navigator) || DEMO) return null;
+  if (!('serviceWorker' in navigator)) return null;
   try { return await navigator.serviceWorker.register('./sw.js'); } catch { return null; }
 }
 export function notifState() {

@@ -699,3 +699,19 @@ a.board-row:active { background: rgba(255, 255, 255, .05); }
 .app-tip { border-color: rgba(124, 200, 255, .45); }
 .app-tip .x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--text); cursor: pointer; }
 .install-btn[hidden] { display: none; }
+
+/* Comment ça se passe ? */
+.how summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; list-style: none; }
+.how summary::-webkit-details-marker { display: none; }
+.how summary::after { content: '▾'; margin-left: auto; color: var(--muted); }
+.how[open] summary::after { content: '▴'; }
+.how-steps { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.how-steps li { display: flex; gap: 12px; padding: 10px 6px; border-left: 3px solid var(--line); border-radius: 0 10px 10px 0; opacity: .75; text-align: left; }
+.how-steps li.done { border-left-color: #3bff7a; opacity: .85; }
+.how-steps li.now { border-left-color: var(--gold); background: rgba(255, 210, 59, .07); opacity: 1; }
+.how-e { font-size: 1.5rem; flex: none; width: 32px; text-align: center; }
+.how-steps p { margin: 4px 0 0; font-size: .92rem; line-height: 1.45; }
+.how-steps small { color: var(--muted); }
+.how-now { font-style: normal; font-size: .72rem; font-weight: 800; color: #1a1208; background: var(--gold); border-radius: 99px; padding: 1px 7px; margin-left: 4px; }
+.how-faq { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); text-align: left; }
+.how-faq p { font-size: .9rem; margin: 6px 0; line-height: 1.45; }

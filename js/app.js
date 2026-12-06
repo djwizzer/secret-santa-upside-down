@@ -220,6 +220,34 @@ function bindClaims(after) {
   }));
 }
 
+
+// ---------- « Comment ça se passe ? » : les étapes du tirage, expliquées ----------
+function howItWorksHtml({ draw, rv, nv, unlocked = false, open = true }) {
+  const d = (x) => (x ? esc(formatDate(x.toISOString())) : '');
+  const st = [
+    !!draw,
+    !!(draw && rv?.open && unlocked),
+    !!(draw && nv?.open && unlocked),
+    false,
+  ];
+  const cur = st.indexOf(false);
+  const steps = [
+    ['🎲', 'Le tirage au sort', draw ? 'C’est fait ! Chacun a reçu, sous enveloppe chiffrée, la personne qu’il doit gâter. Personne ne peut tricher, même pas l’organisateur.' : 'L’organisateur lance le tirage quand tout le monde est inscrit. Le résultat est chiffré : personne ne peut le lire, même pas lui.'],
+    ['📜', 'La révélation de sa liste', `Quand <b>tout le groupe</b> a résolu les <b>chapitres 1 à 3</b>${rv?.at ? ` et à partir du <b>${d(rv.at)}</b>` : ''}, tu ouvres ton dossier avec <b>ton code secret</b>. Tu découvres alors <b>la liste d’envies</b>, les tailles et les goûts de la personne que tu gâtes… mais <b>pas encore son prénom</b> 🕵️. Tu peux déjà lui écrire <b>anonymement</b> dans le Talkie (onglet « Mon protégé »).${rv && !rv.open && rv.total ? ` <br><small>Groupe : ${rv.finished}/${rv.total} prêts.</small>` : ''}`],
+    ['🔤', 'La révélation de son prénom', `Quand tout le groupe a résolu les <b>chapitres 4 à 6</b>${nv?.at ? ` et à partir du <b>${d(nv.at)}</b>` : ''}, le <b>prénom</b> de la personne que tu gâtes apparaît ici.${nv && !nv.open && nv.total ? ` <br><small>Groupe : ${nv.finished}/${nv.total} prêts.</small>` : ''}`],
+    ['🎁', 'La soirée', 'Tu remets ton cadeau en main propre. Et c’est là seulement que tu découvres <b>qui était ton propre Secret Santa</b> : « C’est toi mon Santa ! » 🎅 Personne ne le sait avant, ni par le site, ni par l’organisateur.'],
+  ];
+  return `<details class="card how" ${open ? 'open' : ''}>
+    <summary><b>❓ Comment ça se passe ?</b></summary>
+    <ol class="how-steps">${steps.map(([e, t, x], i) => `<li class="${st[i] ? 'done' : i === cur ? 'now' : ''}"><span class="how-e">${st[i] ? '✅' : e}</span><div><b>${i + 1}. ${t}</b>${i === cur ? ' <em class="how-now">en cours</em>' : ''}<p>${x}</p></div></li>`).join('')}</ol>
+    <div class="how-faq">
+      <p><b>Qui m’offre mon cadeau ?</b> Secret jusqu’à la soirée. Ton Santa peut t’écrire anonymement dans le Talkie (onglet « Mon Santa »).</p>
+      <p><b>Et si quelqu’un est bloqué sur une énigme ?</b> Utilise un joker 🃏, demande de l’aide dans le Talkie, ou l’organisateur peut ouvrir l’étape pour tout le monde.</p>
+      <p><b>J’ai perdu mon code secret ?</b> Il est indispensable pour ouvrir ton dossier : contacte l’organisateur.</p>
+    </div>
+  </details>`;
+}
+
 // ---------- Profil public d'un joueur ----------
 async function pagePlayer(id) {
   const { event } = state.config;
@@ -801,10 +829,14 @@ async function pageTheirList() {
   const r = cachedReveal(state.me.pid);
   if (!r) {
     const draw = await drawStatus();
-    const open = revealState(state.config, await backend.list('participants'), state.me.pid).open;
+    const people = await backend.list('participants');
+    const rv = revealState(state.config, people, state.me.pid);
+    const nv = nameState(state.config, people, state.me.pid);
+    const open = rv.open;
     view().innerHTML = shell(`${listsNav('theirs')}<div class="card center"><h2>🔒 Liste secrète</h2>
-      <p>${draw && open ? 'Ouvre d’abord ton dossier de tirage avec ton code secret : tu pourras ensuite voir la liste de la personne que tu dois gâter.' : 'Tu découvriras ici la liste d’envies de la personne que tu dois gâter, une fois le tirage révélé.'}</p>
-      ${draw && open ? '<a class="btn primary" href="#/tirage">Ouvrir mon tirage</a>' : ''}</div>`, { title: 'Sa liste' });
+      <p>${draw && open ? 'C’est le moment ! Ouvre ton dossier de tirage avec ton code secret : tu verras ensuite ici la liste de la personne que tu dois gâter.' : !draw ? 'Le tirage n’a pas encore eu lieu. Tu découvriras ici la liste d’envies de la personne que tu dois gâter.' : `Le tirage est fait ! Sa liste se dévoilera ${rv.at ? `le <b>${esc(formatDate(rv.at.toISOString()))}</b>, ` : ''}quand tout le groupe aura résolu les chapitres 1 à 3.`}</p>
+      ${draw && open ? '<a class="btn primary" href="#/tirage">Ouvrir mon tirage</a>' : '<a class="btn" href="#/enigmes">Aux chapitres</a>'}</div>
+      ${howItWorksHtml({ draw, rv, nv })}`, { title: 'Sa liste' });
     return;
   }
   const nv = await namesInfo();
@@ -817,7 +849,8 @@ async function pageTheirList() {
     : `<p class="lead">Tu gâtes une <b>personne mystère</b> 🕵️ Budget : ${esc(state.config.event.budget)} €.</p><p class="muted small">${namesWaitText(nv)} Une question ? <a href="#/tchat?c=protege">Écris-lui anonymement</a>.</p>`}
     ${listNoteHtml(r.profile?.profile?.santaNote, '📝 Son mot pour toi')}
     ${(() => { const f = profileFacts(r.profile); return f ? `<div class="card"><p class="eyebrow">Ses tailles et ses goûts</p>${f}</div>` : ''; })()}
-    <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(to?.firstName || 'Cette personne')} n’a encore rien ajouté. Repasse plus tard, ou <a href="#/tchat?c=protege">demande-lui</a> !</p>`}</div>`, { title: 'Sa liste d’envies' });
+    <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(to?.firstName || 'Cette personne')} n’a encore rien ajouté. Repasse plus tard, ou <a href="#/tchat?c=protege">demande-lui</a> !</p>`}</div>
+    ${howItWorksHtml({ draw: true, rv: { open: true }, nv, unlocked: true, open: !nv.open })}`, { title: 'Sa liste d’envies' });
 }
 
 async function pageDossier() {
@@ -990,9 +1023,9 @@ async function pageDraw() {
   if (outOfDraw(state.me.participant)) { view().innerHTML = shell(`<div class="card center"><h2>${isKid(state.me.participant) ? '🧒 Agent junior' : '🎟️ Invité du Club'}</h2><p>Toi, tu ne participes pas au tirage des cadeaux : tu es là pour <b>résoudre les énigmes</b> et gagner des points ! Et tout le monde peut voir ta liste de cadeaux.</p><a class="btn primary" href="#/enigmes">Aux énigmes</a></div>`, { title: 'Le Tirage' }); return; }
   const { game } = state.config;
   const draw = await drawStatus();
-  if (!draw) { view().innerHTML = shell('<div class="card center"><h2>Patience...</h2><p>Le tirage n’a pas encore eu lieu. Remplis ta liste en attendant !</p><a class="btn" href="#/liste">Ma liste</a></div>', { title: 'Le Tirage' }); return; }
+  if (!draw) { view().innerHTML = shell('<div class="card center"><h2>Patience...</h2><p>Le tirage n’a pas encore eu lieu. Remplis ta liste en attendant !</p><a class="btn" href="#/liste">Ma liste</a></div>' + howItWorksHtml({ draw: null }), { title: 'Le Tirage' }); return; }
   const rv = revealState(state.config, await backend.list('participants'), state.me.pid);
-  if (!rv.open) { view().innerHTML = shell(`<div class="card center"><h2>Le portail est fermé</h2><p>Le tirage est fait ! Il se révélera ${rv.at ? `le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : 'bientôt'}, ${rv.mode === 'solo' ? 'si tu as résolu les 3 premiers chapitres' : 'quand tout le monde aura résolu les 3 premiers chapitres'}.</p><p class="muted">${esc(revealWaitText(rv))}</p><a class="btn" href="#/enigmes">Aux chapitres</a></div>`, { title: 'Le Tirage' }); return; }
+  if (!rv.open) { view().innerHTML = shell(`<div class="card center"><h2>Le portail est fermé</h2><p>Le tirage est fait ! Il se révélera ${rv.at ? `le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : 'bientôt'}, ${rv.mode === 'solo' ? 'si tu as résolu les 3 premiers chapitres' : 'quand tout le monde aura résolu les 3 premiers chapitres'}.</p><p class="muted">${esc(revealWaitText(rv))}</p><a class="btn" href="#/enigmes">Aux chapitres</a></div>${howItWorksHtml({ draw, rv, nv: nameState(state.config, await backend.list('participants'), state.me.pid) })}`, { title: 'Le Tirage' }); return; }
   const solved = localRewards(state.me.pid).act2 || (state.me.participant.progress || {}).act2;
   if (!solved) return pageRiddle('act2');
   const cached = cachedReveal(state.me.pid);

@@ -248,22 +248,21 @@ function claimBarFor(claims, owner, w) {
     const c = cs[0];
     if (!c) return `<div class="claim"><button type="button" class="btn small claim-btn" ${btnData(w.id)}>🙋 Je m’en occupe</button></div>`;
     if (c.by === state.me.pid) return `<div class="claim mine">✅ Tu t’en occupes <button type="button" class="linklike unclaim-btn" ${btnData(c.id)}>annuler</button></div>`;
-    return `<div class="claim taken">🔒 ${esc(c.name)} s’en occupe</div>`;
+    return `<div class="claim taken">🔒 Déjà pris</div>`;
   }
   const mine = cs.find((c) => c.by === state.me.pid);
-  const others = cs.filter((c) => c !== mine).map((c) => esc(c.name));
   const count = `<span class="claim-n">${cs.length}/${qty}</span>`;
-  if (mine) return `<div class="claim mine">✅ Tu en offres un ${count} <button type="button" class="linklike unclaim-btn" ${btnData(mine.id)}>annuler</button>${others.length ? `<small class="claim-who">Aussi : ${others.join(', ')}</small>` : ''}</div>`;
-  if (cs.length < qty) return `<div class="claim"><button type="button" class="btn small claim-btn" ${btnData(`${w.id}__${state.me.pid}`)}>🙋 J’en offre un</button> ${count}${others.length ? `<small class="claim-who">Déjà : ${others.join(', ')}</small>` : ''}</div>`;
-  return `<div class="claim taken">🔒 Complet ${count} : ${others.join(', ')}</div>`;
+  if (mine) return `<div class="claim mine">✅ Tu en offres un ${count} <button type="button" class="linklike unclaim-btn" ${btnData(mine.id)}>annuler</button></div>`;
+  if (cs.length < qty) return `<div class="claim"><button type="button" class="btn small claim-btn" ${btnData(`${w.id}__${state.me.pid}`)}>🙋 J’en offre un</button> ${count}</div>`;
+  return `<div class="claim taken">🔒 Complet ${count}</div>`;
 }
 function claimsFull(claims, w) { return claimsOf(claims, w).length >= itemQty(w); }
 function bindClaims(after) {
   document.querySelectorAll('.claim-btn').forEach((b) => b.addEventListener('click', async () => {
     try {
       await backend.set(`claims/${b.dataset.owner}/items/${b.dataset.iid}`, { by: state.me.pid, name: state.me.participant.firstName, at: new Date().toISOString() });
-      sfx('success'); toast('C’est noté : les autres verront que tu t’en occupes 🎁', 'ok');
-    } catch { toast('Quelqu’un s’en occupe déjà !', 'error'); }
+      sfx('success'); toast('C’est noté 🎁 Les autres verront que c’est pris, sans savoir par qui.', 'ok');
+    } catch { toast('C’est déjà pris !', 'error'); }
     await after();
   }));
   document.querySelectorAll('.unclaim-btn').forEach((b) => b.addEventListener('click', async () => {

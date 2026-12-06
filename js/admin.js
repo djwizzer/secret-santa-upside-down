@@ -88,7 +88,7 @@ async function apercu() {
     [people.length >= 3, `Ajouter les participants (${people.length}/${event.max})`, 'participants'],
     [people.length > 0 && joined === people.length, `Tout le monde inscrit (${joined}/${people.length})`, 'participants'],
     [game.act1, 'Acte I ouvert (portail + listes)', 'jeu'],
-    [!!draw, 'Tirage effectué (avant les chapitres : il fournit les indices)', 'tirage'],
+    [!!draw, 'Tirage effectué (quand tout le monde est inscrit)', 'tirage'],
     [!!event.revealAt, `Date de révélation du tirage choisie${event.revealAt ? ` (${formatDate(event.revealAt)})` : ''}`, 'evenement'],
     [CLUE_CHAPTERS.every((c) => game[c]), `Chapitres 1 à 3 ouverts (${CLUE_CHAPTERS.filter((c) => game[c]).length}/3)`, 'jeu'],
     [revealState(state.config, people, '').open, `Tirage révélé à tous (${revealState(state.config, people, '').finished}/${joined} ont fini les 3 premiers chapitres)`, 'jeu'],
@@ -244,7 +244,16 @@ async function jeu() {
     ['legendFull', 'Joker : légende complète pour tous', 'Si personne n’a résolu les chapitres le jour J.'],
   ];
   const cols = ['act1', ...CHAPTERS, 'act2', ...bonus.map((b) => b.id), 'finale'];
+  const c13 = CLUE_CHAPTERS.every((c) => game[c]); const c46 = NAME_CHAPTERS.every((c) => game[c]);
   return `
+    <div class="card quick-open">
+      <p class="eyebrow">🔦 Ouvrir les énigmes aux joueurs</p>
+      <p class="small muted">Les chapitres restent fermés tant que tu ne les ouvres pas. Ouvre les 3 premiers dès que tu veux lancer la course (le tirage peut se faire avant ou après).</p>
+      <div class="row wrap">
+        <button type="button" class="btn ${c13 ? 'ghost' : 'primary'} open-ch" data-set="1-3" data-on="${c13 ? '0' : '1'}">${c13 ? '✅ Chapitres 1 à 3 ouverts · fermer' : '🔓 Ouvrir les chapitres 1 à 3'}</button>
+        <button type="button" class="btn ${c46 ? 'ghost' : ''} open-ch" data-set="4-6" data-on="${c46 ? '0' : '1'}">${c46 ? '✅ Chapitres 4 à 6 ouverts · fermer' : '🔓 Ouvrir les chapitres 4 à 6'}</button>
+      </div>
+    </div>
     <form id="jk" class="card row between">
       <span><b>🃏 Jokers par joueur</b><br><small class="muted">Un joker résout une énigme à la place du joueur.</small></span>
       <span class="row"><input type="number" name="n" min="0" max="10" value="${esc(game.jokers ?? 3)}" style="width:70px"><button class="btn small">OK</button></span>
@@ -472,6 +481,14 @@ const bind = {
       const n = Math.max(0, Math.min(10, Number(e.target.n.value) || 0));
       await backend.set('config/game', { jokers: n }, true); toast(`${n} joker(s) par joueur`, 'ok');
     });
+    document.querySelectorAll('.open-ch').forEach((b) => b.addEventListener('click', async () => {
+      const ids = b.dataset.set === '1-3' ? CLUE_CHAPTERS : NAME_CHAPTERS;
+      const on = b.dataset.on === '1';
+      const data = Object.fromEntries(ids.map((c) => [c, on]));
+      try { await backend.set('config/game', data, true); state.config.game = { ...state.config.game, ...data }; toast(on ? `Chapitres ${b.dataset.set} ouverts 🔦 Les joueurs peuvent jouer !` : `Chapitres ${b.dataset.set} fermés`, 'ok'); }
+      catch (err) { toast(err.message, 'error'); }
+      render();
+    }));
     document.querySelectorAll('[data-g]').forEach((c) => c.addEventListener('change', async () => {
       const g = c.dataset.g;
       const extra = (g === 'act2' || g === 'names') ? { [`${g}At`]: c.checked ? new Date().toISOString() : null } : {};

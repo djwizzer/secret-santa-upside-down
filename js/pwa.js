@@ -2,10 +2,10 @@
 // Sans serveur, les notifications partent tant que l'appli tourne (ouverte ou en arrière-plan) ;
 // un rappel quotidien est aussi programmé quand le navigateur le permet (Chrome Android, appli installée).
 import { DEMO } from './backend.js';
-import { $, toast } from './ui.js';
+import { $, toast, modal } from './ui.js';
 
 let deferred = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; document.querySelectorAll('.install-btn').forEach((b) => { b.hidden = false; }); });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
 window.addEventListener('appinstalled', () => { deferred = null; toast('Appli installée 🎄 Retrouve-la sur ton écran d’accueil !', 'ok'); });
 
 export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -60,7 +60,7 @@ export function appCardsHtml() {
     <div class="card app-card">
       <span class="app-ico">📲</span>
       <div><b>Installer l’appli</b><small>${isIOS() ? 'Sur iPhone : touche <b>Partager</b> <span aria-hidden="true">⎋</span> puis <b>« Sur l’écran d’accueil »</b>.' : 'Ajoute Christmas in the Upside Down sur ton écran d’accueil, comme une vraie appli.'}</small></div>
-      ${isIOS() ? '' : `<button type="button" class="btn small primary install-btn" ${deferred ? '' : 'hidden'}>Installer</button>`}
+      <button type="button" class="btn small primary install-btn">Installer</button>
     </div>`;
   const notif = st === 'unsupported' ? (isIOS() && !isStandalone() ? `<div class="card app-card"><span class="app-ico">🔔</span><div><b>Notifications</b><small>Sur iPhone, installe d’abord l’appli (ci-dessus) puis reviens ici pour les activer.</small></div></div>` : '') : `
     <div class="card app-card">
@@ -72,10 +72,23 @@ export function appCardsHtml() {
 }
 export function bindAppCards(rerender = () => location.reload()) {
   document.querySelectorAll('.install-btn').forEach((b) => b.addEventListener('click', async () => {
-    if (!deferred) return;
-    deferred.prompt();
-    await deferred.userChoice.catch(() => null);
-    deferred = null; b.hidden = true;
+    if (deferred) {
+      deferred.prompt();
+      const r = await deferred.userChoice.catch(() => null);
+      deferred = null;
+      if (r?.outcome === 'accepted') b.hidden = true;
+      return;
+    }
+    // Pas de fenêtre d'installation automatique : on explique comment faire à la main.
+    const ua = navigator.userAgent;
+    const steps = isIOS()
+      ? '<ol class="install-steps"><li>Ouvre le site dans <b>Safari</b>.</li><li>Touche le bouton <b>Partager</b> (le carré avec une flèche ↑).</li><li>Choisis <b>« Sur l’écran d’accueil »</b> puis <b>Ajouter</b>.</li></ol>'
+      : /SamsungBrowser/i.test(ua)
+        ? '<ol class="install-steps"><li>Touche le menu <b>☰</b> en bas à droite.</li><li>Choisis <b>« Ajouter la page à »</b> puis <b>« Écran d’accueil »</b>.</li></ol>'
+        : /Firefox/i.test(ua)
+          ? '<ol class="install-steps"><li>Touche le menu <b>⋮</b>.</li><li>Choisis <b>« Installer »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li></ol>'
+          : '<ol class="install-steps"><li>Touche le menu <b>⋮</b> en haut à droite de Chrome.</li><li>Choisis <b>« Installer l’appli »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li><li>Confirme avec <b>Installer</b>.</li></ol>';
+    await modal({ title: '📲 Installer l’appli', body: `${steps}<p class="small muted">L’icône 🎄 apparaîtra sur ton écran d’accueil. Ouvre ensuite l’appli depuis cette icône.</p>`, confirm: 'Compris', cancel: null });
   }));
   $('.notif-on')?.addEventListener('click', async () => { await enableNotif(); rerender(); });
   $('.notif-off')?.addEventListener('click', () => { localStorage.setItem(NKEY, '0'); toast('Notifications coupées', 'ok'); rerender(); });

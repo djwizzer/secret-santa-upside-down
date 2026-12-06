@@ -715,3 +715,5 @@ a.board-row:active { background: rgba(255, 255, 255, .05); }
 .how-now { font-style: normal; font-size: .72rem; font-weight: 800; color: #1a1208; background: var(--gold); border-radius: 99px; padding: 1px 7px; margin-left: 4px; }
 .how-faq { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); text-align: left; }
 .how-faq p { font-size: .9rem; margin: 6px 0; line-height: 1.45; }
+.install-steps { text-align: left; padding-left: 20px; line-height: 1.6; }
+.install-steps li { margin: 6px 0; }

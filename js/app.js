@@ -897,11 +897,40 @@ function rewardHtml(r) {
   return `<div class="reward card glow">${r.title ? `<p class="eyebrow">${esc(r.title)}</p>` : ''}<p>${r.text}</p>${r.legend ? `<h4>Page de légende</h4>${legendTable(new Map(r.legend))}` : ''}</div>`;
 }
 
+// Historique des énigmes résolues par le joueur (date, points, joker).
+async function historyHtml(story, allBonus) {
+  const p = state.me.participant;
+  const prog = p.progress || {};
+  const jokers = new Set(p.jokers || []);
+  let lines = [];
+  try { lines = scoreBoard(await backend.list('participants'), state.config).get(state.me.pid)?.lines || []; } catch { /* sans points */ }
+  const ptsOf = (k) => lines.filter((l) => l[2] === k).reduce((n, l) => n + l[1], 0);
+  const title = (k) => {
+    const st = story.steps.find((x) => x.id === k);
+    if (st) return st.title;
+    const b = allBonus.find((x) => x.id === k);
+    return b ? `🎲 ${b.title}` : null;
+  };
+  const items = Object.entries(prog)
+    .filter(([k, v]) => typeof v === 'string' && (k.startsWith('act') || CHAPTERS.includes(k) || k.startsWith('b_')) && title(k))
+    .sort((a, b) => String(b[1]).localeCompare(String(a[1])));
+  if (!items.length) return `<h3 class="section">📜 Mon historique</h3><div class="card"><p class="muted">Aucune énigme résolue pour l’instant. À toi de jouer !</p></div>`;
+  const total = items.reduce((n, [k]) => n + ptsOf(k), 0);
+  const fmt = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  return `<h3 class="section">📜 Mon historique <small class="muted">(${items.length} résolue${items.length > 1 ? 's' : ''} · ${total} pts)</small></h3>
+    <div class="card history"><ol>${items.map(([k, at]) => {
+      const pts = ptsOf(k); const open = !k.startsWith('b_') || allBonus.find((b) => b.id === k)?.open;
+      const inner = `<span class="h-ico">${jokers.has(k) ? '🃏' : '✅'}</span><span class="h-body"><b>${esc(title(k))}</b><small>${esc(fmt(at))}${jokers.has(k) ? ' · avec un joker' : ''}</small></span><span class="h-pts ${pts < 0 ? 'neg' : ''}">${pts ? `${pts > 0 ? '+' : ''}${pts}` : ''}</span>`;
+      return `<li>${open ? `<a href="#/enigme/${esc(k)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
+    }).join('')}</ol></div>`;
+}
+
 async function pageRiddles() {
   const story = await loadStory();
   const { game } = state.config;
   const progress = state.me.participant.progress || {};
-  const bonus = (await backend.list('bonus')).filter((b) => b.open);
+  const allBonus = await backend.list('bonus');
+  const bonus = allBonus.filter((b) => b.open);
   const chapters = story.steps.filter((s) => s.kind === 'chapter');
   view().innerHTML = shell(`
     ${isKid(state.me.participant) ? `<div class="card gains"><p class="eyebrow">Chaque chapitre résolu te rapporte</p>
@@ -924,6 +953,7 @@ async function pageRiddles() {
     </div>
     ${bonus.length ? `<h3 class="section">Énigmes bonus & surprises</h3><div class="acts">${bonus.map((b) => `
       <a class="act card ${progress[b.id] ? 'done' : ''}" href="#/enigme/${esc(b.id)}"><span class="act-n">✦</span><span class="act-body"><b>${esc(b.title)}</b><small>${progress[b.id] ? 'Résolue' : 'Disponible'}</small></span><span class="act-state">${progress[b.id] ? '✓' : '›'}</span></a>`).join('')}</div>` : ''}
+    ${await historyHtml(story, allBonus)}
     <h3 class="section">Ta légende</h3>
     ${LEGEND_HELP}
     <div class="card">${legendTable(state.config.game.legendFull ? fullLegend() : collectedLegend(state.me.pid))}</div>`, { title: 'Les chapitres' });

@@ -1233,3 +1233,7 @@ details.gains ul { font-size: .9rem; }
   background: linear-gradient(180deg, #ff3b3b, #b3121a); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); box-shadow: 0 6px 0 #6e0a10, 0 0 24px rgba(255, 43, 43, .55); position: relative; }
 .duel-go:active { transform: translateY(4px); box-shadow: 0 2px 0 #6e0a10, 0 0 18px rgba(255, 43, 43, .5); }
 .duel-go::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 34px rgba(255, 60, 60, .9); opacity: 0; animation: glowop 1.8s ease-in-out infinite; pointer-events: none; }
+.quiz-all { display: block; width: 100%; margin: 0 0 12px; min-height: 46px; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--neon2, #3bd5ff); background: rgba(59, 213, 255, .1); color: #fff; font: 1.25rem/1.2 var(--mono); letter-spacing: .05em; cursor: pointer; box-shadow: 0 0 14px rgba(59, 213, 255, .25); }
+.quiz-all small { display: block; font-size: .95rem; opacity: .7; }
+.cab-rank .cr-s { font-size: .85rem; }
+.cab-rank small { margin-left: 4px; }

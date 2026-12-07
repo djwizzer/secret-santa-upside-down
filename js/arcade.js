@@ -64,6 +64,7 @@ export async function arcadeHome(me, game = {}) {
     <h3 class="arc-h">🕹️ Les bornes</h3>
     <div class="cabs">${ARCADE.filter((g) => !g.quiz).map((g) => cabWrap(g, boards[g.id], me)).join('')}</div>
     <h3 class="arc-h">🧠 Quiz culture générale</h3>
+    <button type="button" class="quiz-all" id="quiz-all">🧠 Classement général des quiz <small>(tous les thèmes additionnés)</small></button>
     <div class="cabs quiz">${ARCADE.filter((g) => g.quiz).map((g) => cabWrap(g, boards[g.id], me, true)).join('')}</div>
     <h3 class="arc-h">👑 Hall of Fame</h3>
     <div class="hiscores">${hall.length ? `<ol>${hall.map(([pid, n], i) => `<li class="${pid === me.pid ? 'me' : ''}"><i>${medal[i] || `${i + 1}.`}</i>${avatarHtml(people.find((x) => x.id === pid), 28)}<span>${esc(pName(pid).toUpperCase())}</span><b>+${n} pts</b></li>`).join('')}</ol>` : '<p class="muted">Personne sur les podiums pour l’instant. À toi de jouer !</p>'}</div>
@@ -73,7 +74,7 @@ export async function arcadeHome(me, game = {}) {
 // Petit bouton « Classement » sous chaque borne : ouvre le classement complet du jeu.
 let homeData = null;
 function cabWrap(g, b, me, small = false) {
-  return `<div class="cab-wrap">${cabinet(g, b, me, small)}<button type="button" class="cab-rank" data-g="${g.id}" style="--c:${g.c}" ${b.length ? '' : 'disabled'}>🏆 ${small ? '' : 'Classement '}<small>${b.length}</small></button></div>`;
+  return `<div class="cab-wrap">${cabinet(g, b, me, small)}<button type="button" class="cab-rank" data-g="${g.id}" style="--c:${g.c}" ${b.length ? '' : 'disabled'}>🏆 ${small ? '<span class="cr-s">Classement</span>' : 'Classement '}<small>${b.length}</small></button></div>`;
 }
 function rankList(g, b, me, people) {
   const row = (x, i) => `<li class="${x.pid === me.pid ? 'me' : ''}"><i>${medal[i] || `${i + 1}.`}</i>${avatarHtml(people.find((p) => p.id === x.pid), 24)}<span>${esc((people.find((p) => p.id === x.pid)?.firstName || x.name).toUpperCase())}</span><b>${esc(fmt(g, x.best))}</b></li>`;
@@ -82,7 +83,23 @@ function rankList(g, b, me, people) {
   return `<div class="hiscores rk-card"><ol>${top.map(row).join('')}</ol>
     ${rest.length ? `${mi >= 5 ? `<ol start="${mi + 1}" class="rk-mine">${row(b[mi], mi)}</ol>` : ''}<details class="rk-more"><summary>Voir tout le monde (${b.length})</summary><ol>${rest.map((x, i) => row(x, i + 5)).join('')}</ol></details>` : ''}</div>`;
 }
+// Classement général des quiz : somme des meilleurs scores de chaque thème.
+function quizTotals() {
+  const tot = {};
+  for (const g of ARCADE.filter((x) => x.quiz)) for (const x of homeData.boards[g.id] || []) {
+    const t = tot[x.pid] || (tot[x.pid] = { pid: x.pid, name: x.name, best: 0, n: 0 });
+    t.best += x.best; t.n += 1;
+  }
+  return Object.values(tot).sort((a, b) => b.best - a.best || a.name.localeCompare(b.name));
+}
 export function bindArcadeHome() {
+  $('#quiz-all')?.addEventListener('click', () => {
+    if (!homeData) return;
+    const b = quizTotals();
+    const g = { quiz: true, unit: 'pts' };
+    const nq = ARCADE.filter((x) => x.quiz).length;
+    modal({ title: '🧠 Classement général des quiz', body: b.length ? `${rankList(g, b, homeData.me, homeData.people)}<p class="small muted">Total des meilleurs scores sur les ${nq} thèmes. Joue tous les thèmes pour grimper !</p>` : '<p class="muted">Personne n’a encore joué aux quiz.</p>', confirm: 'Fermer', cancel: null });
+  });
   document.querySelectorAll('.cab-rank').forEach((btn) => btn.addEventListener('click', () => {
     if (!homeData) return;
     const g = byId[btn.dataset.g];

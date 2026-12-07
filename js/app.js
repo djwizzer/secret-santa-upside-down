@@ -7,7 +7,7 @@ import {
 } from './ui.js';
 import {
   loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
-  drawStatus, revealMine, cachedReveal, clearCachedReveals, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
+  drawStatus, revealMine, cachedReveal, clearCachedReveals, autoUnlock, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
   scoreBoard, stepGain, surpriseFor, nameState, NAME_CHAPTERS, chaptersSolved, recordGuess, checkGuess, POINTS,
   CLUE_CHAPTERS, CLUES_PER_CHAPTER, clueChaptersSolved, revealState, cachedClues, revealClues, isKid, isGuest, outOfDraw,
 } from './game.js';
@@ -736,6 +736,8 @@ async function pageLanding() {
       if (fresh?.uid !== backend.user().uid) throw new Error('Ce compte a été réinitialisé. Demande ton nouveau lien à l’organisateur.');
       localStorage.setItem(PLAYER_KEY, JSON.stringify({ pid: entry.pid, k: entry.k, login: e.target.who.value.trim() }));
       await loadSession();
+      // Le code de connexion est aussi celui du tirage : on rouvre tout seul ce qui l'était déjà.
+      await autoUnlock(entry.pid, e.target.pin.value, await backend.list('participants').catch(() => []));
       sfx('success'); toast('Connecté', 'ok');
       location.hash = '#/'; render();
     } catch (err) { sfx('error'); toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Entrer'; }
@@ -1298,7 +1300,14 @@ async function pageDraw() {
   const solved = localRewards(state.me.pid).act2 || (state.me.participant.progress || {}).act2;
   if (!solved) return pageRiddle('act2');
   const cached = cachedReveal(state.me.pid);
-  if (cached) return showReveal(cached);
+  if (cached) {
+    // Première fois sur cet appareil : on garde l'effet de révélation.
+    const seenKey = `hk-seen-reveal-${state.me.pid}`;
+    const first = !localStorage.getItem(seenKey);
+    localStorage.setItem(seenKey, '1');
+    if (first) { sfx('rumble'); sfx('reveal'); }
+    return showReveal(cached, first);
+  }
   view().innerHTML = shell(`
     <section class="card narrow center">
       <p class="eyebrow">Acte III</p>
@@ -1313,7 +1322,7 @@ async function pageDraw() {
     e.preventDefault();
     const btn = e.target.querySelector('button');
     btn.disabled = true; btn.textContent = 'Ouverture du portail...';
-    try { const r = await revealMine(state.me.pid, e.target.pin.value); sfx('rumble'); sfx('reveal'); await showReveal(r, true); bindCommon(); }
+    try { const r = await revealMine(state.me.pid, e.target.pin.value); localStorage.setItem(`hk-seen-reveal-${state.me.pid}`, '1'); sfx('rumble'); sfx('reveal'); await showReveal(r, true); bindCommon(); }
     catch (err) { sfx('error'); toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Révéler'; }
   });
 }

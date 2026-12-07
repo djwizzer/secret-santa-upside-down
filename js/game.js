@@ -509,17 +509,19 @@ export async function resetDraw() {
 }
 
 const revealKey = (pid) => `hk-reveal-${DEMO ? 'demo-' : ''}${pid}`;
+// Gardé sur l'appareil (localStorage) : plus besoin de retaper son code à chaque visite.
+// Effacé à la déconnexion, puis rouvert tout seul à la connexion suivante (le code de connexion est le même).
 export function cachedReveal(pid) {
-  try { return JSON.parse(sessionStorage.getItem(revealKey(pid)) || 'null'); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(revealKey(pid)) || sessionStorage.getItem(revealKey(pid)) || 'null'); } catch { return null; }
 }
 export function clearCachedReveals() {
-  Object.keys(sessionStorage).filter((k) => k.startsWith('hk-reveal-') || k.startsWith('hk-clues-')).forEach((k) => sessionStorage.removeItem(k));
+  for (const st of [sessionStorage, localStorage]) Object.keys(st).filter((k) => k.startsWith('hk-reveal-') || k.startsWith('hk-clues-')).forEach((k) => st.removeItem(k));
 }
 const cluesKey = (pid) => `hk-clues-${pid}`;
 export function cachedClues(pid) {
   const r = cachedReveal(pid);
   if (r?.secret) return r.secret;
-  try { return JSON.parse(sessionStorage.getItem(cluesKey(pid)) || 'null'); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(cluesKey(pid)) || sessionStorage.getItem(cluesKey(pid)) || 'null'); } catch { return null; }
 }
 // Déchiffre uniquement les indices sur la personne à gâter (pas le tirage complet).
 export async function revealClues(pid, pin) {
@@ -529,7 +531,7 @@ export async function revealClues(pid, pin) {
   let priv;
   try { priv = await unwrapPrivateKey(p.encPrivKey, keySecret(pin, pid)); } catch { throw new Error('Code secret incorrect.'); }
   const secret = JSON.parse(await hybridDecrypt(priv, d.clues));
-  sessionStorage.setItem(cluesKey(pid), JSON.stringify(secret));
+  localStorage.setItem(cluesKey(pid), JSON.stringify(secret));
   return secret;
 }
 export async function revealMine(pid, pin) {
@@ -541,8 +543,21 @@ export async function revealMine(pid, pin) {
   let data;
   try { data = JSON.parse(await rsaDecrypt(priv, d.ct)); } catch { throw new Error('Ce tirage n’a pas été fait avec ta clé actuelle. Préviens l’organisateur.'); }
   if (d.clues) { try { data.secret = JSON.parse(await hybridDecrypt(priv, d.clues)); } catch { /* pas d'indices */ } }
-  sessionStorage.setItem(revealKey(pid), JSON.stringify(data));
+  localStorage.setItem(revealKey(pid), JSON.stringify(data));
   return data;
+}
+
+// À la connexion : on rouvre tout seul ce qui était déjà accessible (canal avec son Santa, et tirage si révélé).
+export async function autoUnlock(pid, pin, people) {
+  try {
+    if (!await backend.get('final/result')) return;
+    const me = people.find((p) => p.id === pid);
+    if (!me || outOfDraw(me)) return;
+    const rv = revealState(await loadConfig(), people, pid);
+    const solved = (me.progress || {}).act2;
+    if (rv.open && solved) await revealMine(pid, pin);
+    else await revealClues(pid, pin);
+  } catch { /* pas grave : il pourra l'ouvrir à la main */ }
 }
 
 // ---------- Finale ----------

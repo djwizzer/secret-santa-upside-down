@@ -1308,7 +1308,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
         </form>`}
         <div class="helpers">
           ${hints.length ? `<div id="hint-list" class="hint-list"></div><button class="btn small ghost" type="button" id="hint"></button>` : ''}
-          ${step.j ? `<button class="btn small joker" type="button" id="joker" ${jokersLeft ? '' : 'disabled'}>🃏 Utiliser un joker (${jokersLeft} restant${jokersLeft > 1 ? 's' : ''})</button>` : step.kind === 'bonus' ? `<p class="small muted joker-note">🃏 Pas de joker sur les énigmes surprises : c’est une course ! Tes ${jokersLeft} joker${jokersLeft > 1 ? 's' : ''} servent pour les <a href="#/enigmes">chapitres</a>.</p>` : ''}
+          ${step.j ? `<button class="btn small joker" type="button" id="joker" ${jokersLeft ? '' : 'disabled'}>🃏 Utiliser un joker (${jokersLeft} restant${jokersLeft > 1 ? 's' : ''})</button>` : step.kind === 'bonus' ? '<p class="small muted joker-note">🃏 Pas de joker sur cette énigme.</p>' : ''}
         </div>`}
       </div>
       ${legendNote}
@@ -1327,7 +1327,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
   drawHints();
   $('#hint')?.addEventListener('click', () => { shown++; localStorage.setItem(hintKey, shown); sfx('bulb'); drawHints(); });
   $('#joker')?.addEventListener('click', async () => {
-    if (!await modal({ title: 'Utiliser un joker ?', body: `<p>Le joker résout ce passage à ta place et te donne sa récompense. Il te reste <b>${jokersLeft}</b> joker${jokersLeft > 1 ? 's' : ''} pour toute la partie.</p>`, confirm: '🃏 Utiliser' })) return;
+    if (!await modal({ title: 'Utiliser un joker ?', body: `<p>Le joker résout ce passage à ta place et te donne sa récompense. Il te reste <b>${jokersLeft}</b> joker${jokersLeft > 1 ? 's' : ''} pour toute la partie.</p>${step.kind === 'bonus' ? `<p class="small muted">Sur une énigme surprise, le joker rapporte <b>+${POINTS.joker} pts</b> (pas de place sur le podium).</p>` : ''}`, confirm: '🃏 Utiliser' })) return;
     try {
       await useJoker(state.me, step, salt);
       toast('Joker utilisé !', 'ok'); sfx('success');

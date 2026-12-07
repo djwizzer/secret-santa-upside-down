@@ -3,7 +3,7 @@
 import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { hashAnswer, encryptWithSecret, normalize, randomId } from '../js/crypto.js';
+import { hashAnswer, encryptWithSecret, normalize, randomId, hide } from '../js/crypto.js';
 
 const [src, out] = process.argv.slice(2);
 const { BONUS_SOURCE } = await import(pathToFileURL(resolve(src)).href);
@@ -31,7 +31,7 @@ for (const it of ordered) {
     hashes.push(await hashAnswer(a, salt));
     rewards.push(await encryptWithSecret(`${salt}:${a}`, JSON.stringify({ title: 'Énigme surprise', text: 'Bien joué ! Les points sont ajoutés au tableau de Hawkins.' }), 20000));
   }
-  items.push({ q: it.q, hints: it.hints, hashes, rewards, ...(it.st ? { st: true } : {}), ...(it.kid ? { kid: true } : {}), ...(it.v ? { v: it.v } : {}), t: topicOf(it) });
+  items.push({ q: it.q, hints: it.hints, hashes, rewards, j: hide(answers[0]), ...(it.st ? { st: true } : {}), ...(it.kid ? { kid: true } : {}), ...(it.v ? { v: it.v } : {}), t: topicOf(it) });
 }
 const header = '// Fichier généré par tools/build-bonus.mjs. Réponses hachées.\n// ⚠️ ZONE SPOILER : ne lis pas ce fichier si tu joues.\n';
 writeFileSync(out, header + `export const BONUS_BANK = ${JSON.stringify({ salt, items }, null, 1)};\n`);

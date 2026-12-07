@@ -186,7 +186,7 @@ export async function surpriseFor(bonus, pid, noST = false, kid = false) {
     k = bonus.n || 0;
   }
   const item = bank.items[order[k % order.length]];
-  return { step: { id: bonus.id, kind: 'bonus', surprise: true, title: bonus.title, intro: 'Une énigme surprise vient de tomber ! Chacun a la sienne. Les plus rapides gagnent le plus de points.', question: item.q, hints: item.hints, hashes: item.hashes, rewards: item.rewards }, salt: bank.salt };
+  return { step: { id: bonus.id, kind: 'bonus', surprise: true, title: bonus.title, intro: 'Une énigme surprise vient de tomber ! Chacun a la sienne. Les plus rapides gagnent le plus de points.', question: item.q, hints: item.hints, hashes: item.hashes, rewards: item.rewards, ...(item.j ? { j: item.j } : {}) }, salt: bank.salt };
 }
 export const SURPRISE_TOPICS = [
   ['mix', '🎲 Tout mélangé'], ['logique', '🧩 Logique et intrus'], ['calcul', '🔢 Calcul et suites'], ['rebus', '🖼️ Rébus et films en émojis'],
@@ -494,6 +494,7 @@ export function scoreBoard(people, cfg) {
     });
     for (const k of Object.keys(prog).filter((x) => x.startsWith('b_'))) {
       if (kid) { add(POINTS.bonus, 'Énigme bonus', k); continue; }
+      if (jokers.has(k)) { add(POINTS.joker, 'Énigme bonus (joker)', k); continue; }
       const r = rankOf[k]?.[p.id] ?? 99;
       add(POINTS.bonusRank[r] ?? POINTS.bonus, `Énigme bonus (${r + 1}${r ? 'e' : 'er'})`, k);
     }

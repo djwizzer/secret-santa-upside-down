@@ -7,7 +7,7 @@ import {
 } from './ui.js';
 import {
   loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
-  drawStatus, revealMine, cachedReveal, clearCachedReveals, autoUnlock, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
+  drawStatus, revealMine, cachedReveal, clearCachedReveals, autoUnlock, recoverRewards, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
   scoreBoard, stepGain, surpriseFor, nameState, NAME_CHAPTERS, chaptersSolved, recordGuess, checkGuess, POINTS,
   CLUE_CHAPTERS, CLUES_PER_CHAPTER, clueChaptersSolved, revealState, cachedClues, revealClues, isKid, isGuest, outOfDraw,
 } from './game.js';
@@ -1088,6 +1088,7 @@ async function pageTheirList() {
 }
 
 async function pageDossier() {
+  if (state.me) await recoverRewards(state.me);
   const story = await loadStory();
   const rewards = localRewards(state.me.pid);
   const entries = story.steps.map((s) => ({ id: s.id, r: rewards[s.id] }));
@@ -1144,6 +1145,7 @@ async function historyHtml(story, allBonus) {
 }
 
 async function pageRiddles() {
+  if (state.me) await recoverRewards(state.me);
   const [story, allBonus] = await Promise.all([loadStory(), backend.list('bonus')]);
   const { game } = state.config;
   const progress = state.me.participant.progress || {};
@@ -1192,6 +1194,7 @@ async function pageRiddles() {
 }
 
 async function pageRiddle(id, { onSolvedHref } = {}) {
+  if (state.me) await recoverRewards(state.me);
   const story = await loadStory();
   let base = story.steps.find((s) => s.id === id);
   let salt = story.salt;
@@ -1360,6 +1363,7 @@ async function showReveal(r, animate = false) {
 
 // ---------- Acte IV : la soirée ----------
 async function pageParty() {
+  if (state.me) await recoverRewards(state.me);
   const { event, game } = state.config;
   if (!game.act4) {
     const cd = countdown(event.date);

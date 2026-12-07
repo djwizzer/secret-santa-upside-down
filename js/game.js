@@ -250,6 +250,27 @@ export async function solveStep(me, step, answer, salt) {
   return reward;
 }
 
+// Récompenses perdues (autre appareil, navigateur vidé...) : on les retrouve pour les étapes déjà résolues.
+// La réponse « joker » de la variante du joueur suffit à les redéchiffrer, rien de nouveau n'est dévoilé.
+let recoveredFor = '';
+export async function recoverRewards(me) {
+  const progress = me?.participant?.progress || {};
+  const key = me?.pid + ':' + Object.keys(progress).sort().join(',');
+  if (!me?.pid || recoveredFor === key) return;
+  recoveredFor = key;
+  const have = localRewards(me.pid);
+  const story = await loadStory();
+  for (const base of story.steps) {
+    if (!progress[base.id] || have[base.id]) continue;
+    try {
+      const step = { ...base, ...pickVariant(base, me.pid, !!me.participant.noST, isKid(me.participant)) };
+      if (!step.j) continue;
+      const reward = await tryAnswer(step, unhide(step.j), story.salt);
+      if (reward) saveReward(me.pid, step.id, reward);
+    } catch { /* on réessaiera plus tard */ }
+  }
+}
+
 // ---------- Jokers ----------
 export function jokersRemaining(participant, game) {
   return Math.max(0, (Number(game?.jokers) || 0) - (participant?.jokers || []).length);

@@ -282,6 +282,19 @@ service cloud.firestore {
         && request.resource.data.at is string;
     }
     // En ligne / hors ligne : chaque joueur met à jour sa propre présence (une date, rien d'autre).
+    // Statistiques de connexion (une ligne par joueur et par jour) : lisibles par l'organisateur seulement.
+    match /visits/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if signedIn() && ownsOrParent(request.resource.data.p)
+        && id == request.resource.data.p + '_' + request.resource.data.d
+        && request.resource.data.keys().hasOnly(['p', 'd', 'n', 'h', 'm', 'first', 'last'])
+        && request.resource.data.d is string && request.resource.data.d.size() == 8
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 500
+        && request.resource.data.m is int && request.resource.data.m >= 0 && request.resource.data.m <= 1440
+        && request.resource.data.h is map && request.resource.data.h.size() <= 24
+        && request.resource.data.first is string && request.resource.data.first.size() <= 40
+        && request.resource.data.last is string && request.resource.data.last.size() <= 40;
+    }
     match /presence/{pid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && ownsOrParent(pid)

@@ -1359,3 +1359,34 @@ details.gains ul { font-size: .9rem; }
 .empty-wish > span { font-size: 2rem; }
 .empty-wish p { margin: 0; font-size: .9rem; color: var(--muted); }
 .empty-wish p b { color: var(--text); }
+
+/* ---------- Admin : panneau Stats ---------- */
+.stpanel > p { margin: 0 0 10px; }
+.st-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.st-kpi { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); min-width: 0; }
+.st-kpi b { font-family: var(--mono); font-size: 1.6rem; line-height: 1; color: var(--gold); }
+.st-kpi span { font-size: .72rem; color: var(--text); line-height: 1.2; }
+.st-kpi small { font-size: .66rem; color: var(--muted); }
+.st-card { padding: 12px; }
+.st-card h3 { margin: 0 0 8px; font-size: .95rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.st-card h3 small { font-size: .7rem; font-weight: 400; color: var(--muted); }
+.st-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.st-grid { stroke: rgba(255, 255, 255, .07); stroke-width: 1; }
+.st-grid.base { stroke: rgba(255, 255, 255, .25); }
+.st-ax { fill: var(--muted); font-size: 8px; font-family: inherit; }
+.st-bar { fill: #e0b532; }
+.st-bar.hl { fill: var(--gold); }
+.st-hit { cursor: pointer; }
+.st-hit.on .st-bar, .st-hit:hover .st-bar { fill: #fff2b0; }
+.st-tip { position: absolute; z-index: 60; pointer-events: none; padding: 6px 10px; border-radius: 8px; background: #000; border: 1px solid var(--gold); color: var(--text); font-size: .8rem; white-space: nowrap; box-shadow: 0 4px 16px rgba(0, 0, 0, .6); }
+.st-table-wrap { overflow-x: auto; margin: 0 -4px; }
+.st-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.st-table th, .st-table td { padding: 7px 4px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.st-table thead th { font-size: .66rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.st-table tbody th { font-weight: 700; }
+.st-table td b { margin-left: 6px; }
+.st-table small { color: var(--muted); font-weight: 400; }
+.st-mini { display: inline-block; vertical-align: middle; width: 44px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.st-mini i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+.st-last { color: var(--muted); }
+.admin-tabs { flex-wrap: wrap; overflow: visible; }

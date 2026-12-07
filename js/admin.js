@@ -14,17 +14,19 @@ import { ymdOf, duelDraw, duelEligible, ARCADE_META, isKid } from './game.js';
 const view = () => $('#view');
 const TABS = [
   ['apercu', '📋 Aperçu'], ['evenement', '📅 Événement'], ['participants', '👥 Participants'],
-  ['tirage', '🎲 Tirage'], ['jeu', '🔦 Jeu'], ['compte', '🔑 Compte'],
+  ['tirage', '🎲 Tirage'], ['jeu', '🔦 Jeu'], ['stats', '📊 Stats'], ['compte', '🔑 Compte'],
 ];
 const inviteLink = (pid, key) => `${location.origin}${location.pathname}#/rejoindre?p=${pid}&k=${key}`;
 
 export async function pageAdmin(tab = 'apercu') {
   if (!state.isAdmin) return adminGate();
-  const body = await ({ apercu, evenement, participants, tirage, jeu, compte }[tab] || apercu)();
+  const stats = async () => (await import('./stats.js')).statsTab();
+  const body = await ({ apercu, evenement, participants, tirage, jeu, stats, compte }[tab] || apercu)();
   view().innerHTML = shell(`
     <nav class="admin-tabs">${TABS.map(([id, l]) => `<a href="#/admin/${id}" class="${id === tab ? 'active' : ''}">${l}</a>`).join('')}<a href="${DEMO ? '#/test' : '?demo=1#/test'}" class="test-tab">🧪 Mode test</a></nav>
     ${body}`, { title: 'Tableau de bord', nav: false });
-  bind[tab]?.();
+  if (tab === 'stats') (await import('./stats.js')).bindStats();
+  else bind[tab]?.();
   startTicker();
   $('#logout')?.addEventListener('click', logout);
 }

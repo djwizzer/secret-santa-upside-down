@@ -21,6 +21,7 @@ import { mountGame } from './games.js';
 import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
 import { appCardsHtml, bindAppCards, registerSW, saveReminders, isStandalone, notifState, startUpdateWatch } from './pwa.js';
 import { startTicker } from './monitor.js';
+import { trackVisit, stopVisits } from './visits.js';
 import { startPresence, stopPresence, refreshPresence, loadPresence, dot as presDot } from './presence.js';
 import { ADVENT, adventToday, adventKey, adventOpened, visibleAchievements, unlocked, wornHtml, trophies } from './extras.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage, fitChat, setChatOptions } from './chat.js';
@@ -66,6 +67,7 @@ export function playAsKid(kidId) {
 export async function logout() {
   sessionStorage.removeItem(AS_KID_KEY);
   stopPresence();
+  stopVisits();
   await backend.signOut();
   clearCachedReveals();
   stopChat();
@@ -184,6 +186,7 @@ function bindCommon() {
     const pres = featureOn('presence');
     setChatOptions({ presence: pres });
     startChat(state.me); updateChatBadge(); updateRiddleBadge();
+    trackVisit(state.me.pid);
     if (pres) { startPresence(state.me.pid); refreshPresence(); }
   }
   bindSoundButton();

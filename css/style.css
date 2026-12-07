@@ -1287,3 +1287,35 @@ details.gains ul { font-size: .9rem; }
 .lg-how li b { color: var(--gold); }
 .legend-help .lg-tip { margin: 8px 0 0; font-size: .78rem; color: var(--muted); }
 .sym-how { margin-top: 14px; } .sym-how h3 { margin: 0 0 4px; } .sym-how .btn { margin-top: 10px; }
+
+/* ---------- QG : Ta progression ---------- */
+.tiles3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tiles3 .tile { min-height: 92px; padding: 10px 4px; }
+.prog-card { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.pg-steps { display: flex; align-items: flex-start; }
+.pg-st { flex: 0 0 auto; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); }
+.pg-st i { font-style: normal; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 1rem; background: rgba(0, 0, 0, .35); border: 1px solid var(--line); }
+.pg-st small { font-size: .66rem; text-align: center; line-height: 1.15; }
+.pg-st.done i { background: rgba(59, 255, 122, .14); border-color: rgba(59, 255, 122, .5); color: var(--green); font-weight: 800; }
+.pg-st.done small { color: var(--text); }
+.pg-st.cur i { border-color: var(--gold); box-shadow: 0 0 10px rgba(255, 210, 59, .35); }
+.pg-st.cur small { color: var(--gold); }
+.pg-line { flex: 1; height: 2px; margin-top: 17px; background: var(--line); }
+.pg-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .9rem; }
+.pg-head b { color: var(--gold); font-size: 1.15rem; }
+.pg-segs { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-top: -6px; }
+.pg-seg { height: 30px; border-radius: 6px; display: grid; place-items: center; text-decoration: none; font-size: .62rem; font-weight: 700; color: var(--muted); background: rgba(255, 255, 255, .04); border: 1px dashed rgba(255, 255, 255, .12); }
+.pg-seg.open { border: 1px solid var(--gold); color: var(--gold); background: rgba(255, 210, 59, .08); }
+.pg-seg.done { border: 1px solid transparent; background: linear-gradient(180deg, #2fd36a, #1a9c4a); color: #04140a; }
+.pg-go { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; white-space: normal; line-height: 1.25; }
+.pg-go small { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.pg-ok { margin: 0; font-size: .85rem; color: var(--muted); text-align: center; }
+.pg-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pg-chip { text-align: center; padding: 7px 8px; border-radius: 999px; font-size: .76rem; color: var(--text); text-decoration: none; background: rgba(0, 0, 0, .3); border: 1px solid var(--line); white-space: nowrap; }
+.pg-chip b { color: var(--gold); }
+.pg-chip.warn { border-color: rgba(255, 43, 43, .6); }
+.pg-sym { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; text-decoration: none; color: var(--text); background: linear-gradient(90deg, rgba(255, 43, 43, .14), rgba(255, 210, 59, .08)); border: 1px solid rgba(255, 43, 43, .45); }
+.pg-sym-g { font-size: 1.9rem; line-height: 1; color: var(--gold); }
+.pg-sym-l { font-family: var(--title); font-size: 1.9rem; line-height: 1; color: var(--red); font-weight: 700; text-shadow: 0 0 10px rgba(255, 43, 43, .5); }
+.pg-sym-t { flex: 1; display: flex; flex-direction: column; }
+.pg-sym-t small { font-size: .72rem; color: var(--muted); }

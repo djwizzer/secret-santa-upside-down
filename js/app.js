@@ -492,23 +492,6 @@ async function pageHome() {
   const nv = nameState(state.config, people, state.me.pid);
   const kid = isKid(p);
   const solo = outOfDraw(p); // enfant ou invité : hors tirage
-  const kidActs = [
-    { n: 'I', t: step('act1').title, href: '#/portail', open: game.act1, done: !!progress.act1, sub: progress.act1 ? 'Portail franchi' : 'Une énigme pour entrer' },
-    { n: '🎁', t: 'Ta liste de cadeaux', href: '#/mini', open: true, done: myMinis.length > 0, sub: `${myMinis.length} idée${myMinis.length > 1 ? 's' : ''} · tout le monde la voit` },
-    { n: 'II', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
-    { n: 'III', t: step('act2').title, href: '#/enigme/act2', open: rv.open || !!game.act2, done: !!progress.act2, sub: rv.open || game.act2 ? 'Un message dans les lumières' : 'S’ouvre quand le groupe a fini les 3 premiers chapitres' },
-    ...(isGuest(p) && event.miniEnabled ? [{ n: '🍬', t: 'Les mini-listes', href: '#/minis', open: true, done: false, sub: rv.open && draw ? 'Les mini-listes de tout le monde sont visibles' : 'Elles se dévoilent avec le tirage' }] : []),
-    { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
-  ];
-  const acts = solo ? kidActs : [
-    { n: 'I', t: step('act1').title, href: '#/portail', open: game.act1, done: !!progress.act1, sub: progress.act1 ? 'Portail franchi' : 'Une énigme pour entrer' },
-    { n: '🎁', t: 'Ta liste d’envies', href: '#/liste', open: true, done: myWishes.length > 0, sub: `${myWishes.length} idée${myWishes.length > 1 ? 's' : ''} de cadeau` },
-    { n: 'II', t: 'Les chapitres de décembre', href: '#/enigmes', open: chapters.some((c) => game[c]), done: chapters.every((c) => progress[c]), sub: `${chapters.filter((c) => progress[c]).length}/${chapters.length} résolus` },
-    { n: 'III', t: step('act2').title, href: '#/tirage', open: rv.open && !!draw, done: !!cachedReveal(state.me.pid) || !!progress.act2, sub: !draw ? 'Le tirage n’a pas encore eu lieu' : rv.open ? 'Découvre qui tu dois gâter' : revealWaitText(rv) },
-    { n: '🔓', t: 'Le prénom de ton protégé', href: '#/tirage', open: rv.open && nv.open && !!draw, done: nv.open && !!cachedReveal(state.me.pid), sub: nv.open ? 'Révélé ! Ouvre ton tirage' : `${nv.finished}/${nv.total} ont fini les chapitres 4 à 6${nv.at ? ` · le ${formatDate(nv.at.toISOString())}` : ''}` },
-    ...(event.miniEnabled ? [{ n: '🍬', t: 'Les mini-cadeaux', href: '#/minis', open: true, done: false, sub: rv.open && draw ? `Facultatif · pour offrir un p’tit cadeau en plus · ${myMinis.length} idée(s) dans ta mini-liste` : `Facultatif · ${myMinis.length} idée(s) dans ta mini-liste · celles des autres se dévoilent avec le tirage` }] : []),
-    { n: 'IV', t: 'La Soirée', href: '#/soiree', open: game.act4, done: !!progress.finale, sub: game.act4 ? 'C’est maintenant !' : 'Le soir de la fête' },
-  ];
   const sb = scoreBoard(people, state.config);
   const myLines = sb.get(state.me.pid)?.lines || [];
   const board = people.filter((x) => x.uid || (isKid(x) && x.parent)).map((x) => ({ name: x.firstName, pts: sb.get(x.id)?.pts || 0, me: x.id === state.me.pid, kid: isKid(x), guest: isGuest(x), p: x }))
@@ -568,34 +551,21 @@ async function pageHome() {
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
-    <h3 class="section">🎮 Jeux et défis</h3>
-    <nav class="tiles" aria-label="Jeux et défis">${''}
+    <h3 class="section sur-h">🔔 À faire maintenant${nowRows.length + Math.min(3, openBonus.length) ? `<b class="pill-n">${nowRows.length + Math.min(3, openBonus.length)}</b>` : ''}</h3>
+    ${openBonus.length ? `<div class="sur-list">${openBonus.slice(0, 3).map((b) => `<a class="sur-card" href="#/enigme/${esc(b.id)}"><span class="sur-dice">🎲</span><span class="sur-body"><em class="sur-tag">● À RÉSOUDRE</em><b>${esc(b.title.replace(/^🎲\s*/, ''))}</b><small>+${POINTS.bonusRank[0]} pts au 1er · +${POINTS.bonusRank[1]} au 2e · +${POINTS.bonusRank[2]} au 3e</small></span><span class="sur-go">Jouer ›</span><b class="pill-n abs">1</b></a>`).join('')}</div>` : ''}
+    <div class="card now-card">${nowRows.length ? `<ul>${nowRows.map(([href, t, hot]) => `<li><a class="${hot ? 'hot' : ''}" href="${href}"><em class="t">${t}</em><span>›</span></a></li>`).join('')}</ul>` : (openBonus.length ? '' : '<p class="muted now-ok">✅ Rien d’urgent : tu es à jour !</p>')}</div>
+    ${progressCard({ p, game, event, draw, rv, nv, story, solo, kid, myWishes, myMinis })}
+    ${portalCard(people) || (solo ? '' : revealBoard({ rv, draw, people, myWishes, myMinis, game, event }))}
+    <h3 class="section">🎮 Jeux et groupe</h3>
+    <nav class="tiles tiles3" aria-label="Jeux et groupe">
       ${today >= 1 && today <= 24 ? `<a class="card tile ${progress[adventKey(today)] ? '' : 'hot'}" href="#/avent"><span class="tile-e">🗓️</span><b>Calendrier</b><small>${progress[adventKey(today)] ? `${adventOpened(p)}/24 portes` : `Porte n°${today} !`}</small></a>` : ''}
       ${duelTile}
       ${arcadeOpen() ? '<a class="card tile" href="#/arcade"><span class="tile-e">🕹️</span><b>Arcade</b><small>Bats les records</small></a>' : ''}
       <a class="card tile" href="#/trophees"><span class="tile-e">🏆</span><b>Trophées</b><small>Qui mène ?</small></a>
-    </nav>
-    <h3 class="section">👥 Le groupe</h3>
-    <nav class="tiles" aria-label="Le groupe">
       <a class="card tile" href="#/tchat"><span class="tile-e">📻</span><b>Talkie</b><small>${solo ? 'Le groupe' : 'Groupe + Santa'}</small></a>
       ${featureOn('polls') ? `<a class="card tile ${pollsTodo ? 'hot' : ''}" href="#/sondages"><span class="tile-e">📊</span><b>Sondages</b><small>${pollsTodo ? `${pollsTodo} à voter !` : 'Pose ta question'}</small></a>` : ''}
       ${featureOn('tv') ? '<a class="card tile" href="#/tv"><span class="tile-e">📺</span><b>Mode soirée</b><small>Sur la télé</small></a>' : ''}
     </nav>
-    <h3 class="section sur-h">🔔 À faire maintenant${nowRows.length + Math.min(3, openBonus.length) ? `<b class="pill-n">${nowRows.length + Math.min(3, openBonus.length)}</b>` : ''}</h3>
-    ${openBonus.length ? `<div class="sur-list">${openBonus.slice(0, 3).map((b) => `<a class="sur-card" href="#/enigme/${esc(b.id)}"><span class="sur-dice">🎲</span><span class="sur-body"><em class="sur-tag">● À RÉSOUDRE</em><b>${esc(b.title.replace(/^🎲\s*/, ''))}</b><small>+${POINTS.bonusRank[0]} pts au 1er · +${POINTS.bonusRank[1]} au 2e · +${POINTS.bonusRank[2]} au 3e</small></span><span class="sur-go">Jouer ›</span><b class="pill-n abs">1</b></a>`).join('')}</div>` : ''}
-    <div class="card now-card">${nowRows.length ? `<ul>${nowRows.map(([href, t, hot]) => `<li><a class="${hot ? 'hot' : ''}" href="${href}"><em class="t">${t}</em><span>›</span></a></li>`).join('')}</ul>` : (openBonus.length ? '' : '<p class="muted now-ok">✅ Rien d’urgent : tu es à jour !</p>')}</div>
-    ${portalCard(people) || (solo ? '' : revealBoard({ rv, draw, people, myWishes, myMinis, game, event }))}
-    <h3 class="section">🧭 Ton aventure</h3>
-    <div class="acts">
-      ${acts.map((a) => `
-        <a class="act card ${a.open ? '' : 'locked'} ${a.done ? 'done' : ''}" href="${a.open ? a.href : '#/'}" ${a.open ? '' : 'aria-disabled="true"'}>
-          <span class="act-n">${a.n}</span>
-          <span class="act-body"><b>${esc(a.t)}</b><small>${esc(a.sub)}</small></span>
-          <span class="act-state">${a.done ? '✓' : a.open ? '›' : '🔒'}</span>
-        </a>`).join('')}
-    </div>
-    <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Ton dossier</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} récupéré${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} dans les énigmes</small></span><span>›</span></a>
-    ${!solo && draw && rv.open && progress.act2 ? '<a class="card dossier-link sym-link" href="#/symbole"><span class="glyph">✏️</span><span><b>Mon symbole pour le paquet</b><small>Le symbole et la lettre à dessiner sur ton cadeau</small></span><span>›</span></a>' : ''}
     ${solo || !portalCard(people) ? '' : revealCard(rv, draw)}
     ${solo ? '' : santaCard(p, draw)}
     <h3 class="section">Le tableau de Hawkins</h3>
@@ -697,6 +667,55 @@ function revealCard(rv, draw) {
     ${cd ? `<div class="countdown">${esc(cd)}</div>` : ''}
     <p>${rv.mode === 'solo' ? 'Condition : avoir résolu les <b>3 premiers chapitres</b>.' : 'Condition : que <b>tout le groupe</b> ait résolu les 3 premiers chapitres. Motivez les retardataires !'}</p>
     <div class="progress-mini"><b>${rv.finished} / ${rv.total}</b> joueurs prêts<div class="bar"><i style="width:${rv.total ? (rv.finished / rv.total) * 100 : 0}%"></i></div></div>
+  </div>`;
+}
+// ---------- QG : « Ta progression » (étapes, chapitres, légende, symbole du paquet) ----------
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+function progressCard({ p, game, event, draw, rv, nv, story, solo, myWishes, myMinis }) {
+  const pr = p.progress || {};
+  const title = (id) => story.steps.find((x) => x.id === id)?.title || '';
+  const solvedN = CHAPTERS.filter((c) => pr[c]).length;
+  const next = CHAPTERS.find((c) => game[c] && !pr[c]);
+  const st = (icon, label, done, cur, href) => `<a class="pg-st ${done ? 'done' : cur ? 'cur' : ''}" href="${href}"><i>${done ? '✓' : icon}</i><small>${label}</small></a>`;
+  const steps = solo ? [
+    st('🚪', 'Portail', !!pr.act1, !pr.act1, '#/portail'),
+    st('🔦', 'Chapitres', solvedN === CHAPTERS.length, !!pr.act1 && solvedN < CHAPTERS.length, '#/enigmes'),
+    st('🎄', 'Soirée', !!pr.finale, !!game.act4, '#/soiree'),
+  ] : [
+    st('🚪', 'Portail', !!pr.act1, !pr.act1, '#/portail'),
+    st('🎁', 'Tirage révélé', !!pr.act2, !pr.act2 && !!pr.act1, '#/tirage'),
+    st('🔓', 'Prénom', !!(draw && rv.open && nv.open && pr.act2), !!pr.act2 && !nv.open, '#/tirage'),
+    st('🎄', 'Soirée', !!pr.finale, !!game.act4, '#/soiree'),
+  ];
+  const segs = CHAPTERS.map((c, i) => `<a class="pg-seg ${pr[c] ? 'done' : game[c] ? 'open' : ''}" href="${game[c] ? `#/enigme/${c}` : '#/enigmes'}" aria-label="Chapitre ${ROMAN[i]}${pr[c] ? ' (résolu)' : ''}"><span>${ROMAN[i]}</span></a>`).join('');
+  const cta = next ? `<a class="btn primary pg-go" href="#/enigme/${next}"><small>▶ Continuer</small>${esc(title(next))}</a>`
+    : solvedN === CHAPTERS.length ? '<p class="pg-ok">✅ Tous les chapitres sont résolus, bravo !</p>'
+      : '<p class="pg-ok">✅ Tu es à jour. Le prochain chapitre arrive bientôt.</p>';
+  const slots = Math.min(15, Number(draw?.length) || 15);
+  const lp = legendProgress(p, state.me.pid, slots);
+  const lg = game.legendFull ? `${slots}/${slots}` : `${lp.count}/${slots}`;
+  const docs = Object.keys(localRewards(state.me.pid)).length + 1;
+  const chips = [
+    `<a href="#/enigmes" class="pg-chip">🔣 Légende <b>${lg}</b></a>`,
+    `<a href="#/dossier" class="pg-chip">📁 Dossier <b>${docs}</b></a>`,
+    ...(solo ? [] : [`<a href="#/liste" class="pg-chip ${myWishes.length ? '' : 'warn'}">🎁 Ma liste <b>${myWishes.length}</b></a>`]),
+    ...(event.miniEnabled && !solo ? [`<a href="#/minis" class="pg-chip">🍬 Mini <b>${myMinis.length}</b></a>`] : []),
+  ].join('');
+  let sym = '';
+  if (!solo && draw && rv.open && pr.act2) {
+    const r = cachedReveal(state.me.pid);
+    const g = r && (r.s === 'joker' ? JOKER : SYMBOLS[r.s]);
+    sym = g ? `<a class="pg-sym" href="#/symbole"><span class="pg-sym-g">${esc(g.glyph)}</span>${r.l ? `<span class="pg-sym-l">${esc(r.l)}</span>` : ''}<span class="pg-sym-t"><b>À dessiner sur ton paquet</b><small>${esc(g.name)}${r.l ? ` + lettre ${esc(r.l)}` : ''} · ne le montre à personne</small></span><span>›</span></a>`
+      : '<a class="pg-sym" href="#/symbole"><span class="pg-sym-g">✏️</span><span class="pg-sym-t"><b>Ton symbole pour le paquet</b><small>Touche pour l’afficher avec ton code</small></span><span>›</span></a>';
+  }
+  return `<h3 class="section">🧭 Ta progression</h3>
+  <div class="card prog-card">
+    <nav class="pg-steps" aria-label="Grandes étapes">${steps.join('<b class="pg-line"></b>')}</nav>
+    <div class="pg-head"><span>🔦 Chapitres</span><span><b>${solvedN}</b> / ${CHAPTERS.length}</span></div>
+    <div class="pg-segs">${segs}</div>
+    ${cta}
+    <div class="pg-chips">${chips}</div>
+    ${sym}
   </div>`;
 }
 // Canal anonyme avec son Secret Santa : il faut le déchiffrer une fois avec son code secret.

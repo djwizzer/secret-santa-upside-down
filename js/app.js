@@ -883,7 +883,7 @@ function listsNav(cur) {
     ? [['mini', '#/mini', 'Ma liste'], ...(event.miniEnabled || hasOut ? [['minis', '#/minis', 'Mini-listes']] : [])]
     : [['big', '#/liste', 'Ma liste'], ...(event.miniEnabled ? [['mini', '#/mini', 'Ma mini-liste']] : []), ['theirs', '#/sa-liste', 'Sa liste'], ...(event.miniEnabled || hasOut ? [['minis', '#/minis', 'Mini-listes']] : [])];
   if (items.length < 2) return '';
-  return `<nav class="pills" aria-label="Listes">${items.map(([k, h, l]) => `<a href="${h}" class="${k === cur ? 'active' : ''}" ${k === cur ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+  return `<nav class="pills lnav" style="--n:${items.length}" aria-label="Listes">${items.map(([k, h, l]) => `<a href="${h}" class="${k === cur ? 'active' : ''}" ${k === cur ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
 }
 async function pageMyList(kind = 'big') {
   const { event } = state.config;
@@ -1108,11 +1108,19 @@ async function pageTheirList() {
   r.profile = to || await backend.get(`participants/${r.to}`).catch(() => null);
   view().innerHTML = shell(`
     ${listsNav('theirs')}
-    ${nv.open ? `<p class="lead">Tu es le Secret Santa de <b>${esc(to ? fullName(to) : '???')}</b>. Budget : ${esc(state.config.event.budget)} €.</p>`
-    : `<p class="lead">Tu gâtes une <b>personne mystère</b> 🕵️ Budget : ${esc(state.config.event.budget)} €.</p><p class="muted small">${namesWaitText(nv)} Une question ? <a href="#/tchat?c=protege">Écris-lui anonymement</a>.</p>`}
+    <section class="card mission">
+      <p class="eyebrow">🎯 Ta mission secrète</p>
+      <div class="mission-who">${nv.open ? `<span class="mission-ic">🎁</span><b>${esc(to ? fullName(to) : '???')}</b>` : '<span class="mission-ic">🕵️</span><b>Une personne mystère</b>'}</div>
+      <div class="mission-facts">
+        <div><small>💶 Budget</small><b>${esc(state.config.event.budget)} €</b></div>
+        <div><small>🔓 Son prénom</small><b>${nv.open ? 'Dévoilé !' : nv.at ? esc(formatDate(nv.at.toISOString()).replace(/^(\S+) /, (m, w) => w.slice(0, 3) + '. ')) : 'Plus tard'}</b>${nv.open ? '' : `<em>${nv.finished}/${nv.total} ont fini les chapitres 4 à 6</em>`}</div>
+      </div>
+      <div class="mission-act"><a class="btn primary" href="#/tchat?c=protege">📻 Lui écrire (anonyme)</a><a class="btn" href="#/symbole">✏️ Mon symbole</a></div>
+    </section>
     ${listNoteHtml(r.profile?.profile?.santaNote, '📝 Son mot pour toi')}
     ${(() => { const f = profileFacts(r.profile); return f ? `<div class="card"><p class="eyebrow">Ses tailles et ses goûts</p>${f}</div>` : ''; })()}
-    <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<p class="muted">${esc(to?.firstName || 'Cette personne')} n’a encore rien ajouté. Repasse plus tard, ou <a href="#/tchat?c=protege">demande-lui</a> !</p>`}</div>
+    <h3 class="section">🎁 Ses envies${wishes.length ? ` <small class="muted">(${wishes.length})</small>` : ''}</h3>
+    <div class="wishes">${wishes.map((w) => wishCard(w, false)).join('') || `<div class="card empty-wish"><span>📭</span><p><b>Sa liste est encore vide.</b><br>Repasse plus tard, ou demande-lui une idée dans le talkie : tes messages restent anonymes.</p><a class="btn small" href="#/tchat?c=protege">💬 Lui demander</a></div>`}</div>
     ${howItWorksHtml({ draw: true, rv: { open: true }, nv, unlocked: true, open: !nv.open })}`, { title: 'Sa liste d’envies' });
 }
 

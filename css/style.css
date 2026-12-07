@@ -1280,3 +1280,9 @@ details.gains ul { font-size: .9rem; }
 .lg-tile.off b { color: var(--muted); }
 .lg-tile.off .lg-glyph { color: rgba(255, 255, 255, .22); font-weight: 700; }
 .lg-tile.off small { opacity: .55; }
+.lg-how { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.lg-how li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, .25); }
+.lg-how li span { font-size: 1.15rem; line-height: 1.3; }
+.lg-how li p { margin: 0; font-size: .86rem; line-height: 1.4; }
+.lg-how li b { color: var(--gold); }
+.legend-help .lg-tip { margin: 8px 0 0; font-size: .78rem; color: var(--muted); }

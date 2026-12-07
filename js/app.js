@@ -1100,8 +1100,13 @@ async function pageDossier() {
 }
 
 // ---------- Énigmes ----------
-const LEGEND_HELP = `<details class="legend-help"><summary>❓ À quoi ça sert ?</summary>
-  <p>À la fête, chaque cadeau porte un <b>symbole</b> et une <b>lettre</b>. Le numéro dit sa <b>place</b> dans le mot final : la lettre du cadeau ❄ va en case 1. Il vous manque des cases ? Mettez vos légendes en commun !</p>
+const LEGEND_HELP = `<details class="legend-help"><summary>❓ Comment ça marche ?</summary>
+  <ol class="lg-how">
+    <li><span>🎁</span><p>Le soir de la fête, chaque cadeau porte <b>un symbole</b> et <b>une lettre</b>.</p></li>
+    <li><span>🔢</span><p>Ta légende dit <b>où va la lettre</b> : la lettre du cadeau <b>❄</b> va en case <b>1</b>.</p></li>
+    <li><span>💡</span><p>Toutes les lettres à leur place forment le <b>mot final</b>, qui déclenche la grande révélation.</p></li>
+  </ol>
+  <p class="lg-tip">Des cases en « ? » ? Pas de panique : les autres joueurs ont peut-être les pages qui te manquent.</p>
 </details>`;
 function legendTable(map, highlight = null) {
   const rows = [...map.entries()].sort((a, b) => a[0] - b[0]);

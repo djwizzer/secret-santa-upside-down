@@ -6,7 +6,7 @@ import {
   startSnow, garland, lightsWall,
 } from './ui.js';
 import {
-  loadStory, getStep, loadConfig, localRewards, collectedLegend, fullLegend, solveStep, claimAccount,
+  loadStory, getStep, loadConfig, localRewards, collectedLegend, legendProgress, fullLegend, solveStep, claimAccount,
   drawStatus, revealMine, cachedReveal, clearCachedReveals, autoUnlock, recoverRewards, tryFinal, newId, tryAnswer, pickVariant, useJoker, jokersRemaining,
   scoreBoard, stepGain, surpriseFor, nameState, NAME_CHAPTERS, chaptersSolved, recordGuess, checkGuess, POINTS,
   CLUE_CHAPTERS, CLUES_PER_CHAPTER, clueChaptersSolved, revealState, cachedClues, revealClues, isKid, isGuest, outOfDraw,
@@ -1096,7 +1096,7 @@ async function pageDossier() {
   const entries = story.steps.map((s) => ({ id: s.id, r: rewards[s.id] }));
   view().innerHTML = shell(`
     <article class="card doc"><p class="eyebrow">Déclassifié</p><h3>${esc(PROLOGUE.title)}</h3><p>${PROLOGUE.text}</p></article>
-    ${entries.map(({ r }, i) => r ? `<article class="card doc"><p class="eyebrow">Déclassifié</p><h3>${esc(r.title || `Dossier ${String(i + 1).padStart(2, '0')}`)}</h3><p>${r.text}</p>${r.legend ? legendTable(new Map(r.legend)) : ''}</article>`
+    ${entries.map(({ r }, i) => r ? `<article class="card doc"><p class="eyebrow">Déclassifié</p><h3>${esc(r.title || `Dossier ${String(i + 1).padStart(2, '0')}`)}</h3><p>${r.text}</p></article>`
       : `<article class="card doc classified"><p class="eyebrow">Classifié</p><h3>Dossier ${String(i + 1).padStart(2, '0')}</h3><p class="redacted">████ ███████ ██ ████████ ███ ██████ ████ ██████████ ██ ███</p></article>`).join('')}
     ${state.me.participant.progress?.finale ? `<article class="card doc"><p class="eyebrow">Épilogue</p><p>${EPILOGUE}</p></article>` : ''}`, { title: 'Le Dossier Hawkins' });
 }
@@ -1108,7 +1108,7 @@ const LEGEND_HELP = `<details class="legend-help"><summary>❓ Comment ça march
     <li><span>🔢</span><p>Ta légende dit <b>où va la lettre</b> : la lettre du cadeau <b>❄</b> va en case <b>1</b>.</p></li>
     <li><span>💡</span><p>Toutes les lettres à leur place forment le <b>mot final</b>, qui déclenche la grande révélation.</p></li>
   </ol>
-  <p class="lg-tip">Des cases en « ? » ? Pas de panique : les autres joueurs ont peut-être les pages qui te manquent.</p>
+  <p class="lg-tip">Tu gagnes un symbole de plus au fil des chapitres. Chacun n’a pas les mêmes : à la fête, mettez vos légendes en commun !</p>
 </details>`;
 function legendTable(map, highlight = null) {
   const rows = [...map.entries()].sort((a, b) => a[0] - b[0]);
@@ -1116,8 +1116,8 @@ function legendTable(map, highlight = null) {
   return `<div class="legend">${rows.map(([pos, sym]) => `<div class="legend-item ${highlight === sym ? 'hl' : ''}"><span class="glyph">${esc(SYMBOLS[sym]?.glyph || '?')}</span><span>${esc(SYMBOLS[sym]?.name || sym)}</span><b>${pos}</b></div>`).join('')}</div>`;
 }
 // « Ta légende » : les 15 places du mot final, celles qu'on n'a pas encore en « ? ».
-const LEGEND_SLOTS = 15, LEGEND_PAGES = 6;
-function legendBoard(map, pages = null, slots = LEGEND_SLOTS) {
+const LEGEND_SLOTS = 15;
+function legendBoard(map, next = 0, slots = LEGEND_SLOTS) {
   const have = [...map.keys()].filter((k) => k <= slots).length;
   const tiles = Array.from({ length: slots }, (_, i) => {
     const sym = map.get(i + 1);
@@ -1127,7 +1127,7 @@ function legendBoard(map, pages = null, slots = LEGEND_SLOTS) {
   }).join('');
   const pct = Math.round((have / slots) * 100);
   const sub = have >= slots ? (slots < LEGEND_SLOTS ? `✅ Complète pour votre mot de ${slots} lettres !` : '✅ Légende complète !')
-    : `${pages != null ? `${pages} page${pages > 1 ? 's' : ''} sur ${LEGEND_PAGES}` : ''}`;
+    : next ? `🔦 Prochain symbole dans ${next} chapitre${next > 1 ? 's' : ''}` : '';
   return `<div class="lg-head"><span><b>${have}</b> / ${slots} symboles</span><small>${sub}</small></div>
     <div class="lg-bar"><i style="width:${pct}%"></i></div>
     <div class="lg-grid">${tiles}</div>`;
@@ -1135,11 +1135,11 @@ function legendBoard(map, pages = null, slots = LEGEND_SLOTS) {
 function myLegendCard(fin = null) {
   const slots = Math.min(LEGEND_SLOTS, Number(fin?.length) || LEGEND_SLOTS);
   const full = state.config.game.legendFull;
-  const pages = full ? null : Object.values(localRewards(state.me.pid)).filter((r) => r.legend?.length).length;
-  return `<div class="card legend-card">${legendBoard(full ? fullLegend() : collectedLegend(state.me.pid), pages, slots)}${LEGEND_HELP}</div>`;
+  const lp = legendProgress(state.me.participant, state.me.pid, slots);
+  return `<div class="card legend-card">${legendBoard(full ? fullLegend() : lp.map, full ? 0 : lp.next, slots)}${LEGEND_HELP}</div>`;
 }
 function rewardHtml(r) {
-  return `<div class="reward card glow">${r.title ? `<p class="eyebrow">${esc(r.title)}</p>` : ''}<p>${r.text}</p>${r.legend ? `<h4>Page de légende</h4>${legendTable(new Map(r.legend))}` : ''}</div>`;
+  return `<div class="reward card glow">${r.title ? `<p class="eyebrow">${esc(r.title)}</p>` : ''}<p>${r.text}</p></div>`;
 }
 
 // Historique des énigmes résolues par le joueur (date, points, joker).
@@ -1186,16 +1186,16 @@ async function pageRiddles() {
   if (coopOpen()) { const C = await import('./coop.js'); coopHtml = C.coopListHtml(await backend.list('coop').catch(() => []), progress); }
   view().innerHTML = shell(`
     ${isKid(state.me.participant) ? `<details class="card gains"><summary><span>💡 Ce que rapporte un chapitre</span></summary>
-      <ul><li>📜 <b>1 page de légende</b> : elle servira à trouver le mot final le soir de la fête</li>
+      <ul><li>🔣 Des <b>symboles de légende</b>, gagnés au fil des chapitres : ils serviront à trouver le mot final le soir de la fête</li>
       <li>🏆 <b>+${POINTS.step} points</b> au tableau de Hawkins</li>
       <li>🃏 Bloqué ? Utilise les indices, ou un joker.</li></ul></details>` : isGuest(state.me.participant) ? `<details class="card gains"><summary><span>💡 Ce que rapporte un chapitre</span></summary>
-      <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
+      <ul><li>🔣 Des <b>symboles de légende</b>, gagnés au fil des 9 chapitres : indispensables pour trouver le mot final à la fête</li>
       <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li></ul></details>` : `<details class="card gains"><summary><span>💡 Ce que rapporte un chapitre</span></summary>
-      <ul><li>📜 <b>1 page de légende</b> : indispensable pour trouver le mot final à la fête</li>
+      <ul><li>🔣 Des <b>symboles de légende</b>, gagnés au fil des 9 chapitres : indispensables pour trouver le mot final à la fête</li>
       <li>🎁 Chapitres 1 à 3 : ils ouvrent la <b>révélation du tirage</b> (la liste de la personne que tu gâtes)</li>
       <li>🏆 Des points : <b>+${POINTS.rank[0]}</b> si tu es le 1er, +${POINTS.rank[1]} le 2e, +${POINTS.rank[2]} le 3e, +${POINTS.step} ensuite. Fonce !</li>
       <li>🔓 Chapitres 4 à 6 : ils dévoilent le <b>prénom</b> de la personne que tu gâtes</li>
-      <li>📖 Chapitres 7 à 9 : la suite de l’histoire (des points, mais pas de page de légende)</li></ul></details>`}
+      <li>📖 Chapitres 7 à 9 : la suite de l’histoire, et les derniers symboles de la légende</li></ul></details>`}
     ${chapters.some((c) => game[c.id]) ? '' : '<div class="card center locked-note"><p>🔒 <b>Les chapitres ne sont pas encore ouverts.</b><br>L’organisateur lance la course bientôt : reviens vite, les premiers arrivés gagnent le plus de points ! En attendant, remplis tes listes et ton profil.</p></div>'}
     <div class="acts">
       ${chapters.map((c) => `
@@ -1245,6 +1245,13 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
   const hints = step.hints || (step.hint ? [step.hint] : []);
   const jokersLeft = jokersRemaining(state.me.participant, state.config.game);
   const solvedReward = localRewards(state.me.pid)[step.id];
+  let legendNote = '';
+  if (solvedReward && CHAPTERS.includes(step.id) && !state.config.game.legendFull) {
+    const fin = await drawStatus().catch(() => null);
+    const slots = Math.min(15, Number(fin?.length) || 15);
+    const lp = legendProgress(state.me.participant, state.me.pid, slots);
+    legendNote = `<a class="card note-clue lg-note" href="#/enigmes">🔣 Ta légende : <b>${lp.count} / ${slots}</b> symboles${lp.next ? ` · prochain dans ${lp.next} chapitre${lp.next > 1 ? 's' : ''}` : ' · complète !'} ›</a>`;
+  }
   const gain = solvedReward && (step.kind === 'chapter' || step.kind === 'bonus')
     ? stepGain(await backend.list('participants'), state.config, state.me.pid, step.id) : null;
   view().innerHTML = shell(`
@@ -1266,6 +1273,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
           ${step.j ? `<button class="btn small joker" type="button" id="joker" ${jokersLeft ? '' : 'disabled'}>🃏 Utiliser un joker (${jokersLeft} restant${jokersLeft > 1 ? 's' : ''})</button>` : step.kind === 'bonus' ? `<p class="small muted joker-note">🃏 Pas de joker sur les énigmes surprises : c’est une course ! Tes ${jokersLeft} joker${jokersLeft > 1 ? 's' : ''} servent pour les <a href="#/enigmes">chapitres</a>.</p>` : ''}
         </div>`}
       </div>
+      ${legendNote}
       ${solvedReward && solo && gain ? `<p class="card note-clue">🏆 <b>+${gain[1]} pts</b> · bravo ! <a href="#/">Voir au QG ›</a></p>` : ''}
       ${solvedReward && onSolvedHref ? `<a class="btn primary big" href="${onSolvedHref}">Continuer</a>` : ''}
     </section>`, { nav: true });
@@ -1436,7 +1444,6 @@ async function pageParty() {
       </div>`, { title: 'La Soirée' });
     return;
   }
-  const legend = game.legendFull ? fullLegend() : collectedLegend(state.me.pid);
   const final = await drawStatus();
   view().innerHTML = shell(`
     <section class="card">
@@ -1445,7 +1452,7 @@ async function pageParty() {
       <ol class="steps">
         <li>Rassemblez <b>tous les cadeaux</b> au même endroit, sans les ouvrir.</li>
         <li>Sur chaque paquet : un <b>symbole</b> et une <b>lettre</b>.</li>
-        <li>La <b>légende</b> donne la place de chaque symbole dans le mot final${final ? ` (<b>${final.length} lettres</b>)` : ''}. Il vous manque des pages ? Les autres joueurs les ont peut-être !</li>
+        <li>La <b>légende</b> donne la place de chaque symbole dans le mot final${final ? ` (<b>${final.length} lettres</b>)` : ''}. Il vous manque des symboles ? Mettez vos légendes en commun !</li>
         <li>Tapez le mot sur la guirlande pour déclencher la révélation.</li>
       </ol>
     </section>
@@ -1508,7 +1515,7 @@ async function pageRules() {
       <p><b>Acte I · Le Portail</b> : ouvre ton lien d’invitation, choisis ton code secret, résous la première énigme et remplis ta liste d’envies. Seule la personne qui doit te gâter pourra la voir.</p>
       <p><b>Acte II · Les chapitres 1 à 3</b> : chacun fait avancer l’histoire (Dossier Hawkins), donne une page de la <b>légende</b>, des points, et ensemble ils ouvrent la <b>révélation du tirage</b>. <b>Ton propre Secret Santa reste secret jusqu’à la soirée</b> : tu le découvres quand il te remet ton cadeau !</p>
       <p><b>Acte III · Le Tirage</b> : ${event.revealAt ? `le <b>${esc(formatDate(event.revealAt))}</b>` : 'à la date fixée par l’organisateur'}, si tout le groupe a fini les chapitres 1 à 3, chacun découvre la <b>liste d’envies</b> de la personne qu’il gâte (mais pas encore son prénom !), peut lui <b>écrire anonymement</b>, et les mini-listes se dévoilent. Tu reçois aussi ton <b>sceau</b> (un symbole et une lettre) à dessiner sur ton papier cadeau.</p>
-      <p><b>Les chapitres 4 à 6</b> : encore des pages de légende et des points. ${event.nameRevealAt ? `Le <b>${esc(formatDate(event.nameRevealAt))}</b>` : 'À la 2e date'}, si tout le groupe les a finis, le <b>prénom</b> de la personne que tu gâtes se dévoile.</p>
+      <p><b>Les chapitres 4 à 6</b> : encore des symboles de légende et des points. ${event.nameRevealAt ? `Le <b>${esc(formatDate(event.nameRevealAt))}</b>` : 'À la 2e date'}, si tout le groupe les a finis, le <b>prénom</b> de la personne que tu gâtes se dévoile.</p>
       <p><b>Acte IV · La Soirée</b> : chacun remet son cadeau en main propre... et c’est là que tu découvres <b>ton Secret Santa</b> ! Sur les paquets, les sceaux forment le mot final. La légende dit à quelle place va chaque symbole : on remet les lettres dans l’ordre, on tape le mot sur la guirlande... et la grande révélation affiche qui a offert quoi à qui.</p>
       <h3>Les points 🏆</h3>
       <p>C’est une course : le 1er à résoudre un chapitre gagne +${POINTS.rank[0]}, le 2e +${POINTS.rank[1]}, le 3e +${POINTS.rank[2]}, les suivants +${POINTS.step}. Un chapitre pas fini quand une révélation s’ouvre : ${POINTS.missed}. Des <b>énigmes surprises</b> tombent de temps en temps pour gagner des bonus. Le podium est récompensé le soir de la fête !</p>

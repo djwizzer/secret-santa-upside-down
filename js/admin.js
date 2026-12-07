@@ -265,7 +265,7 @@ async function jeu() {
   const sb = scoreBoard(people, state.config);
   const items = [
     ['act1', 'Acte I · ' + story.steps.find((s) => s.id === 'act1').title, 'Énigme d’entrée. Ouvert par défaut.'],
-    ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, s.expert ? 'Niveau expert : plus de points, pas de légende.' : CLUE_CHAPTERS.includes(s.id) ? 'Page de légende ; ouvre la révélation du tirage.' : 'Donne une page de légende.']),
+    ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, s.expert ? 'Niveau expert : plus de points, pas de légende.' : CLUE_CHAPTERS.includes(s.id) ? 'Ouvre la révélation du tirage. Symboles de légende au fil des chapitres.' : 'Symboles de légende au fil des chapitres.']),
     ['act2', 'Forcer la révélation du tirage maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${rv.at ? `le ${formatDate(rv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les 3 premiers chapitres (${rv.finished}/${rv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
     ['names', 'Forcer la révélation des prénoms maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${nv.at ? `le ${formatDate(nv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les chapitres 4 à 6 (${nv.finished}/${nv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
     ['act4', 'Acte IV · La Soirée', 'À ouvrir le soir même, cadeaux réunis.'],

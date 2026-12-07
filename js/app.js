@@ -21,8 +21,9 @@ import { mountGame } from './games.js';
 import { avatarHtml, profilePage, bindProfilePage, profileFacts, listNoteHtml } from './profile.js';
 import { appCardsHtml, bindAppCards, registerSW, saveReminders, isStandalone, notifState, startUpdateWatch } from './pwa.js';
 import { startTicker } from './monitor.js';
+import { startPresence, stopPresence, refreshPresence, loadPresence, dot as presDot } from './presence.js';
 import { ADVENT, adventToday, adventKey, adventOpened, visibleAchievements, unlocked, wornHtml, trophies } from './extras.js';
-import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage, fitChat } from './chat.js';
+import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage, fitChat, setChatOptions } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
 
 export const state = { user: null, isAdmin: false, me: null, config: null };
@@ -64,6 +65,7 @@ export function playAsKid(kidId) {
 }
 export async function logout() {
   sessionStorage.removeItem(AS_KID_KEY);
+  stopPresence();
   await backend.signOut();
   clearCachedReveals();
   stopChat();
@@ -177,7 +179,12 @@ function bindCommon() {
   $('#back-parent')?.addEventListener('click', () => playAsKid(null));
   $('.app-tip-x')?.addEventListener('click', (e) => { localStorage.setItem('hk-apptip', '1'); e.target.closest('.app-tip')?.remove(); });
   document.querySelectorAll('.play-kid').forEach((b) => b.addEventListener('click', () => playAsKid(b.dataset.kid)));
-  if (state.me) { startChat(state.me); updateChatBadge(); updateRiddleBadge(); }
+  if (state.me) {
+    const pres = featureOn('presence');
+    setChatOptions({ presence: pres });
+    startChat(state.me); updateChatBadge(); updateRiddleBadge();
+    if (pres) { startPresence(state.me.pid); refreshPresence(); }
+  }
   bindSoundButton();
 }
 
@@ -424,6 +431,8 @@ async function pageTrophies() {
 
 async function pageChat() {
   if (!state.me) { location.hash = '#/'; return; }
+  setChatOptions({ presence: featureOn('presence') });
+  if (featureOn('presence')) await loadPresence();
   view().innerHTML = shell(`<h1 class="chat-title"><span>📻</span> Le talkie-walkie <i class="onair">● ON AIR</i></h1>${await chatPage(state.me, (await namesInfo()).open)}`);
   bindChatPage();
 }
@@ -591,7 +600,7 @@ async function pageHome() {
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}
       ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner (top 3) :</b> ${esc(event.boardPrize)}</p>` : ''}
-      ${board.length ? board.map((b) => `<a class="board-row ${b.me ? 'me' : ''}" href="#/joueur/${esc(b.p.id)}"><span>${medal(b)} ${avatarHtml(b.p, 26)} ${esc(b.name)} ${wornHtml(b.p)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.badges ? `<small class="badges" title="Succès débloqués">🏅${b.badges}</small> ` : ''}${b.pts} pts</span></a>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
+      ${board.length ? board.map((b) => `<a class="board-row ${b.me ? 'me' : ''}" href="#/joueur/${esc(b.p.id)}"><span>${medal(b)} <span class="av-wrap">${avatarHtml(b.p, 26)}${featureOn('presence') ? presDot(b.p.id) : ''}</span> ${esc(b.name)} ${wornHtml(b.p)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.badges ? `<small class="badges" title="Succès débloqués">🏅${b.badges}</small> ` : ''}${b.pts} pts</span></a>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
       ${kid ? '' : POINTS_HELP}
       ${myLines.length ? `<details class="how"><summary>Le détail de mes points</summary><ul class="pts-lines">${myLines.map(([l, n]) => `<li><span>${esc(l)}</span><b class="${n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</b></li>`).join('')}</ul></details>` : ''}
     </div>

@@ -4,6 +4,19 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
+    // Pièce jointe d'un message : seulement une petite miniature + l'identifiant du fichier (files/{id}).
+    function attOk() {
+      return !('att' in request.resource.data) || (
+        request.resource.data.att is map
+        && request.resource.data.att.keys().hasOnly(['id', 'kind', 'name', 'size', 'thumb'])
+        && request.resource.data.att.id is string && request.resource.data.att.id.size() <= 40
+        && request.resource.data.att.kind in ['img', 'file']
+        && (!('thumb' in request.resource.data.att) || (request.resource.data.att.thumb is string && request.resource.data.att.thumb.size() <= 80000)));
+    }
+    function textOk() {
+      return request.resource.data.text is string && request.resource.data.text.size() <= 500
+        && (request.resource.data.text.size() > 0 || 'att' in request.resource.data);
+    }
     function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
     function drawDone() { return exists(/databases/$(db)/documents/final/result); }
     function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
@@ -250,9 +263,8 @@ service cloud.firestore {
         && (!('go' in request.resource.data) || (request.resource.data.go is string && request.resource.data.go.matches('#/[A-Za-z0-9/_-]{0,60}')));
       allow update: if signedIn() && reactKey() && groupReactOk();
       allow create: if signedIn() && replyOk()
-        && request.resource.data.keys().hasOnly(['pid', 'name', 'text', 'at', 'rep'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && request.resource.data.keys().hasOnly(['pid', 'name', 'text', 'at', 'rep', 'att'])
+        && textOk() && attOk()
         && request.resource.data.at is string
         && ownsOrParent(request.resource.data.pid)
         && request.resource.data.name == get(/databases/$(db)/documents/participants/$(request.resource.data.pid)).data.firstName;
@@ -264,11 +276,29 @@ service cloud.firestore {
       allow read: if signedIn() && cid.size() >= 16;
       allow update: if signedIn() && cid.size() >= 16 && reactKey() && sideReactOk();
       allow create: if signedIn() && cid.size() >= 16 && replyOk()
-        && request.resource.data.keys().hasOnly(['side', 'text', 'at', 'rep'])
+        && request.resource.data.keys().hasOnly(['side', 'text', 'at', 'rep', 'att'])
         && request.resource.data.side in ['santa', 'kid']
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && textOk() && attOk()
         && request.resource.data.at is string;
+    }
+    // En ligne / hors ligne : chaque joueur met à jour sa propre présence (une date, rien d'autre).
+    match /presence/{pid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && ownsOrParent(pid)
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is string && request.resource.data.at.size() <= 40;
+      allow delete: if isAdmin();
+    }
+    // Pièces jointes du talkie : le fichier (photo réduite ou petit document), sans auteur pour garder l'anonymat.
+    match /files/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && id.size() >= 16 && id.size() <= 40
+        && request.resource.data.keys().hasOnly(['data', 'name', 'type', 'at'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 1000000
+        && request.resource.data.data.matches('data:[-a-zA-Z0-9.+/]+;base64,.*')
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.type is string && request.resource.data.type.size() <= 120
+        && request.resource.data.at is string;
+      allow delete: if isAdmin();
     }
   }
 }

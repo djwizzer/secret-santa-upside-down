@@ -2,13 +2,20 @@
 // Les canaux anonymes utilisent un identifiant secret (cid) tiré au sort avec le tirage et livré
 // chiffré aux deux personnes : ni le protégé ni l'organisateur ne savent qui est le Santa.
 import { backend, DEMO, newId } from './backend.js';
-import { $, esc, toast, modal } from './ui.js';
+import { $, esc, toast, modal, resizeImage } from './ui.js';
 import { sfx } from './sound.js';
 import { cachedReveal, cachedClues, outOfDraw } from './game.js';
 import { avatarHtml } from './profile.js';
 import { wornHtml } from './extras.js';
 import { notify, setAppBadge } from './pwa.js';
+import { dot as presDot, isOnline, isInvisible, setInvisible, refreshPresence, loadPresence } from './presence.js';
 let peopleById = {};
+// Options venues de l'app (fonctions activées par l'organisateur).
+let opts = { presence: false };
+export function setChatOptions(o) { opts = { ...opts, ...o }; }
+const nowIso = () => new Date().toISOString();
+// Dernier message déjà « arrivé » (les messages anonymes peuvent être datés dans le futur : livraison retardée).
+const lastArrived = (msgs) => { const n = nowIso(); for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].at <= n) return msgs[i]; return null; };
 
 const MAX = 80;
 
@@ -52,7 +59,8 @@ function unread(k) {
 }
 function markSeen(k) {
   const c = channels[k];
-  if (c?.msgs.length) localStorage.setItem(seenKey(k), c.msgs[c.msgs.length - 1].at);
+  const last = c && lastArrived(c.msgs);
+  if (last) localStorage.setItem(seenKey(k), last.at);
 }
 export function updateChatBadge() {
   const total = Object.keys(channels).reduce((n, k) => n + unread(k), 0);
@@ -71,8 +79,13 @@ function open(k, path, side) {
   const c = { path, side, msgs: [], unsub: null };
   channels[k] = c;
   let first = true;
-  c.unsub = backend.watch(path, MAX, (list) => {
-    const before = c.msgs.length ? c.msgs[c.msgs.length - 1].at : '';
+  // Canaux anonymes : un message de l'autre n'apparaît qu'à son heure de livraison (retard aléatoire).
+  const visible = (list) => (k === 'group' ? list : list.filter((m) => isMine(k, m) || m.at <= nowIso()));
+  c.recheck = () => { if (c.raw && visible(c.raw).length !== c.msgs.length) handle(c.raw); };
+  const handle = (raw) => {
+    c.raw = raw;
+    const list = visible(raw);
+    const before = lastArrived(c.msgs)?.at || '';
     const prevMsgs = c.msgs;
     c.msgs = list;
     const fresh = !first && list.some((m) => m.at > before && !isMine(k, m));
@@ -91,15 +104,18 @@ function open(k, path, side) {
       const news = list.filter((m) => m.at > before && !isMine(k, m));
       const last = news[news.length - 1];
       if (ping) notify(`📣 ${ping.name} t’a mentionné`, ping.text, '#/tchat', 'chat-group');
-      else if (last && k === 'santa') notify('🎅 Ton Secret Santa t’a écrit', last.text, '#/tchat?c=santa', 'chat-santa');
-      else if (last && k === 'protege') notify('🎁 Ton protégé t’a répondu', last.text, '#/tchat?c=protege', 'chat-protege');
-      else if (last) notify(`📻 ${last.name} dans le talkie`, last.text, '#/tchat', 'chat-group');
+      else if (last && k === 'santa') notify('🎅 Ton Secret Santa t’a écrit', (last.text || (last.att?.kind === 'img' ? '📷 Photo' : '📄 Document')), '#/tchat?c=santa', 'chat-santa');
+      else if (last && k === 'protege') notify('🎁 Ton protégé t’a répondu', (last.text || (last.att?.kind === 'img' ? '📷 Photo' : '📄 Document')), '#/tchat?c=protege', 'chat-protege');
+      else if (last) notify(`📻 ${last.name} dans le talkie`, (last.text || (last.att?.kind === 'img' ? '📷 Photo' : '📄 Document')), '#/tchat', 'chat-group');
     }
     first = false;
     if (currentKey() === k) { drawMessages(); markSeen(k); if (fresh) sfx('walkie'); } else if (fresh) sfx('click');
     updateChatBadge();
-  }, (err) => console.warn('tchat', k, err.message));
+  };
+  c.unsub = backend.watch(path, MAX, handle, (err) => console.warn('tchat', k, err.message));
 }
+// Vérifie régulièrement si un message retardé est « arrivé ».
+setInterval(() => { for (const k of ['santa', 'protege']) channels[k]?.recheck?.(); }, 15e3);
 
 // Ouvre les canaux disponibles. Appelé à chaque page : les canaux anonymes
 // apparaissent dès que les indices (protégé) ou le tirage (Santa) ont été déchiffrés.
@@ -173,13 +189,13 @@ function drawMessages() {
     const mine = isMine(k, m);
     if (!prev || dayKey(prev.at) !== dayKey(m.at)) { html += `<div class="day-sep"><span>${esc(dayLabel(m.at))}</span></div>`; prev = null; }
     const cont = !!prev && (k === 'group' ? prev.pid === m.pid : prev.side === m.side) && (new Date(m.at) - new Date(prev.at) < 5 * 60e3);
-    const av = m.bot ? `<span class="msg-av">${cont ? '' : '<span class="bot-av">📻</span>'}</span>` : k === 'group' && !mine ? `<span class="msg-av">${cont ? '' : `<a href="#/joueur/${esc(m.pid)}" aria-label="Profil de ${esc(m.name)}">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}</a>`}</span>` : '';
+    const av = m.bot ? `<span class="msg-av">${cont ? '' : '<span class="bot-av">📻</span>'}</span>` : k === 'group' && !mine ? `<span class="msg-av">${cont ? '' : `<a href="#/joueur/${esc(m.pid)}" aria-label="Profil de ${esc(m.name)}"><span class="av-wrap">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}${opts.presence ? presDot(m.pid) : ''}</span></a>`}</span>` : '';
     const whoHtml = m.bot ? '<b class="who bot-who">📻 Dr Winter · annonce</b>' : k === 'group' ? `<a class="who" href="#/joueur/${esc(m.pid)}">${esc(m.name)}${wornHtml(peopleById[m.pid])}</a>` : `<b class="who">${esc(authorName(k, m))}</b>`;
     const quote = m.rep ? `<button type="button" class="quote" data-goto="${esc(m.rep.id)}"><b>${esc(m.rep.name)}</b><span>${esc(m.rep.text)}</span></button>` : '';
     const pinged = k === 'group' && mentionsMe(m);
     html += `<div class="msg-row ${mine ? 'mine' : ''} ${cont ? 'cont' : ''} ${selected === m.id ? 'sel' : ''}" data-id="${esc(m.id)}">${av}
       <div class="msg-col">
-        <div class="msg ${mine ? 'mine' : ''}${pinged ? ' pinged' : ''}${m.bot ? ' bot' : ''}" tabindex="0" aria-haspopup="menu">${mine || cont ? '' : whoHtml}${quote}<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p>${m.bot && /^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? `<a class="btn small bot-go" href="${esc(m.go)}">Y aller ›</a>` : ''}<small>${esc(time(m.at))}</small></div>
+        <div class="msg ${mine ? 'mine' : ''}${pinged ? ' pinged' : ''}${m.bot ? ' bot' : ''}" tabindex="0" aria-haspopup="menu">${mine || cont ? '' : whoHtml}${quote}${attHtml(m)}${m.text ? `<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p>` : ''}${m.bot && /^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? `<a class="btn small bot-go" href="${esc(m.go)}">Y aller ›</a>` : ''}<small>${mine && k !== 'group' && m.at > nowIso() ? `⏳ arrive vers ${esc(time(m.at))}` : esc(time(m.at))}</small></div>
         ${reactsHtml(k, m)}
         ${selected === m.id ? menuHtml(k, m) : ''}
       </div></div>`;
@@ -187,8 +203,8 @@ function drawMessages() {
   }
   box.innerHTML = html || `<p class="muted center">${k === 'group' ? 'Silence radio... Lance la conversation !' : k === 'santa' ? 'Pose une question à ton Secret Santa : ta taille, tes goûts, une envie précise...' : 'Écris à ton protégé : il ne saura pas que c’est toi.'}</p>`;
   if (atBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = '1'; $('#chat-new')?.setAttribute('hidden', ''); }
-  else if (c.msgs.length && c.msgs[c.msgs.length - 1].at > (box.dataset.lastAt || '')) $('#chat-new')?.removeAttribute('hidden');
-  if (c.msgs.length) box.dataset.lastAt = c.msgs[c.msgs.length - 1].at;
+  else if (lastArrived(c.msgs) && lastArrived(c.msgs).at > (box.dataset.lastAt || '')) $('#chat-new')?.removeAttribute('hidden');
+  if (lastArrived(c.msgs)) box.dataset.lastAt = lastArrived(c.msgs).at;
 }
 
 async function toggleReact(k, id, e) {
@@ -211,6 +227,14 @@ function showReply() {
   bar.innerHTML = replyTo ? `<div><b>↩️ Réponse à ${esc(replyTo.name)}</b><span>${esc(replyTo.text)}</span></div><button type="button" class="x" aria-label="Annuler la réponse">✕</button>` : '';
 }
 
+// Qui est en ligne dans le groupe (jamais dans les canaux anonymes).
+function onlineStrip() {
+  const people = Object.values(peopleById).filter((p) => p.firstName && p.uid && p.id !== me?.pid);
+  const on = people.filter((p) => isOnline(p.id));
+  return `<div class="online-strip"><span class="os-n">${presDot(me?.pid)}<b>${on.length + (isInvisible() ? 0 : 1)}</b> en ligne</span>
+    <span class="os-avs">${on.slice(0, 8).map((p) => `<a href="#/joueur/${esc(p.id)}" title="${esc(p.firstName)}"><span class="av-wrap">${avatarHtml(p, 24)}${presDot(p.id)}</span></a>`).join('')}</span>
+    <label class="os-me"><input type="checkbox" id="pres-me" ${isInvisible() ? '' : 'checked'}><span>Me montrer</span></label></div>`;
+}
 const TABS = [['group', '📻 Groupe'], ['santa', '🎅 Mon Santa'], ['protege', '🎁 Mon protégé']];
 export async function chatPage(player, namesOpen = true) {
   startChat(player);
@@ -243,20 +267,24 @@ export async function chatPage(player, namesOpen = true) {
     ${locked ? `<div class="card center"><p class="small muted">${intro}</p><p>🔒 ${locked}</p><a class="btn" href="${k === 'santa' ? '#/' : '#/tirage'}">${k === 'santa' ? 'Aller au QG' : 'Mon tirage'}</a></div>` : `
     <div class="card chat">
       <p class="chat-info">${intro}</p>
+      ${k === 'group' && opts.presence ? onlineStrip() : ''}
       <div id="chat-list" class="chat-list" aria-live="polite"></div>
       <button type="button" id="chat-new" class="chat-new" hidden>↓ Nouveaux messages</button>
       <div id="reply-bar" class="reply-bar" hidden></div>
       <div id="emoji-pad" class="emoji-pad" hidden>${EMOJIS.map((e) => `<button type="button" data-emo="${e}" aria-label="${e}">${e}</button>`).join('')}</div>
       ${k === 'group' ? '<div id="mention-sug" class="mention-sug" role="listbox" aria-label="Mentionner quelqu’un" hidden></div>' : ''}
+      <div id="att-bar" class="att-bar" hidden></div>
       <form id="chat-form" class="chat-form">
         <button type="button" class="btn ghost emo-btn" id="emo-btn" aria-label="Émojis" aria-expanded="false">😊</button>
-        <input name="t" aria-label="Ton message" maxlength="500" autocomplete="off" placeholder="${k === 'group' ? 'Ton message... (@prénom pour mentionner)' : 'Ton message...'}" required>
+        <label class="btn ghost att-btn" aria-label="Joindre une photo ou un document">📎<input type="file" id="att-file" accept="image/*,application/pdf,.pdf,.doc,.docx,.txt,.odt" hidden></label>
+        <input name="t" aria-label="Ton message" maxlength="500" autocomplete="off" placeholder="${k === 'group' ? 'Ton message... (@prénom pour mentionner)' : 'Ton message...'}">
         <button class="btn primary" aria-label="Envoyer">📻</button>
       </form>
     </div>`}`;
 }
 export function bindChatPage() {
   const k = currentKey() || 'group';
+  $('#pres-me')?.addEventListener('change', async (e) => { await setInvisible(!e.target.checked); toast(e.target.checked ? '🟢 Les autres te voient en ligne' : '🔴 Tu apparais hors ligne', 'ok'); const strip = document.querySelector('.online-strip'); if (strip) strip.outerHTML = onlineStrip(); bindChatPage.rebind?.(); });
   drawMessages();
   markSeen(k);
   updateChatBadge();
@@ -271,15 +299,84 @@ export function bindChatPage() {
     const input = e.target.t;
     const text = input.value.trim().slice(0, 500);
     const c = channels[k];
-    if (!text || !me || !c) return;
+    const att = pendingAtt;
+    if ((!text && !att) || !me || !c) return;
     input.value = '';
-    const at = new Date().toISOString();
+    pendingAtt = null; showAtt();
+    // Avec les pastilles « en ligne », les messages anonymes partent avec 3 à 15 min de retard au hasard.
+    const delay = k !== 'group' && opts.presence ? Math.round((3 + Math.random() * 12) * 60e3) : 0;
+    const at = new Date(Date.now() + delay).toISOString();
     const data = k === 'group' ? { pid: me.pid, name: me.participant.firstName, text, at } : { side: c.side, text, at };
     const rep = replyTo; if (rep) data.rep = rep;
+    if (att) {
+      // Le fichier complet va dans files/{id} (sans auteur : l'anonymat est gardé) ; le message n'emporte qu'une miniature.
+      const fid = newId();
+      try { await backend.set(`files/${fid}`, { data: att.data, name: att.name, type: att.type, at: nowIso() }); }
+      catch (err) { input.value = text; pendingAtt = att; showAtt(); return toast(/permission|règles/i.test(err.message) ? 'Les pièces jointes ne sont pas encore activées par l’organisateur.' : err.message, 'error'); }
+      data.att = { id: fid, kind: att.kind, name: att.name, size: att.size, ...(att.thumb ? { thumb: att.thumb } : {}) };
+    }
     replyTo = null; showReply(); $('#emoji-pad').hidden = true;
     const box = $('#chat-list'); if (box) box.scrollTop = box.scrollHeight;
-    try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); } catch (err) { input.value = text; replyTo = rep; showReply(); toast(err.message, 'error'); }
+    try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); if (delay) toast(`📡 Message en route : il arrivera vers ${time(at)} (retard au hasard pour garder l’anonymat).`); } catch (err) { input.value = text; replyTo = rep; showReply(); toast(err.message, 'error'); }
   });
+  bindAttach();
+}
+
+// ---------- Pièces jointes (photos, petits documents) ----------
+// Sans serveur de fichiers (offre gratuite) : la photo est réduite puis rangée dans Firestore (1 Mo max par document).
+const FILE_MAX = 700 * 1024;
+let pendingAtt = null;
+const kb = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} Mo` : `${Math.max(1, Math.round(n / 1024))} Ko`);
+function readAsDataUrl(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Fichier illisible')); r.readAsDataURL(f); }); }
+function showAtt() {
+  const bar = $('#att-bar');
+  if (!bar) return;
+  bar.hidden = !pendingAtt;
+  bar.innerHTML = pendingAtt ? `${pendingAtt.thumb ? `<img src="${esc(pendingAtt.thumb)}" alt="">` : '<span class="att-ic">📄</span>'}<div><b>${esc(pendingAtt.name)}</b><small>${kb(pendingAtt.size)} · prêt à envoyer</small></div><button type="button" class="x" aria-label="Retirer la pièce jointe">✕</button>` : '';
+  bar.querySelector('.x')?.addEventListener('click', () => { pendingAtt = null; showAtt(); });
+}
+function bindAttach() {
+  const inp = $('#att-file');
+  if (!inp) return;
+  showAtt();
+  inp.addEventListener('change', async () => {
+    const f = inp.files[0]; inp.value = '';
+    if (!f) return;
+    try {
+      if (f.type.startsWith('image/')) {
+        let q = 0.8; let max = 1600; let data = await resizeImage(f, max, q);
+        while (data.length > 950000 && max > 600) { max -= 300; q -= 0.08; data = await resizeImage(f, max, q); }
+        const thumb = await resizeImage(f, 360, 0.6);
+        pendingAtt = { kind: 'img', name: (f.name || 'photo.jpg').slice(0, 80), type: 'image/jpeg', data, thumb, size: Math.round(data.length * 0.75) };
+      } else {
+        if (f.size > FILE_MAX) return toast(`Fichier trop lourd (${kb(f.size)}) : 700 Ko maximum. Pour un gros document, envoie plutôt une photo ou un lien.`, 'error');
+        const data = await readAsDataUrl(f);
+        pendingAtt = { kind: 'file', name: (f.name || 'document').slice(0, 80), type: (f.type || 'application/octet-stream').slice(0, 80), data, size: f.size };
+      }
+      showAtt(); $('#chat-form [name=t]')?.focus();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+}
+async function openAttachment(id, name) {
+  toast('Ouverture…');
+  const f = await backend.get(`files/${id}`).catch(() => null);
+  if (!f?.data || !/^data:[-\w.+/]+;base64,/.test(f.data)) return toast('Pièce jointe introuvable.', 'error');
+  if (/^data:image\//.test(f.data)) {
+    const wrap = document.createElement('div');
+    wrap.className = 'att-view';
+    wrap.innerHTML = `<img src="${esc(f.data)}" alt=""><div class="row center"><a class="btn small" href="${esc(f.data)}" download="${esc(name || f.name || 'photo.jpg')}">⬇️ Enregistrer</a><button type="button" class="btn small primary">Fermer</button></div>`;
+    wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('.primary')) wrap.remove(); });
+    document.body.append(wrap);
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = f.data; a.download = name || f.name || 'document'; document.body.append(a); a.click(); a.remove();
+}
+function attHtml(m) {
+  const a = m.att;
+  if (!a?.id) return '';
+  if (a.kind === 'img') return `<button type="button" class="att-img" data-file="${esc(a.id)}" data-name="${esc(a.name || '')}" aria-label="Voir la photo"><img src="${esc(/^data:image\//.test(a.thumb || '') ? a.thumb : '')}" alt="" loading="lazy"></button>`;
+  return `<button type="button" class="att-file" data-file="${esc(a.id)}" data-name="${esc(a.name || '')}"><span>📄</span><b>${esc(a.name || 'document')}</b><small>${a.size ? kb(a.size) : ''} · télécharger</small></button>`;
 }
 
 // Suggestions quand on tape « @ » dans le canal de groupe.
@@ -343,6 +440,8 @@ function bindMessageActions(k) {
   selected = null; replyTo = null; showReply();
   box.addEventListener('click', async (e) => {
     const c = channels[k];
+    const attEl = e.target.closest('[data-file]');
+    if (attEl) return openAttachment(attEl.dataset.file, attEl.dataset.name);
     const react = e.target.closest('.react');
     if (react) return toggleReact(k, react.dataset.id, react.dataset.e);
     const q = e.target.closest('[data-q]');
@@ -360,7 +459,7 @@ function bindMessageActions(k) {
       selected = null;
       if (!m) return drawMessages();
       if (act.dataset.act === 'reply') {
-        replyTo = { id: m.id, name: authorName(k, m).slice(0, 40), text: m.text.slice(0, 120) };
+        replyTo = { id: m.id, name: authorName(k, m).slice(0, 40), text: (m.text || (m.att?.kind === 'img' ? '📷 Photo' : '📄 Document')).slice(0, 120) };
         showReply(); input?.focus();
       } else if (act.dataset.act === 'copy') {
         try { await navigator.clipboard.writeText(m.text); toast('Message copié 📋'); } catch { toast('Copie impossible sur cet appareil.', 'error'); }

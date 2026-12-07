@@ -1237,3 +1237,28 @@ details.gains ul { font-size: .9rem; }
 .quiz-all small { display: block; font-size: .95rem; opacity: .7; }
 .cab-rank .cr-s { font-size: .85rem; }
 .cab-rank small { margin-left: 4px; }
+/* En ligne / hors ligne */
+.av-wrap { position: relative; display: inline-flex; flex: none; }
+.pdot { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #0b0a12; background: #ff3b3b; }
+.pdot.on { background: #3bff7a; box-shadow: 0 0 6px rgba(59, 255, 122, .8); }
+.os-n .pdot { position: static; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.online-strip { display: flex; align-items: center; gap: 10px; padding: 6px 10px; margin: 0 0 6px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); font-size: .85rem; }
+.online-strip .os-avs { display: flex; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
+.online-strip .os-me { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.board-row .av-wrap { vertical-align: middle; }
+/* Talkie : pièces jointes */
+.att-btn { position: relative; cursor: pointer; }
+.att-bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; margin: 0 0 6px; border-radius: 12px; border: 1px dashed var(--gold, #ffd23b); background: rgba(255, 210, 59, .06); }
+.att-bar img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+.att-bar .att-ic { font-size: 1.6rem; }
+.att-bar div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.att-bar b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+.att-bar small { color: var(--muted); font-size: .75rem; }
+.att-img { display: block; padding: 0; margin: 4px 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; max-width: 220px; }
+.att-img img { display: block; width: 100%; height: auto; max-height: 260px; object-fit: cover; }
+.att-file { display: flex; align-items: center; gap: 8px; margin: 4px 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: inherit; text-align: left; cursor: pointer; max-width: 240px; }
+.att-file span { font-size: 1.5rem; }
+.att-file b { display: block; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.att-file small { display: block; color: var(--muted); font-size: .72rem; }
+.att-view { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
+.att-view img { max-width: 100%; max-height: 80vh; border-radius: 10px; }

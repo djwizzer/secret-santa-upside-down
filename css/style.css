@@ -1286,3 +1286,4 @@ details.gains ul { font-size: .9rem; }
 .lg-how li p { margin: 0; font-size: .86rem; line-height: 1.4; }
 .lg-how li b { color: var(--gold); }
 .legend-help .lg-tip { margin: 8px 0 0; font-size: .78rem; color: var(--muted); }
+.sym-how { margin-top: 14px; } .sym-how h3 { margin: 0 0 4px; } .sym-how .btn { margin-top: 10px; }

@@ -112,6 +112,7 @@ const routes = {
   'sa-liste': pageTheirList,
   dossier: pageDossier,
   tirage: pageDraw,
+  symbole: pageSymbol,
   portail: () => pageRiddle('act1'),
   enigmes: pageRiddles,
   enigme: (id) => pageRiddle(id),
@@ -594,6 +595,7 @@ async function pageHome() {
         </a>`).join('')}
     </div>
     <a class="card dossier-link" href="#/dossier"><span class="glyph">📁</span><span><b>Ton dossier</b><small>${Object.keys(localRewards(state.me.pid)).length + 1} document${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} récupéré${Object.keys(localRewards(state.me.pid)).length ? 's' : ''} dans les énigmes</small></span><span>›</span></a>
+    ${!solo && draw && rv.open && progress.act2 ? '<a class="card dossier-link sym-link" href="#/symbole"><span class="glyph">✏️</span><span><b>Mon symbole pour le paquet</b><small>Le symbole et la lettre à dessiner sur ton cadeau</small></span><span>›</span></a>' : ''}
     ${solo || !portalCard(people) ? '' : revealCard(rv, draw)}
     ${solo ? '' : santaCard(p, draw)}
     <h3 class="section">Le tableau de Hawkins</h3>
@@ -1328,6 +1330,36 @@ function fragmentHtml(r) {
       <p>Dessine ce <b>symbole (${esc(sym.name)})</b>${r.l ? ` et la <b>lettre ${esc(r.l)}</b>` : ''} bien visibles sur le papier cadeau.</p>
       <p class="muted small">Ne le montre à personne avant la soirée : c’est une pièce du puzzle final.</p>
     </div>`;
+}
+// Accès direct au symbole + lettre à dessiner sur le paquet (sans afficher le prénom du protégé).
+const SYMBOL_HOW = `<div class="card sym-how"><h3>Comment ça marche ?</h3><ol class="lg-how">
+  <li><span>✏️</span><p>Dessine ce <b>symbole</b> et cette <b>lettre</b> sur le papier du cadeau que tu offres, bien gros et bien visibles.</p></li>
+  <li><span>🤫</span><p>Ne les montre à <b>personne</b> d’ici la fête : chacun a un symbole et une lettre différents.</p></li>
+  <li><span>🎄</span><p>À la fête, on pose tous les cadeaux ensemble. Grâce à la <b>légende</b>, on range chaque lettre à sa place (❄ = case 1…) et on trouve le <b>mot final</b>.</p></li>
+  <li><span>💡</span><p>On tape le mot sur la guirlande (page <b>La Soirée</b>) : le site dévoile alors <b>qui était le Secret Santa de qui</b>.</p></li>
+</ol><a class="btn small" href="#/enigmes">Voir ma légende ›</a></div>`;
+async function pageSymbol() {
+  if (outOfDraw(state.me.participant)) { location.hash = '#/'; return; }
+  const draw = await drawStatus();
+  const rv = draw ? revealState(state.config, await backend.list('participants'), state.me.pid) : null;
+  const solved = localRewards(state.me.pid).act2 || (state.me.participant.progress || {}).act2;
+  if (!draw || !rv.open || !solved) {
+    view().innerHTML = shell(`<a href="#/" class="back">‹ QG</a><div class="card center"><h2>Pas encore...</h2><p>Ton symbole pour le paquet apparaîtra ici quand tu auras ouvert ton tirage.</p><a class="btn primary" href="#/tirage">Mon tirage</a></div>${SYMBOL_HOW}`, { title: 'Mon symbole' });
+    return;
+  }
+  const show = (r) => { view().innerHTML = shell(`<a href="#/" class="back">‹ QG</a>${fragmentHtml(r)}${SYMBOL_HOW}`, { title: 'Mon symbole' }); };
+  const cached = cachedReveal(state.me.pid);
+  if (cached) return show(cached);
+  view().innerHTML = shell(`<a href="#/" class="back">‹ QG</a>
+    <section class="card narrow center"><h2>Ton symbole pour le paquet</h2><p>Il est chiffré : entre ton code secret pour l’afficher.</p>
+      <form id="rv" class="stack"><input type="password" name="pin" aria-label="Ton code secret" placeholder="Ton code secret" required autocomplete="current-password"><button class="btn primary big">Afficher</button></form>
+    </section>${SYMBOL_HOW}`, { title: 'Mon symbole' });
+  $('#rv').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    try { show(await revealMine(state.me.pid, e.target.pin.value)); bindCommon(); }
+    catch (err) { sfx('error'); toast(err.message, 'error'); btn.disabled = false; }
+  });
 }
 async function pageDraw() {
   if (outOfDraw(state.me.participant)) { view().innerHTML = shell(`<div class="card center"><h2>${isKid(state.me.participant) ? '🧒 Agent junior' : '🎟️ Invité du Club'}</h2><p>Toi, tu ne participes pas au tirage des cadeaux : tu es là pour <b>résoudre les énigmes</b> et gagner des points ! Et tout le monde peut voir ta liste de cadeaux.</p><a class="btn primary" href="#/enigmes">Aux énigmes</a></div>`, { title: 'Le Tirage' }); return; }

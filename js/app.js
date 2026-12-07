@@ -541,12 +541,10 @@ async function pageHome() {
           </div>
         </div>
       </div>
-      <div class="id-facts">
-        <span>📅 ${event.date ? esc(formatDate(event.date)) : 'Date à venir'}</span>
-        ${event.place ? `<span>📍 ${esc(event.place)}</span>` : ''}
-        ${kid || solo ? '' : `<span>💶 ${esc(event.budget)} €</span>`}
-      </div>
-      ${cd ? `<div class="countdown id-count">${esc(cd)}</div>` : ''}
+      ${(() => { const [d, h] = event.date ? formatDate(event.date).split(' à ') : ['À venir', ''];
+        const cell = (ic, lab, val, sub = '') => `<div class="id-fact"><small>${ic} ${lab}</small><b>${esc(val)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
+        return `<div class="id-facts2">${cell('📅', 'La fête', d.replace(/^(\S+) /, (m, w) => w.slice(0, 3) + '. '), h)}${event.place ? cell('📍', 'Lieu', event.place) : ''}${kid || solo ? '' : cell('💶', 'Budget', `${event.budget} €`)}</div>`; })()}
+      ${cd ? `<div class="id-count2"><span>⏳ Plus que</span><b>${esc(cd)}</b></div>` : ''}
       <div class="id-foot"><a href="#/profil">Mon profil (avatar, tailles, goûts) ›</a>${myLogin() ? `<small>🔑 ${esc(myLogin())}</small>` : ''}</div>
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
@@ -571,7 +569,7 @@ async function pageHome() {
     <h3 class="section">Le tableau de Hawkins</h3>
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}
-      ${event.boardPrize ? `<p class="prize">🏆 <b>À gagner (top 3) :</b> ${esc(event.boardPrize)}</p>` : ''}
+      ${prizeHtml(event.boardPrize)}
       ${board.length ? board.map((b) => `<a class="board-row ${b.me ? 'me' : ''}" href="#/joueur/${esc(b.p.id)}"><span>${medal(b)} <span class="av-wrap">${avatarHtml(b.p, 26)}${featureOn('presence') ? presDot(b.p.id) : ''}</span> ${esc(b.name)} ${wornHtml(b.p)}${b.kid ? ' <small class="muted">(junior)</small>' : b.guest ? ' <small class="muted">(invité)</small>' : ''}</span><span class="pts">${b.badges ? `<small class="badges" title="Succès débloqués">🏅${b.badges}</small> ` : ''}${b.pts} pts</span></a>`).join('') : '<p class="muted">Personne n’est encore arrivé.</p>'}
       ${kid ? '' : POINTS_HELP}
       ${myLines.length ? `<details class="how"><summary>Le détail de mes points</summary><ul class="pts-lines">${myLines.map(([l, n]) => `<li><span>${esc(l)}</span><b class="${n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</b></li>`).join('')}</ul></details>` : ''}
@@ -669,6 +667,16 @@ function revealCard(rv, draw) {
     <div class="progress-mini"><b>${rv.finished} / ${rv.total}</b> joueurs prêts<div class="bar"><i style="width:${rv.total ? (rv.finished / rv.total) * 100 : 0}%"></i></div></div>
   </div>`;
 }
+// Lots du classement : le texte de l'organisateur est découpé sur les médailles 🥇🥈🥉🏅.
+function prizeHtml(txt) {
+  if (!txt) return '';
+  const parts = String(txt).split(/(🥇|🥈|🥉|🏅|🎖️|🎖)/u).map((x) => x.trim()).filter(Boolean);
+  const rows = [];
+  for (let i = 0; i < parts.length; i++) if (/^(🥇|🥈|🥉|🏅|🎖️|🎖)$/u.test(parts[i])) { rows.push([parts[i], parts[i + 1] && !/^(🥇|🥈|🥉|🏅|🎖️|🎖)$/u.test(parts[i + 1]) ? parts[++i] : '']); }
+  if (rows.length < 2) return `<p class="prize">🏆 <b>À gagner (top 3) :</b> ${esc(txt)}</p>`;
+  const cls = { '🥇': 'g1', '🥈': 'g2', '🥉': 'g3' };
+  return `<div class="prize2"><p class="prize2-h">🏆 Les lots à gagner</p><ul>${rows.map(([m, t]) => `<li class="${cls[m] || 'all'}"><span>${m}</span><b>${esc((t => t.charAt(0).toUpperCase() + t.slice(1))(t.replace(/^[:\-–·\s]+/, '')))}</b><small>${{ '🥇': '1er', '🥈': '2e', '🥉': '3e' }[m] || 'Tous'}</small></li>`).join('')}</ul></div>`;
+}
 // ---------- QG : « Ta progression » (étapes, chapitres, légende, symbole du paquet) ----------
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 function progressCard({ p, game, event, draw, rv, nv, story, solo, myWishes, myMinis }) {
@@ -699,7 +707,7 @@ function progressCard({ p, game, event, draw, rv, nv, story, solo, myWishes, myM
     `<a href="#/enigmes" class="pg-chip">🔣 Légende <b>${lg}</b></a>`,
     `<a href="#/dossier" class="pg-chip">📁 Dossier <b>${docs}</b></a>`,
     ...(solo ? [] : [`<a href="#/liste" class="pg-chip ${myWishes.length ? '' : 'warn'}">🎁 Ma liste <b>${myWishes.length}</b></a>`]),
-    ...(event.miniEnabled && !solo ? [`<a href="#/minis" class="pg-chip">🍬 Mini <b>${myMinis.length}</b></a>`] : []),
+    ...(event.miniEnabled && !solo ? [`<a href="#/mini" class="pg-chip">🍬 Ma mini-liste <b>${myMinis.length}</b></a>`] : []),
   ].join('');
   let sym = '';
   if (!solo && draw && rv.open && pr.act2) {

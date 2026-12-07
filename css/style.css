@@ -1319,3 +1319,23 @@ details.gains ul { font-size: .9rem; }
 .pg-sym-l { font-family: var(--title); font-size: 1.9rem; line-height: 1; color: var(--red); font-weight: 700; text-shadow: 0 0 10px rgba(255, 43, 43, .5); }
 .pg-sym-t { flex: 1; display: flex; flex-direction: column; }
 .pg-sym-t small { font-size: .72rem; color: var(--muted); }
+
+/* ---------- Carte d'agent v2 ---------- */
+.id-facts2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; padding: 10px 14px 0; }
+.id-fact { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, .3); border: 1px solid var(--line); min-width: 0; }
+.id-fact small { font-size: .66rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.id-fact b { font-size: .9rem; line-height: 1.2; overflow-wrap: anywhere; }
+.id-fact em { font-style: normal; font-size: .78rem; color: var(--gold); }
+.id-count2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 14px 0; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .4); border: 1px solid rgba(255, 43, 43, .4); }
+.id-count2 span { font-size: .8rem; color: var(--muted); }
+.id-count2 b { font-family: var(--mono); font-size: 1.35rem; letter-spacing: .06em; color: var(--red); text-shadow: 0 0 8px rgba(255, 43, 43, .6); }
+/* ---------- Lots du classement ---------- */
+.prize2 { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(160deg, rgba(255, 210, 59, .12), rgba(0, 0, 0, .25)); border: 1px solid rgba(255, 210, 59, .35); }
+.prize2-h { margin: 0 0 8px; font-weight: 800; color: var(--gold); font-size: .9rem; letter-spacing: .04em; }
+.prize2 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.prize2 li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(0, 0, 0, .3); }
+.prize2 li span { font-size: 1.3rem; line-height: 1; }
+.prize2 li b { font-size: .9rem; font-weight: 600; }
+.prize2 li.g1 { border: 1px solid rgba(255, 210, 59, .5); }
+.prize2 li.all { background: rgba(59, 255, 122, .07); }
+.prize2 li b { flex: 1; } .prize2 li small { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }

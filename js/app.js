@@ -1101,12 +1101,34 @@ async function pageDossier() {
 
 // ---------- Énigmes ----------
 const LEGEND_HELP = `<details class="legend-help"><summary>❓ À quoi ça sert ?</summary>
-  <p>À la fête, chaque cadeau porte un <b>symbole</b> et une <b>lettre</b>. La légende donne la <b>place</b> de chaque symbole (❄ = 1 : la lettre du flocon est la 1re). Mettez vos pages en commun pour trouver le <b>mot final</b> !</p>
+  <p>À la fête, chaque cadeau porte un <b>symbole</b> et une <b>lettre</b>. Le numéro dit sa <b>place</b> dans le mot final : la lettre du cadeau ❄ va en case 1. Il vous manque des cases ? Mettez vos légendes en commun !</p>
 </details>`;
 function legendTable(map, highlight = null) {
   const rows = [...map.entries()].sort((a, b) => a[0] - b[0]);
   if (!rows.length) return '<p class="muted">Aucune page de légende pour l’instant.</p>';
   return `<div class="legend">${rows.map(([pos, sym]) => `<div class="legend-item ${highlight === sym ? 'hl' : ''}"><span class="glyph">${esc(SYMBOLS[sym]?.glyph || '?')}</span><span>${esc(SYMBOLS[sym]?.name || sym)}</span><b>${pos}</b></div>`).join('')}</div>`;
+}
+// « Ta légende » : les 15 places du mot final, celles qu'on n'a pas encore en « ? ».
+const LEGEND_SLOTS = 15, LEGEND_PAGES = 6;
+function legendBoard(map, pages = null) {
+  const have = map.size;
+  const tiles = Array.from({ length: LEGEND_SLOTS }, (_, i) => {
+    const sym = map.get(i + 1);
+    const s = sym && SYMBOLS[sym];
+    return s ? `<div class="lg-tile"><b>${i + 1}</b><span class="lg-glyph">${esc(s.glyph)}</span><small>${esc(s.name.replace('Note de musique', 'Note'))}</small></div>`
+      : `<div class="lg-tile off"><b>${i + 1}</b><span class="lg-glyph">?</span><small>à trouver</small></div>`;
+  }).join('');
+  const pct = Math.round((have / LEGEND_SLOTS) * 100);
+  const sub = have >= LEGEND_SLOTS ? '✅ Légende complète !'
+    : `${pages != null ? `${pages} page${pages > 1 ? 's' : ''} sur ${LEGEND_PAGES}` : ''}`;
+  return `<div class="lg-head"><span><b>${have}</b> / ${LEGEND_SLOTS} symboles</span><small>${sub}</small></div>
+    <div class="lg-bar"><i style="width:${pct}%"></i></div>
+    <div class="lg-grid">${tiles}</div>`;
+}
+function myLegendCard() {
+  const full = state.config.game.legendFull;
+  const pages = full ? null : Object.values(localRewards(state.me.pid)).filter((r) => r.legend?.length).length;
+  return `<div class="card legend-card">${legendBoard(full ? fullLegend() : collectedLegend(state.me.pid), pages)}${LEGEND_HELP}</div>`;
 }
 function rewardHtml(r) {
   return `<div class="reward card glow">${r.title ? `<p class="eyebrow">${esc(r.title)}</p>` : ''}<p>${r.text}</p>${r.legend ? `<h4>Page de légende</h4>${legendTable(new Map(r.legend))}` : ''}</div>`;
@@ -1189,7 +1211,7 @@ async function pageRiddles() {
       <a class="sur-card" href="#/enigme/${esc(b.id)}"><span class="sur-dice">🎲</span><span class="sur-body"><em class="sur-tag">● À RÉSOUDRE</em><b>${esc(b.title.replace(/^🎲\s*/, ''))}</b><small>+${POINTS.bonusRank[0]} pts au 1er · +${POINTS.bonusRank[1]} au 2e · +${POINTS.bonusRank[2]} au 3e</small></span><span class="sur-go">Jouer ›</span><b class="pill-n abs">1</b></a>`).join('')}</div>` : '<p class="muted small">✅ Aucune énigme surprise en attente. La prochaine peut tomber à tout moment !</p>'}${doneN ? `<p class="muted small">${doneN} déjà résolue${doneN > 1 ? 's' : ''} : retrouve-les dans ton historique ci-dessous.</p>` : ''}`; })()}
     ${await historyHtml(story, allBonus)}
     <h3 class="section">Ta légende</h3>
-    <div class="card">${legendTable(state.config.game.legendFull ? fullLegend() : collectedLegend(state.me.pid))}${LEGEND_HELP}</div>`, { title: 'Les chapitres' });
+    ${myLegendCard()}`, { title: 'Les chapitres' });
   document.querySelectorAll('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Ce chapitre n’est pas encore ouvert.'); }));
 }
 
@@ -1390,7 +1412,7 @@ async function pageParty() {
       </ol>
     </section>
     <h3 class="section">Ta légende</h3>
-    <div class="card">${legendTable(legend)}${LEGEND_HELP}</div>
+    ${myLegendCard()}
     <h3 class="section">La guirlande</h3>
     <div id="wall"></div>
     <div class="row center"><button class="btn primary big" id="go">Allumer !</button></div>`, { title: 'La Soirée' });

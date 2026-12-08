@@ -15,7 +15,7 @@ const LOOK = {
   monstre: { e: '👾', c: '#b36bff', d: 'Des monstres sortent des portails : tape-les ! Pas les lutins 🧝 (−3). 30 secondes.', unit: 'pts' },
   gaufres: { e: '🧇', c: '#ff8a3b', d: 'Une gaufre glisse : touche l’écran pour la lâcher sur la pile. Ce qui dépasse tombe ! Empile le plus haut possible. Pile bien au centre = gaufre « parfaite ».', unit: 'étages' },
   velo: { e: '🚲', c: '#ff4b5c', d: 'Fonce à vélo dans les bois de Hawkins ! Touche l’écran pour sauter par-dessus les troncs et les lianes de l’Upside Down (retouche en l’air pour un double saut). Attrape les gaufres 🧇 : +10 m chacune. Un seul choc et c’est fini.', unit: 'm' },
-  briques: { e: '🧊', c: '#7affd1', d: 'Glisse ton doigt pour bouger la barre et renvoie la boule de lumière pour casser les blocs de glace. Enchaîne les blocs sans retoucher la barre pour multiplier tes points. Une seule vie (attrape les ♥ pour en gagner), chaque niveau va plus vite. Attrape les capsules bonus : M multi-boules, XL grande barre, L laser, F boule de feu, S ralenti, A aimant, ♥ vie… mais évite la – (barre mini) !', unit: 'pts' },
+  briques: { e: '🧊', c: '#7affd1', d: 'Glisse ton doigt pour bouger la barre et renvoie la boule de lumière pour casser les blocs de glace. Enchaîne les blocs sans retoucher la barre pour multiplier tes points. Une seule vie, chaque niveau va plus vite. Attrape les capsules bonus : M multi-boules, XL grande barre, L laser, F boule de feu, S ralenti, A aimant… mais évite la – (barre mini) !', unit: 'pts' },
   qmusique: { e: '🎸', c: '#ff4fd8', t: 'Musique des années 80' },
   qpays: { e: '🌍', c: '#3bd5ff', t: 'Pays et capitales' },
   qcinema: { e: '🎬', c: '#ffd23b', t: 'Cinéma et séries' },
@@ -837,7 +837,7 @@ const GAMES = {
     const PW = {
       multi: ['M', '#3bd5ff', 'MULTI-BOULES', 0, 4], wide: ['XL', '#7affd1', 'BARRE XL', 12000, 4], laser: ['L', '#ff2b2b', 'LASER', 9000, 3],
       fire: ['F', '#ff8a3b', 'BOULE DE FEU', 7000, 2], slow: ['S', '#b36bff', 'RALENTI', 9000, 3], magnet: ['A', '#ffd23b', 'AIMANT', 12000, 2],
-      life: ['♥', '#ff6b8a', '+1 VIE', 0, 1], small: ['–', '#888', 'BARRE MINI', 8000, 2],
+      small: ['–', '#888', 'BARRE MINI', 8000, 2],
     };
     const PW_KEYS = Object.keys(PW), PW_TOTAL = PW_KEYS.reduce((n, k) => n + PW[k][4], 0);
     const pickPw = () => { let r = Math.random() * PW_TOTAL; for (const k of PW_KEYS) { r -= PW[k][4]; if (r <= 0) return k; } return 'wide'; };
@@ -893,7 +893,6 @@ const GAMES = {
       boom(x, PY, c, 16);
       if (k === 'small') { sfx('error'); fxOn.wide = 0; fxOn.small = dur; return; }
       beep(1320, 0.1, 'square', 0.08); setTimeout(() => beep(1760, 0.08, 'square', 0.06), 90);
-      if (k === 'life') { lives = Math.min(5, lives + 1); hearts(); return; }
       if (k === 'multi') {
         const src = balls.find((b) => !b.stuck) || balls[0];
         if (src.stuck) release(src);

@@ -223,6 +223,30 @@ function achievementsHtml(ids, { wear = null, title = '🏅 Mes succès' } = {})
       return wear && on ? `<button type="button" class="ach card on wear-btn ${worn ? 'worn-on' : ''}" data-ach="${a.id}" aria-pressed="${!!worn}">${inner}</button>` : `<div class="ach card ${on ? 'on' : ''}">${inner}</div>`;
     }).join('')}</div>`;
 }
+// Mes badges : 2 emplacements « portés » bien visibles + bouton Porter / Retirer sur chaque badge débloqué.
+function myBadgesHtml(ids, wear) {
+  const all = visibleAchievements(featureOn);
+  const got = all.filter((a) => ids.includes(a.id));
+  const locked = all.filter((a) => !ids.includes(a.id));
+  const worn = wear.map((id) => all.find((a) => a.id === id)).filter(Boolean);
+  const slot = (a, i) => a
+    ? `<div class="bd-slot full"><span class="bd-e">${a.e}</span><span class="bd-t"><b>${esc(a.n)}</b><small>Emplacement ${i + 1}</small></span><button type="button" class="btn small ghost bd-off" data-ach="${a.id}">Retirer</button></div>`
+    : `<div class="bd-slot"><span class="bd-e">＋</span><span class="bd-t"><b>Emplacement libre</b><small>${got.length ? 'Choisis un badge ci-dessous' : 'Débloque un badge pour le porter'}</small></span></div>`;
+  const card = (a) => {
+    const on = wear.includes(a.id);
+    return `<div class="bd-card ${on ? 'worn' : ''}"><span class="bd-e">${a.e}</span><b>${esc(a.n)}</b><small>${esc(a.d)}</small>
+      <button type="button" class="btn small ${on ? 'ghost' : 'primary'} ${on ? 'bd-off' : 'bd-on'}" data-ach="${a.id}">${on ? '✓ Porté · Retirer' : '🏅 Porter'}</button></div>`;
+  };
+  return `<h3 class="section" id="badges">🏅 Mes badges <small class="muted">(${got.length}/${all.length})</small></h3>
+    <div class="card bd-worn">
+      <p class="eyebrow">Badges portés</p>
+      <p class="small muted">Ils s’affichent à côté de ton prénom, au classement et dans le talkie. 2 maximum.</p>
+      <div class="bd-slots">${slot(worn[0], 0)}${slot(worn[1], 1)}</div>
+      <p class="bd-preview">Aperçu : <b>${esc(state.me.participant.firstName)}</b> ${wornHtml({ wear }) || '<span class="muted small">(aucun badge)</span>'}</p>
+    </div>
+    ${got.length ? `<p class="bd-h">✅ Débloqués <small>(${got.length})</small></p><div class="bd-grid">${got.map(card).join('')}</div>` : ''}
+    ${locked.length ? `<details class="bd-locked"><summary>🔒 À débloquer <small>(${locked.length})</small></summary><div class="bd-grid">${locked.map((a) => `<div class="bd-card off"><span class="bd-e">🔒</span><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div>`).join('')}</div></details>` : ''}`;
+}
 async function pageProfile() {
   const people = await backend.list('participants');
   const ids = achievementsOf(people, state.me.pid);
@@ -230,22 +254,29 @@ async function pageProfile() {
   view().innerHTML = shell(`
     ${profilePage(state.me)}
     ${appCardsHtml()}
-    ${achievementsHtml(ids, { wear })}
+    ${myBadgesHtml(ids, wear)}
     <p class="center"><a class="btn ghost" href="#/joueur/${esc(state.me.pid)}">👀 Voir mon profil comme les autres</a></p>`, { title: 'Mon profil' });
   bindProfilePage(state.me, () => { render(); });
   bindAppCards(() => render());
   if (state.q?.get('app')) setTimeout(() => $('#app-cards')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
-  document.querySelectorAll('.wear-btn').forEach((b) => b.addEventListener('click', async () => {
-    const id = b.dataset.ach;
-    let next = wear.includes(id) ? wear.filter((x) => x !== id) : [...wear, id];
-    if (next.length > 2) { toast('2 badges maximum : retire-en un d’abord.', 'error'); return; }
+  if (state.q?.get('badges')) setTimeout(() => $('#badges')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
+  const all = visibleAchievements(featureOn);
+  const save = async (next, msg) => {
     try {
       await backend.update(`participants/${state.me.pid}`, { wear: next });
-      state.me.participant.wear = next; sfx('success');
-      toast(next.includes(id) ? 'Badge porté 🏅' : 'Badge retiré', 'ok');
-    } catch (err) { toast(err.message, 'error'); }
-    render();
+      state.me.participant.wear = next; sfx('success'); toast(msg, 'ok');
+    } catch (err) { toast(err.message, 'error'); return; }
+    await render();
+    $('#badges')?.scrollIntoView({ block: 'start' });
+  };
+  document.querySelectorAll('.bd-on').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.ach; const a = all.find((x) => x.id === id);
+    if (wear.length < 2) return save([...wear, id], `${a?.e || '🏅'} Badge porté !`);
+    // 2 déjà portés : le nouveau remplace le plus ancien.
+    const out = all.find((x) => x.id === wear[0]);
+    return save([wear[1], id], `${a?.e || ''} ${a?.n || ''} porté à la place de ${out?.n || ''}`);
   }));
+  document.querySelectorAll('.bd-off').forEach((b) => b.addEventListener('click', () => save(wear.filter((x) => x !== b.dataset.ach), 'Badge retiré')));
 }
 
 // ---------- « Je m'en occupe » (mini-listes) ----------
@@ -548,7 +579,7 @@ async function pageHome() {
         const cell = (ic, lab, val, sub = '') => `<div class="id-fact"><small>${ic} ${lab}</small><b>${esc(val)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
         return `<div class="id-facts2">${cell('📅', 'La fête', d.replace(/^(\S+) /, (m, w) => w.slice(0, 3) + '. '), h)}${event.place ? cell('📍', 'Lieu', event.place) : ''}${kid || solo ? '' : cell('💶', 'Budget', `${event.budget} €`)}</div>`; })()}
       ${cd ? `<div class="id-count2"><span>⏳ Plus que</span><b>${esc(cd)}</b></div>` : ''}
-      <div class="id-foot"><a href="#/profil">Mon profil (avatar, tailles, goûts) ›</a>${myLogin() ? `<small>🔑 ${esc(myLogin())}</small>` : ''}</div>
+      <div class="id-foot"><a href="#/profil">Mon profil (avatar, tailles, goûts) ›</a><a href="#/profil?badges=1" class="id-badges">🏅 Mes badges ›</a>${myLogin() ? `<small>🔑 ${esc(myLogin())}</small>` : ''}</div>
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}

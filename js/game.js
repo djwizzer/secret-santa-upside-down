@@ -121,7 +121,11 @@ function saveReward(pid, id, reward) {
 // Légende progressive : les symboles du mot final se gagnent un par un, au fil des chapitres résolus.
 // Le dernier symbole tombe avec le dernier chapitre. L'ordre des cases varie d'un joueur à l'autre
 // (il faut mettre les légendes en commun à la fête).
-export function legendThreshold(k, slots) { return Math.ceil((k * CHAPTERS.length) / slots); }
+// 1er symbole au 1er chapitre, dernier au dernier chapitre, réparti entre les deux (7 cases : chapitres 1,2,3,5,6,7,9).
+export function legendThreshold(k, slots) {
+  if (slots <= 1) return 1;
+  return 1 + Math.floor(((k - 1) * (CHAPTERS.length - 1)) / (slots - 1));
+}
 export function legendProgress(participant, pid, slots) {
   const progress = participant?.progress || {};
   const solved = CHAPTERS.filter((c) => progress[c]).length;
@@ -130,8 +134,9 @@ export function legendProgress(participant, pid, slots) {
   const order = Array.from({ length: slots }, (_, i) => i + 1)
     .map((pos) => [fnv(`${pid}:lg:${pos}`), pos]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const map = new Map(order.slice(0, count).sort((a, b) => a - b).map((pos) => [pos, LEGEND[pos - 1]]));
-  const next = count < slots ? legendThreshold(count + 1, slots) - solved : 0;
-  return { map, count, next, solved };
+  const at = count < slots ? legendThreshold(count + 1, slots) : 0;
+  const next = at ? at - solved : 0;
+  return { map, count, next, at, solved };
 }
 export function collectedLegend(pid, participant = null, slots = 15) {
   return legendProgress(participant, pid, slots).map;

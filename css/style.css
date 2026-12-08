@@ -1511,3 +1511,8 @@ details.gains ul { font-size: .9rem; }
 .qz-end small { font-family: var(--mono); font-size: 1.3rem; }
 .arc-score { position: relative; animation: calc-in .3s ease-out; }
 .arc-score b { text-shadow: 0 0 14px currentColor; }
+/* Note légende en bas d'un chapitre résolu */
+.lg-note { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-decoration: none; color: inherit; }
+.lg-note > span { grid-column: 1; }
+.lg-note > small { grid-column: 1; color: var(--muted, #aab); font-size: .85em; margin-top: 2px; }
+.lg-note > .lg-note-go { grid-column: 2; grid-row: 1 / span 2; font-size: 1.4em; color: var(--gold); }

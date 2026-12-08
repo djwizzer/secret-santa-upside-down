@@ -1177,7 +1177,7 @@ const LEGEND_HELP = `<details class="legend-help"><summary>❓ Comment ça march
     <li><span>🔢</span><p>Ta légende dit <b>où va la lettre</b> : la lettre du cadeau <b>❄</b> va en case <b>1</b>.</p></li>
     <li><span>💡</span><p>Toutes les lettres à leur place forment le <b>mot final</b>, qui déclenche la grande révélation.</p></li>
   </ol>
-  <p class="lg-tip">Tu gagnes un symbole de plus au fil des chapitres. Chacun n’a pas les mêmes : à la fête, mettez vos légendes en commun !</p>
+  <p class="lg-tip">Tu gagnes un symbole de plus au fil des chapitres, dès le 1er. Les cases se remplissent dans le désordre et chacun n’a pas les mêmes : à la fête, mettez vos légendes en commun !</p>
 </details>`;
 function legendTable(map, highlight = null) {
   const rows = [...map.entries()].sort((a, b) => a[0] - b[0]);
@@ -1186,7 +1186,7 @@ function legendTable(map, highlight = null) {
 }
 // « Ta légende » : les 15 places du mot final, celles qu'on n'a pas encore en « ? ».
 const LEGEND_SLOTS = 15;
-function legendBoard(map, next = 0, slots = LEGEND_SLOTS) {
+function legendBoard(map, at = 0, slots = LEGEND_SLOTS) {
   const have = [...map.keys()].filter((k) => k <= slots).length;
   const tiles = Array.from({ length: slots }, (_, i) => {
     const sym = map.get(i + 1);
@@ -1196,16 +1196,17 @@ function legendBoard(map, next = 0, slots = LEGEND_SLOTS) {
   }).join('');
   const pct = Math.round((have / slots) * 100);
   const sub = have >= slots ? (slots < LEGEND_SLOTS ? `✅ Complète pour votre mot de ${slots} lettres !` : '✅ Légende complète !')
-    : next ? `🔦 Prochain symbole dans ${next} chapitre${next > 1 ? 's' : ''}` : '';
+    : at ? `🔦 Prochain symbole à ton ${ordinal(at)} chapitre résolu` : '';
   return `<div class="lg-head"><span><b>${have}</b> / ${slots} symboles</span><small>${sub}</small></div>
     <div class="lg-bar"><i style="width:${pct}%"></i></div>
     <div class="lg-grid">${tiles}</div>`;
 }
+const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
 function myLegendCard(fin = null) {
   const slots = Math.min(LEGEND_SLOTS, Number(fin?.length) || LEGEND_SLOTS);
   const full = state.config.game.legendFull;
   const lp = legendProgress(state.me.participant, state.me.pid, slots);
-  return `<div class="card legend-card">${legendBoard(full ? fullLegend() : lp.map, full ? 0 : lp.next, slots)}${LEGEND_HELP}</div>`;
+  return `<div class="card legend-card">${legendBoard(full ? fullLegend() : lp.map, full ? 0 : lp.at, slots)}${LEGEND_HELP}</div>`;
 }
 function rewardHtml(r) {
   return `<div class="reward card glow">${r.title ? `<p class="eyebrow">${esc(r.title)}</p>` : ''}<p>${r.text}</p></div>`;
@@ -1223,7 +1224,7 @@ async function historyHtml(story, allBonus) {
     const st = story.steps.find((x) => x.id === k);
     if (st) return st.title;
     const b = allBonus.find((x) => x.id === k);
-    return b ? `🎲 ${b.title}` : null;
+    return b ? `🎲 ${String(b.title || '').replace(/^🎲\s*/u, '')}` : null;
   };
   const items = Object.entries(prog)
     .filter(([k, v]) => typeof v === 'string' && (k.startsWith('act') || ALL_CHAPTERS.includes(k) || k.startsWith('b_')) && title(k))
@@ -1319,7 +1320,7 @@ async function pageRiddle(id, { onSolvedHref } = {}) {
     const fin = await drawStatus().catch(() => null);
     const slots = Math.min(15, Number(fin?.length) || 15);
     const lp = legendProgress(state.me.participant, state.me.pid, slots);
-    legendNote = `<a class="card note-clue lg-note" href="#/enigmes">🔣 Ta légende : <b>${lp.count} / ${slots}</b> symboles${lp.next ? ` · prochain dans ${lp.next} chapitre${lp.next > 1 ? 's' : ''}` : ' · complète !'} ›</a>`;
+    legendNote = `<a class="card note-clue lg-note" href="#/enigmes"><span>🔣 Ta légende : <b>${lp.count} / ${slots}</b> symboles</span><small>${lp.at ? `Prochain symbole à ton ${ordinal(lp.at)} chapitre résolu` : 'Légende complète !'}</small><b class="lg-note-go">›</b></a>`;
   }
   const gain = solvedReward && (step.kind === 'chapter' || step.kind === 'bonus')
     ? stepGain(await backend.list('participants'), state.config, state.me.pid, step.id) : null;

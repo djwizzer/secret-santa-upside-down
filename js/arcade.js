@@ -15,7 +15,7 @@ const LOOK = {
   monstre: { e: '👾', c: '#b36bff', d: 'Des monstres sortent des portails : tape-les ! Pas les lutins 🧝 (−3). 30 secondes.', unit: 'pts' },
   gaufres: { e: '🧇', c: '#ff8a3b', d: 'Une gaufre glisse : touche l’écran pour la lâcher sur la pile. Ce qui dépasse tombe ! Empile le plus haut possible. Pile bien au centre = gaufre « parfaite ».', unit: 'étages' },
   velo: { e: '🚲', c: '#ff4b5c', d: 'Fonce à vélo dans les bois de Hawkins ! Touche l’écran pour sauter par-dessus les troncs et les lianes de l’Upside Down (retouche en l’air pour un double saut). Attrape les gaufres 🧇 : +10 m chacune. Un seul choc et c’est fini.', unit: 'm' },
-  briques: { e: '🧊', c: '#7affd1', d: 'Glisse ton doigt pour bouger la barre et renvoie la boule de lumière pour casser les blocs de glace. Enchaîne les blocs sans retoucher la barre pour multiplier tes points. 3 vies, chaque niveau va plus vite. Attrape les capsules bonus : M multi-boules, XL grande barre, L laser, F boule de feu, S ralenti, A aimant, ♥ vie… mais évite la – (barre mini) !', unit: 'pts' },
+  briques: { e: '🧊', c: '#7affd1', d: 'Glisse ton doigt pour bouger la barre et renvoie la boule de lumière pour casser les blocs de glace. Enchaîne les blocs sans retoucher la barre pour multiplier tes points. Une seule vie (attrape les ♥ pour en gagner), chaque niveau va plus vite. Attrape les capsules bonus : M multi-boules, XL grande barre, L laser, F boule de feu, S ralenti, A aimant, ♥ vie… mais évite la – (barre mini) !', unit: 'pts' },
   qmusique: { e: '🎸', c: '#ff4fd8', t: 'Musique des années 80' },
   qpays: { e: '🌍', c: '#3bd5ff', t: 'Pays et capitales' },
   qcinema: { e: '🎬', c: '#ffd23b', t: 'Cinéma et séries' },
@@ -823,10 +823,10 @@ const GAMES = {
     });
   },
 
-  // Brise-glace : casse les blocs de glace avec la boule de lumière. 3 vies, les niveaux s'enchaînent de plus en plus vite.
+  // Brise-glace : casse les blocs de glace avec la boule de lumière. 1 vie, les niveaux s'enchaînent de plus en plus vite.
   // Bonus en capsules comme un vrai casse-briques : multi-boules, laser, boule de feu, ralenti, aimant, barre XL, vie… et un piège (barre mini).
   async briques(el) {
-    el.innerHTML = '<div class="arc-hud"><span id="g-t">❤️❤️❤️</span><span id="g-x" class="arc-combo"></span><span id="g-s">0 pt</span></div><canvas class="arc-canvas" aria-label="Zone de jeu : glisse le doigt pour déplacer la barre"></canvas><p class="small muted center">Glisse ton doigt pour bouger la barre. Touche pour lancer la boule. Attrape les capsules !</p>';
+    el.innerHTML = '<div class="arc-hud"><span id="g-t">❤️</span><span id="g-x" class="arc-combo"></span><span id="g-s">0 pt</span></div><canvas class="arc-canvas" aria-label="Zone de jeu : glisse le doigt pour déplacer la barre"></canvas><p class="small muted center">Glisse ton doigt pour bouger la barre. Touche pour lancer la boule. Attrape les capsules !</p>';
     const cv = $('canvas', el), ctx = cv.getContext('2d');
     const W = 360, H = 480, PY = H - 40, BR = 7, COLS = 7, BW = 44, BH = 18, GAP = 5, TOP = 56;
     const r0 = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -841,7 +841,7 @@ const GAMES = {
     };
     const PW_KEYS = Object.keys(PW), PW_TOTAL = PW_KEYS.reduce((n, k) => n + PW[k][4], 0);
     const pickPw = () => { let r = Math.random() * PW_TOTAL; for (const k of PW_KEYS) { r -= PW[k][4]; if (r <= 0) return k; } return 'wide'; };
-    let pw = 76, px = W / 2, tx = W / 2, lives = 3, score = 0, level = 1, last = performance.now(), over = false, endAt = 0, combo = 0;
+    let pw = 76, px = W / 2, tx = W / 2, lives = 1, score = 0, level = 1, last = performance.now(), over = false, endAt = 0, combo = 0;
     let balls = [], bricks = [], parts = [], pops = [], drops = [], lasers = [], shake = 0, flash = 0, banner = { t: 1400, txt: 'NIVEAU 1' }, laserCd = 0;
     const fxOn = { wide: 0, laser: 0, fire: 0, slow: 0, magnet: 0, small: 0 };
     const left0 = (W - (COLS * BW + (COLS - 1) * GAP)) / 2;

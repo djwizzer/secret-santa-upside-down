@@ -1,6 +1,6 @@
 // Tableau de bord de l'organisateur. Il gère tout... sans jamais voir les secrets.
 import { backend, DEMO, newId } from './backend.js';
-import { state, shell, render, logout, fullName } from './app.js';
+import { state, shell, render, logout, fullName, signOutClean } from './app.js';
 import { $, esc, toast, modal, copyText, formatDate } from './ui.js';
 import { avatarHtml } from './profile.js';
 import { loadStory, runDraw, resetDraw, drawStatus, createBonus, DEFAULT_GAME, CHAPTERS, EXPERT, LATE_CHAPTERS, CLUE_CHAPTERS, NAME_CHAPTERS, revealState, nameState, scoreBoard, launchSurprise, SURPRISE_TOPICS, autoSlots } from './game.js';
@@ -40,7 +40,7 @@ async function adminGate() {
       <p class="eyebrow">Organisateur</p>
       <h2>${creating ? 'Créer le compte admin' : 'Connexion admin'}</h2>
       ${creating ? '<p>Ce compte est unique : le premier créé devient l’organisateur. Utilise ton vrai e-mail et un mot de passe solide.</p>' : ''}
-      ${state.me ? '<p class="warn">Tu es connecté comme joueur. Tu seras déconnecté de ton compte joueur sur cet appareil.</p>' : ''}
+      ${state.me ? '<p class="warn">Tu es connecté comme joueur : en entrant ici, tu passes directement en admin (ton compte joueur est déconnecté de cet appareil, tu pourras t’y reconnecter ensuite).</p>' : ''}
       <form id="ag" class="stack">
         <label class="field"><span>E-mail</span><input type="email" name="email" required autocomplete="username"></label>
         <label class="field"><span>Mot de passe</span><input type="password" name="pw" minlength="8" required autocomplete="${creating ? 'new-password' : 'current-password'}"></label>
@@ -51,7 +51,9 @@ async function adminGate() {
     e.preventDefault();
     const { email, pw } = e.target;
     try {
-      if (backend.user()) await backend.signOut();
+      const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Connexion…';
+      // Joueur connecté sur cet appareil : on le déconnecte proprement avant d'entrer en admin (une seule connexion suffit).
+      if (backend.user() || state.me) await signOutClean();
       if (creating) {
         if (pw.value.length < 8) throw new Error('8 caractères minimum.');
         let u;
@@ -66,10 +68,18 @@ async function adminGate() {
         ]);
         await backend.set('config/game', DEFAULT_GAME, true);
       } else {
-        await backend.signIn(email.value.trim(), pw.value);
+        try { await backend.signIn(email.value.trim(), pw.value); }
+        catch (err) {
+          if (/credential|password|user-not-found|invalid-email/i.test(err.code || err.message)) throw err;
+          await new Promise((r) => setTimeout(r, 600));
+          await backend.signIn(email.value.trim(), pw.value); // un 2e essai automatique si la 1re tentative a buté sur la déconnexion
+        }
       }
+      // On attend que la session admin soit bien enregistrée avant de recharger.
+      for (let i = 0; i < 20 && !backend.user(); i++) await new Promise((r) => setTimeout(r, 100));
+      location.hash = '#/admin';
       location.reload();
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) { const b = e.target.querySelector('button'); if (b) { b.disabled = false; b.textContent = creating ? 'Créer et entrer' : 'Entrer'; } toast(err.message, 'error'); }
   });
 }
 

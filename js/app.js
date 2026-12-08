@@ -64,14 +64,18 @@ export function playAsKid(kidId) {
   location.hash = '#/';
   location.reload();
 }
-export async function logout() {
+// Déconnexion propre (sans réafficher la page) : on coupe d'abord tout ce qui écoute ou écrit pour le joueur.
+export async function signOutClean() {
   sessionStorage.removeItem(AS_KID_KEY);
   stopPresence();
   stopVisits();
+  stopChat();
   await backend.signOut();
   clearCachedReveals();
-  stopChat();
   state.user = null; state.me = null; state.isAdmin = false;
+}
+export async function logout() {
+  await signOutClean();
   location.hash = '#/';
   await render();
 }

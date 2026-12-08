@@ -14,6 +14,8 @@ const LOOK = {
   calcul: { e: '🧮', c: '#3bd5ff', d: 'Un maximum de calculs justes en 30 secondes. Une erreur coûte 1 point.', unit: 'pts' },
   monstre: { e: '👾', c: '#b36bff', d: 'Des monstres sortent des portails : tape-les ! Pas les lutins 🧝 (−3). 30 secondes.', unit: 'pts' },
   gaufres: { e: '🧇', c: '#ff8a3b', d: 'Une gaufre glisse : touche l’écran pour la lâcher sur la pile. Ce qui dépasse tombe ! Empile le plus haut possible. Pile bien au centre = gaufre « parfaite ».', unit: 'étages' },
+  velo: { e: '🚲', c: '#ff4b5c', d: 'Fonce à vélo dans les bois de Hawkins ! Touche l’écran pour sauter par-dessus les troncs et les lianes de l’Upside Down (retouche en l’air pour un double saut). Attrape les gaufres 🧇 : +10 m chacune. Un seul choc et c’est fini.', unit: 'm' },
+  briques: { e: '🧊', c: '#7affd1', d: 'Glisse ton doigt pour bouger la barre et renvoie la boule de lumière pour casser les blocs de glace. Enchaîne les blocs sans retoucher la barre pour multiplier tes points. 3 vies, chaque niveau va plus vite. Attrape les 🎁 (barre XL) et les 💖 (+1 vie).', unit: 'pts' },
   qmusique: { e: '🎸', c: '#ff4fd8', t: 'Musique des années 80' },
   qpays: { e: '🌍', c: '#3bd5ff', t: 'Pays et capitales' },
   qcinema: { e: '🎬', c: '#ffd23b', t: 'Cinéma et séries' },
@@ -35,13 +37,14 @@ async function scores(force = false) {
 }
 
 // ---------- Pages ----------
-function cabinet(g, b, me, small = false) {
+function cabinet(g, b, me, small = false, people = []) {
   const top = b[0];
+  const tp = top && people.find((p) => p.id === top.pid);
   const mine = b.find((x) => x.pid === me.pid);
   return `<a class="cab ${small ? 'small' : ''}" href="#/arcade/${g.id}" style="--c:${g.c}">
     <span class="cab-marquee">${esc(g.n)}</span>
     <span class="cab-screen"><span class="cab-e">${g.e}</span>
-      <span class="cab-hi">${top ? `HI ${esc(top.name.toUpperCase())}<br>${esc(String(top.best))} ${esc(g.unit)}` : 'AUCUN RECORD'}</span></span>
+      <span class="cab-hi">${top ? `<span class="cab-who">${avatarHtml(tp || { firstName: top.name }, small ? 22 : 28)}<span><small>HI</small>${esc((tp?.firstName || top.name).toUpperCase())}</span></span><span class="cab-best">${esc(String(top.best))} ${esc(g.unit)}</span>` : 'AUCUN RECORD'}</span></span>
     <span class="cab-panel"><i class="stick"></i><i class="btn-a"></i><i class="btn-b"></i></span>
     <span class="cab-me">${mine ? `Toi : ${esc(fmt(g, mine.best))} · ${b.indexOf(mine) + 1}<sup>${b.indexOf(mine) ? 'e' : 'er'}</sup>` : '<span class="blink">▶ INSERT COIN</span>'}</span>
   </a>`;
@@ -74,7 +77,7 @@ export async function arcadeHome(me, game = {}) {
 // Petit bouton « Classement » sous chaque borne : ouvre le classement complet du jeu.
 let homeData = null;
 function cabWrap(g, b, me, small = false) {
-  return `<div class="cab-wrap">${cabinet(g, b, me, small)}<button type="button" class="cab-rank" data-g="${g.id}" style="--c:${g.c}" ${b.length ? '' : 'disabled'}>🏆 ${small ? '<span class="cr-s">Classement</span>' : 'Classement '}<small>${b.length}</small></button></div>`;
+  return `<div class="cab-wrap">${cabinet(g, b, me, small, homeData?.people || [])}<button type="button" class="cab-rank" data-g="${g.id}" style="--c:${g.c}" ${b.length ? '' : 'disabled'}>🏆 ${small ? '<span class="cr-s">Classement</span>' : 'Classement '}<small>${b.length}</small></button></div>`;
 }
 function rankList(g, b, me, people) {
   const row = (x, i) => `<li class="${x.pid === me.pid ? 'me' : ''}"><i>${medal[i] || `${i + 1}.`}</i>${avatarHtml(people.find((p) => p.id === x.pid), 24)}<span>${esc((people.find((p) => p.id === x.pid)?.firstName || x.name).toUpperCase())}</span><b>${esc(fmt(g, x.best))}</b></li>`;
@@ -112,10 +115,14 @@ export function bindArcadeHome() {
 export async function arcadeGame(me, gid) {
   const g = byId[gid];
   if (!g) return null;
+  const [list, people] = await Promise.all([scores(), backend.list('participants').catch(() => [])]);
+  const top = arcadeBoard(g, list)[0];
+  const tp = top && people.find((p) => p.id === top.pid);
+  const beat = top ? `<p class="arc-beat">${top.pid === me.pid ? '👑 Ton record' : '🎯 À battre'} : ${avatarHtml(tp || { firstName: top.name }, 26)}<span>${esc((tp?.firstName || top.name).toUpperCase())}</span><b>${esc(fmt(g, top.best))}</b></p>` : '';
   return `<div class="arcade">
     <p class="arc-back"><a href="#/arcade">‹ Retour aux bornes</a></p>
     <div class="cab-big" style="--c:${g.c}">
-      <div class="cab-marquee big"><span>${g.e}</span> ${esc(g.n)}</div>
+      <div class="cab-marquee big"><span>${g.e}</span> ${esc(g.n)}</div>${beat}
       <div class="arc-ctrl" id="arc-ctrl" hidden><button type="button" class="arc-rs" id="arc-restart">↻ Recommencer</button><button type="button" class="arc-stop" id="arc-stop">■ Arrêter</button></div>
       <div class="crt"><div id="arc-stage" class="arc-stage">${startScreen(g)}</div></div>
       <div id="arc-result"></div>
@@ -189,6 +196,21 @@ function countUp(node, to, txt) {
   requestAnimationFrame(step);
 }
 
+
+// Pendant une partie, la page ne défile plus (ni au doigt, ni « tirer pour rafraîchir ») : on ne perd plus la zone de jeu.
+const blockMove = (e) => { if (e.touches && e.touches.length > 1) return; e.preventDefault(); };
+function lockScroll(on) {
+  const root = document.documentElement;
+  if (on === root.classList.contains('arc-lock')) return;
+  root.classList.toggle('arc-lock', on);
+  if (on) {
+    document.addEventListener('touchmove', blockMove, { passive: false });
+    const off = () => { if (!document.querySelector('.arc-run')) lockScroll(false); };
+    window.addEventListener('hashchange', () => lockScroll(false), { once: true });
+    setTimeout(off, 0);
+  } else document.removeEventListener('touchmove', blockMove);
+}
+
 export function bindArcadeGame(me, gid) {
   const g = byId[gid];
   const stage = $('#arc-stage');
@@ -196,7 +218,7 @@ export function bindArcadeGame(me, gid) {
   const ctrl = $('#arc-ctrl');
   let run = 0;
   const idle = () => {
-    run++;
+    run++; lockScroll(false);
     stage.classList.remove('playing'); ctrl.hidden = true;
     stage.innerHTML = startScreen(g);
     $('#arc-play').addEventListener('click', start);
@@ -209,9 +231,11 @@ export function bindArcadeGame(me, gid) {
     const box = document.createElement('div'); box.className = 'arc-run'; stage.appendChild(box);
     stage.classList.add('playing'); ctrl.hidden = false;
     setTimeout(() => stage.closest('.cab-big')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    lockScroll(true);
     const go = await fx.countdown(box);
     const score = go ? await (g.quiz ? quiz(box, g.id) : GAMES[g.id](box)) : null;
-    if (my !== run || !stage.isConnected) return; // partie relancée ou arrêtée : on ignore ce résultat
+    if (my !== run || !stage.isConnected) { if (!stage.isConnected) lockScroll(false); return; } // partie relancée ou arrêtée : on ignore ce résultat
+    lockScroll(false);
     ctrl.hidden = true;
     stage.classList.remove('playing');
     stage.innerHTML = startScreen(g, true);
@@ -643,6 +667,299 @@ const GAMES = {
     tb(0, 0);
     return el.isConnected ? score : null;
   },
+
+  // Fuite à vélo : on pédale dans les bois de Hawkins, on saute par-dessus les troncs et les lianes de l'Upside Down.
+  // Touche = saut (double saut possible en l'air). Score = mètres parcourus + 10 m par gaufre attrapée.
+  async velo(el) {
+    el.innerHTML = '<div class="arc-hud"><span id="g-t">🚲 0 m</span><span id="g-x" class="arc-combo"></span><span id="g-s">🧇 0</span></div><canvas class="arc-canvas" aria-label="Zone de jeu : touche pour sauter"></canvas><p class="small muted center">Touche pour sauter, retouche en l’air pour un double saut.</p>';
+    const cv = $('canvas', el), ctx = cv.getContext('2d');
+    const W = 360, H = 480, GY = 392, PX = 78;
+    const r0 = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r0.width * dpr); cv.height = Math.round(r0.height * dpr); ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    cv.style.touchAction = 'manipulation';
+    let y = GY, vy = 0, jumps = 0, dist = 0, waffles = 0, speed = 0.2, last = performance.now(), over = false, endAt = 0;
+    let obs = [], items = [], parts = [], pops = [], nextObs = 900, nextItem = 1400, shake = 0, flash = 0, upside = 0, combo = 0;
+    const stars = Array.from({ length: 50 }, () => ({ x: Math.random() * W, y: Math.random() * 250, r: 0.4 + Math.random() * 1.3, p: Math.random() * 6 }));
+    const spores = Array.from({ length: 26 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 0.006 + Math.random() * 0.02, r: 0.8 + Math.random() * 1.8 }));
+    const treeLayer = (n, seed) => Array.from({ length: n }, (_, i) => ({ x: (i / n) * (W + 120) + ((seed * (i + 3)) % 37), h: 120 + ((seed * (i + 7) * 13) % 110), w: 26 + ((seed * (i + 1)) % 20) }));
+    const far = treeLayer(9, 17), near = treeLayer(6, 29);
+    let farX = 0, nearX = 0, groundX = 0;
+    const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#060a1c'); sky.addColorStop(0.6, '#140b26'); sky.addColorStop(1, '#250b14');
+    const skyUD = ctx.createLinearGradient(0, 0, 0, H); skyUD.addColorStop(0, '#1a0508'); skyUD.addColorStop(0.6, '#2a0710'); skyUD.addColorStop(1, '#3a0a0a');
+    const boom = (px, py, c, n, spd = 0.25) => { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = spd * (0.4 + Math.random()); parts.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.1, t: 500 + Math.random() * 300, c, r: 1.4 + Math.random() * 2.2 }); } };
+    const jump = () => {
+      if (over) return;
+      if (jumps >= 2) return;
+      vy = jumps ? -0.62 : -0.74; jumps++;
+      beep(jumps === 1 ? 520 : 780, 0.07, 'square', 0.07);
+      boom(PX - 6, y, jumps === 1 ? '#c9b48a' : '#bfe9ff', jumps === 1 ? 8 : 12, 0.15);
+    };
+    const onTap = (e) => { e.preventDefault(); jump(); };
+    cv.addEventListener('pointerdown', onTap);
+    const key = (e) => { if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'Enter') { e.preventDefault(); jump(); } };
+    document.addEventListener('keydown', key);
+    const silhouettes = (list, off, col, base) => {
+      ctx.fillStyle = col;
+      for (const t of list) {
+        let x = ((t.x - off) % (W + 120) + (W + 120)) % (W + 120) - 60;
+        ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x + t.w / 2, base - t.h); ctx.lineTo(x + t.w, base); ctx.fill();
+        ctx.fillRect(x + t.w / 2 - 2, base - 6, 4, 8);
+      }
+    };
+    const drawObs = (o, now) => {
+      if (o.k === 'log') {
+        ctx.fillStyle = '#4a2c17'; ctx.strokeStyle = '#2a170a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(o.x, GY - o.h, o.w, o.h, 6) : ctx.rect(o.x, GY - o.h, o.w, o.h); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#8a5a32'; ctx.beginPath(); ctx.ellipse(o.x + o.w - 4, GY - o.h / 2, 5, o.h / 2 - 2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#5c3a1f'; ctx.beginPath(); ctx.ellipse(o.x + o.w - 4, GY - o.h / 2, 2.5, o.h / 4, 0, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        // liane de l'Upside Down : tentacule qui ondule et luit
+        ctx.save(); ctx.shadowColor = '#ff2b2b'; ctx.shadowBlur = 14; ctx.strokeStyle = '#7a1020'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(o.x + o.w / 2, GY);
+        for (let k = 1; k <= 6; k++) ctx.lineTo(o.x + o.w / 2 + Math.sin(now / 160 + k + o.x / 40) * 5 * (k / 6), GY - (o.h * k) / 6);
+        ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#ff4b5c'; ctx.beginPath(); ctx.arc(o.x + o.w / 2 + Math.sin(now / 160 + 6 + o.x / 40) * 5, GY - o.h, 6, 0, Math.PI * 2); ctx.fill();
+      }
+    };
+    return new Promise((resolve) => {
+      const done = (v) => { document.removeEventListener('keydown', key); resolve(v); };
+      const frame = (now) => {
+        if (!el.isConnected) return done(null);
+        const dt = Math.min(40, now - last); last = now;
+        if (!over) {
+          speed = Math.min(0.48, 0.2 + dist / 9000);
+          const dx = speed * dt;
+          dist += dx / 4; farX += dx * 0.2; nearX += dx * 0.5; groundX += dx;
+          upside = Math.max(0, upside - dt);
+          // physique du saut
+          vy += 0.0022 * dt; y += vy * dt;
+          if (y >= GY) { if (jumps && vy > 0.3) boom(PX, GY, '#c9b48a', 6, 0.12); y = GY; vy = 0; jumps = 0; }
+          // apparitions
+          nextObs -= dx;
+          if (nextObs <= 0) {
+            const tall = dist > 120 && Math.random() < 0.4;
+            obs.push(tall ? { k: 'vine', x: W + 20, w: 18, h: 52 + Math.random() * 16 } : { k: 'log', x: W + 20, w: 30 + Math.random() * 26, h: 24 + Math.random() * 8 });
+            const pair = dist > 300 && Math.random() < 0.25;
+            if (pair) obs.push({ k: 'log', x: W + 20 + 150 + Math.random() * 40, w: 30, h: 24 });
+            nextObs = 230 + Math.random() * 230 + (pair ? 200 : 0) + speed * 300;
+          }
+          nextItem -= dx;
+          if (nextItem <= 0) { items.push({ x: W + 20, y: GY - 60 - Math.random() * 110 }); nextItem = 260 + Math.random() * 380; }
+          obs.forEach((o) => (o.x -= dx)); obs = obs.filter((o) => o.x + o.w > -20);
+          items.forEach((it) => (it.x -= dx));
+          // collisions (boîte un peu indulgente)
+          const px0 = PX - 14, px1 = PX + 14, py0 = y - 34, py1 = y - 4;
+          for (const o of obs) {
+            if (px1 > o.x + 4 && px0 < o.x + o.w - 4 && py1 > GY - o.h + 4) {
+              over = true; shake = 450; flash = 300; sfx('error'); fx.shake(el);
+              boom(PX, y - 18, '#ff3b3b', 26, 0.35); boom(PX, y - 18, '#ffd23b', 12, 0.25);
+              break;
+            }
+          }
+          items = items.filter((it) => {
+            if (Math.abs(it.x - PX) < 24 && Math.abs(it.y - (y - 20)) < 28) {
+              waffles++; combo++; dist += 10; upside = 0;
+              beep(1046 + Math.min(combo, 8) * 40, 0.07, 'square', 0.08); boom(it.x, it.y, '#ffd23b', 16);
+              pops.push({ x: it.x, y: it.y - 16, t: 700, txt: '+10 m', c: '#ffd23b' });
+              setCombo(el, combo);
+              $('#g-s', el).textContent = `🧇 ${waffles}`;
+              return false;
+            }
+            if (it.x < -20) { combo = 0; setCombo(el, 0); return false; }
+            return true;
+          });
+          // tous les 250 m : on bascule un instant dans l'Upside Down
+          if (Math.floor(dist / 250) > Math.floor((dist - dx / 4) / 250)) { upside = 2200; beep(196, 0.3, 'sawtooth', 0.06); pops.push({ x: W / 2, y: 120, t: 1200, txt: `${Math.floor(dist / 250) * 250} m !`, c: '#ff4b5c', big: true }); }
+        }
+        ctx.save();
+        if (shake > 0) { ctx.translate((Math.random() - 0.5) * shake / 35, (Math.random() - 0.5) * shake / 35); shake -= dt; }
+        ctx.fillStyle = upside > 0 ? skyUD : sky; ctx.fillRect(-10, -10, W + 20, H + 20);
+        for (const s of stars) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(now / 500 + s.p); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalAlpha = 1;
+        // lune
+        ctx.save(); ctx.shadowColor = upside > 0 ? '#ff4b5c' : '#cfe3ff'; ctx.shadowBlur = 24; ctx.fillStyle = upside > 0 ? '#ff8a8a' : '#e9f1ff'; ctx.beginPath(); ctx.arc(282, 78, 26, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        silhouettes(far, farX, upside > 0 ? '#2a0a12' : '#0f1428', GY - 30);
+        silhouettes(near, nearX, upside > 0 ? '#1a0408' : '#090c18', GY);
+        // sol
+        ctx.fillStyle = upside > 0 ? '#2a0c0c' : '#151a14'; ctx.fillRect(0, GY, W, H - GY);
+        ctx.strokeStyle = upside > 0 ? 'rgba(255,80,80,.25)' : 'rgba(200,190,150,.18)'; ctx.lineWidth = 2;
+        for (let gx = -(groundX % 40); gx < W; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, GY + 14); ctx.lineTo(gx + 18, GY + 14); ctx.stroke(); }
+        ctx.fillStyle = upside > 0 ? '#5a1818' : '#3a4a2a'; ctx.fillRect(0, GY, W, 3);
+        // spores (Upside Down)
+        ctx.fillStyle = upside > 0 ? 'rgba(255,200,200,.8)' : 'rgba(255,255,255,.55)';
+        for (const s of spores) { s.y -= s.v * dt; s.x -= speed * dt * 0.3; if (s.y < -5) s.y = H; if (s.x < -5) s.x = W + 5; ctx.globalAlpha = upside > 0 ? 0.8 : 0.3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalAlpha = 1;
+        obs.forEach((o) => drawObs(o, now));
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const it of items) { ctx.save(); ctx.translate(it.x, it.y + Math.sin(now / 200 + it.x / 30) * 4); ctx.shadowColor = '#ffd23b'; ctx.shadowBlur = 14; ctx.fillStyle = '#fff'; ctx.font = '28px serif'; ctx.fillText('🧇', 0, 0); ctx.restore(); }
+        // phare du vélo
+        if (!over) { const g = ctx.createRadialGradient(PX + 20, y - 18, 4, PX + 90, y - 10, 90); g.addColorStop(0, 'rgba(255,240,180,.35)'); g.addColorStop(1, 'rgba(255,240,180,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(PX + 16, y - 20); ctx.lineTo(PX + 170, y - 60); ctx.lineTo(PX + 170, y + 20); ctx.closePath(); ctx.fill(); }
+        // ombre + cycliste (émoji retourné pour aller vers la droite)
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(PX, GY + 2, 18 - Math.min(12, (GY - y) / 10), 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(PX, y - 20); ctx.scale(-1, 1); ctx.rotate(over ? 0.6 : vy * 0.25); ctx.fillStyle = '#fff'; ctx.font = '40px serif'; ctx.fillText('🚴', 0, 0); ctx.restore();
+        parts = parts.filter((q) => { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 0.0006 * dt; ctx.globalAlpha = Math.max(0, Math.min(1, q.t / 400)); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2); ctx.fill(); return q.t > 0; });
+        ctx.globalAlpha = 1;
+        pops = pops.filter((pp) => { pp.t -= dt; pp.y -= dt * 0.04; ctx.globalAlpha = Math.max(0, Math.min(1, pp.t / 500)); ctx.fillStyle = pp.c; ctx.font = `bold ${pp.big ? 34 : 20}px sans-serif`; if (pp.big) { ctx.shadowColor = pp.c; ctx.shadowBlur = 16; } ctx.fillText(pp.txt, pp.x, pp.y); ctx.shadowBlur = 0; ctx.globalAlpha = 1; return pp.t > 0; });
+        if (flash > 0) { ctx.fillStyle = `rgba(255,43,43,${0.35 * flash / 300})`; ctx.fillRect(0, 0, W, H); flash -= dt; }
+        ctx.restore();
+        $('#g-t', el).textContent = `🚲 ${Math.floor(dist)} m`;
+        if (over) { if (!endAt) endAt = now + 1200; if (now > endAt) return done(Math.floor(dist)); }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+  },
+
+  // Brise-glace : casse les blocs de glace avec la boule de lumière. 3 vies, les niveaux s'enchaînent de plus en plus vite.
+  async briques(el) {
+    el.innerHTML = '<div class="arc-hud"><span id="g-t">❤️❤️❤️</span><span id="g-x" class="arc-combo"></span><span id="g-s">0 pt</span></div><canvas class="arc-canvas" aria-label="Zone de jeu : glisse le doigt pour déplacer la barre"></canvas><p class="small muted center">Glisse ton doigt pour bouger la barre. Touche pour lancer la boule.</p>';
+    const cv = $('canvas', el), ctx = cv.getContext('2d');
+    const W = 360, H = 480, PY = H - 40, BR = 7, COLS = 7, BW = 44, BH = 18, GAP = 5, TOP = 56;
+    const r0 = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r0.width * dpr); cv.height = Math.round(r0.height * dpr); ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    cv.style.touchAction = 'none';
+    const PAL = ['#ff2b2b', '#ff8a3b', '#ffd23b', '#3bff7a', '#3bd5ff', '#b36bff'];
+    let pw = 76, px = W / 2, tx = W / 2, lives = 3, score = 0, level = 1, stuck = true, last = performance.now(), over = false, endAt = 0, combo = 0;
+    let ball = { x: W / 2, y: PY - BR - 2, vx: 0, vy: 0 }, bricks = [], parts = [], pops = [], drops = [], wide = 0, shake = 0, flash = 0, banner = { t: 1400, txt: 'NIVEAU 1' }, stuckAt = performance.now();
+    const left0 = (W - (COLS * BW + (COLS - 1) * GAP)) / 2;
+    const build = () => {
+      bricks = [];
+      const rows = Math.min(7, 3 + level);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) {
+        if (level % 2 === 0 && (r + c) % 4 === 0) continue; // motifs variés selon le niveau
+        if (level % 3 === 0 && (c === 3 && r % 2 === 0)) continue;
+        const hp = r < Math.floor((level - 1) / 2) ? 2 : 1; // blocs de glace épais dans les niveaux suivants
+        bricks.push({ x: left0 + c * (BW + GAP), y: TOP + r * (BH + GAP), hp, max: hp, c: PAL[(r + level - 1) % PAL.length], pts: 10 + (rows - r) * 2 });
+      }
+    };
+    build();
+    const baseSpeed = () => Math.min(0.5, 0.3 + (level - 1) * 0.035);
+    const launch = () => {
+      if (!stuck || over) return;
+      stuck = false; const a = (-Math.PI / 2) + (Math.random() - 0.5) * 0.7, s = baseSpeed();
+      ball.vx = Math.cos(a) * s; ball.vy = Math.sin(a) * s; beep(880, 0.06, 'square', 0.07);
+    };
+    const boom = (bx, by, c, n, spd = 0.22) => { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = spd * (0.4 + Math.random()); parts.push({ x: bx, y: by, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 450 + Math.random() * 300, c, r: 1.3 + Math.random() * 2 }); } };
+    const move = (e) => { const r = cv.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width) * W; };
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture?.(e.pointerId); move(e); launch(); });
+    cv.addEventListener('pointermove', move);
+    const key = (e) => {
+      if (e.key === 'ArrowLeft') tx = px - 50; else if (e.key === 'ArrowRight') tx = px + 50;
+      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); launch(); }
+    };
+    document.addEventListener('keydown', key);
+    const hearts = () => { $('#g-t', el).textContent = lives > 0 ? '❤️'.repeat(lives) : '💀'; };
+    const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#08142a'); bg.addColorStop(1, '#12061e');
+    return new Promise((resolve) => {
+      const done = (v) => { document.removeEventListener('keydown', key); resolve(v); };
+      const frame = (now) => {
+        if (!el.isConnected) return done(null);
+        const dt = Math.min(34, now - last); last = now;
+        const cw = wide > 0 ? pw * 1.5 : pw; wide = Math.max(0, wide - dt);
+        tx = Math.max(cw / 2, Math.min(W - cw / 2, tx));
+        px += (tx - px) * Math.min(1, dt / 40);
+        if (!over) {
+          if (stuck) { ball.x = px; ball.y = PY - BR - 2; if (now - stuckAt > 2500) launch(); }
+          else {
+            // pas de calcul découpés pour ne jamais traverser un bloc
+            const steps = Math.ceil((Math.hypot(ball.vx, ball.vy) * dt) / 4);
+            for (let s = 0; s < steps && !stuck; s++) {
+              const h = dt / steps;
+              ball.x += ball.vx * h; ball.y += ball.vy * h;
+              if (ball.x < BR) { ball.x = BR; ball.vx = Math.abs(ball.vx); beep(330, 0.03, 'square', 0.04); }
+              if (ball.x > W - BR) { ball.x = W - BR; ball.vx = -Math.abs(ball.vx); beep(330, 0.03, 'square', 0.04); }
+              if (ball.y < BR + 30) { ball.y = BR + 30; ball.vy = Math.abs(ball.vy); beep(330, 0.03, 'square', 0.04); }
+              // barre : l'angle dépend de l'endroit touché
+              if (ball.vy > 0 && ball.y + BR >= PY && ball.y + BR <= PY + 14 && Math.abs(ball.x - px) <= cw / 2 + BR) {
+                const f = Math.max(-1, Math.min(1, (ball.x - px) / (cw / 2)));
+                const sp = Math.min(0.62, Math.hypot(ball.vx, ball.vy) * 1.01);
+                const a = -Math.PI / 2 + f * 1.05;
+                ball.vx = Math.cos(a) * sp; ball.vy = Math.sin(a) * sp; ball.y = PY - BR;
+                combo = 0; setCombo(el, 0); beep(523, 0.05, 'triangle', 0.09); boom(ball.x, PY, '#7affd1', 6, 0.12);
+              }
+              for (const b of bricks) {
+                if (b.hp <= 0) continue;
+                const cx = Math.max(b.x, Math.min(ball.x, b.x + BW)), cy = Math.max(b.y, Math.min(ball.y, b.y + BH));
+                const dx = ball.x - cx, dy = ball.y - cy;
+                if (dx * dx + dy * dy > BR * BR) continue;
+                if (Math.abs(dx) > Math.abs(dy)) ball.vx = Math.sign(dx || -ball.vx) * Math.abs(ball.vx); else ball.vy = Math.sign(dy || -ball.vy) * Math.abs(ball.vy);
+                b.hp--;
+                if (b.hp <= 0) {
+                  combo++; const gain = b.pts * Math.min(combo, 5);
+                  score += gain; setCombo(el, combo);
+                  boom(b.x + BW / 2, b.y + BH / 2, b.c, 14); pops.push({ x: b.x + BW / 2, y: b.y, t: 650, txt: `+${gain}`, c: combo >= 3 ? '#ffd23b' : '#fff' });
+                  beep(660 + Math.min(combo, 10) * 50, 0.05, 'square', 0.08);
+                  if (Math.random() < 0.1) drops.push({ x: b.x + BW / 2, y: b.y + BH / 2, k: Math.random() < 0.6 ? 'wide' : 'life' });
+                } else { boom(b.x + BW / 2, b.y + BH / 2, '#dff6ff', 6, 0.12); beep(1200, 0.03, 'triangle', 0.06); }
+                $('#g-s', el).textContent = `${score} pt${score > 1 ? 's' : ''}`;
+                break;
+              }
+              if (ball.y > H + 20) {
+                lives--; hearts(); combo = 0; setCombo(el, 0); shake = 350; flash = 280; sfx('error'); fx.shake(el);
+                if (lives <= 0) { over = true; break; }
+                stuck = true; stuckAt = now; drops = [];
+              }
+            }
+            if (!over && bricks.every((b) => b.hp <= 0)) {
+              const bonus = 50 * level; score += bonus; level++;
+              banner = { t: 1600, txt: `NIVEAU ${level}`, sub: `Bonus +${bonus}` }; sfx('success');
+              $('#g-s', el).textContent = `${score} pts`;
+              build(); stuck = true; stuckAt = now; drops = [];
+            }
+          }
+          drops = drops.filter((d) => {
+            d.y += 0.14 * dt;
+            if (d.y >= PY - 6 && d.y <= PY + 16 && Math.abs(d.x - px) < cw / 2 + 10) {
+              if (d.k === 'wide') { wide = 10000; pops.push({ x: d.x, y: PY - 24, t: 900, txt: 'BARRE XL', c: '#7affd1' }); }
+              else { lives = Math.min(5, lives + 1); hearts(); pops.push({ x: d.x, y: PY - 24, t: 900, txt: '+1 ❤️', c: '#ff6b8a' }); }
+              beep(1320, 0.1, 'square', 0.08); boom(d.x, PY, '#7affd1', 14); return false;
+            }
+            return d.y < H + 20;
+          });
+        }
+        ctx.save();
+        if (shake > 0) { ctx.translate((Math.random() - 0.5) * shake / 35, (Math.random() - 0.5) * shake / 35); shake -= dt; }
+        ctx.fillStyle = bg; ctx.fillRect(-10, -10, W + 20, H + 20);
+        ctx.strokeStyle = 'rgba(120,200,255,.06)'; ctx.lineWidth = 1;
+        for (let gx = 0; gx <= W; gx += 30) { ctx.beginPath(); ctx.moveTo(gx, 30); ctx.lineTo(gx, H); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(120,200,255,.15)'; ctx.fillRect(0, 28, W, 2);
+        ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(122,255,209,.7)'; ctx.fillText(`NIVEAU ${level}`, 10, 15);
+        if (wide > 0) { ctx.textAlign = 'right'; ctx.fillStyle = '#7affd1'; ctx.fillText(`XL ${Math.ceil(wide / 1000)} s`, W - 10, 15); }
+        for (const b of bricks) {
+          if (b.hp <= 0) continue;
+          ctx.save(); ctx.shadowColor = b.c; ctx.shadowBlur = 8;
+          const g = ctx.createLinearGradient(0, b.y, 0, b.y + BH); g.addColorStop(0, b.c); g.addColorStop(1, 'rgba(0,0,0,.35)');
+          ctx.fillStyle = b.c; rr(b.x, b.y, BW, BH, 4); ctx.fill(); ctx.restore();
+          ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(b.x, b.y + BH / 2, BW, BH / 2, 4); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(b.x + 4, b.y + 3, BW - 8, 2);
+          if (b.max > 1) { ctx.strokeStyle = b.hp > 1 ? 'rgba(225,245,255,.95)' : 'rgba(225,245,255,.4)'; ctx.lineWidth = 2; rr(b.x + 1, b.y + 1, BW - 2, BH - 2, 4); ctx.stroke(); if (b.hp === 1) { ctx.beginPath(); ctx.moveTo(b.x + 10, b.y + 2); ctx.lineTo(b.x + 18, b.y + 10); ctx.lineTo(b.x + 14, b.y + BH - 2); ctx.stroke(); } }
+        }
+        ctx.textAlign = 'center';
+        for (const d of drops) { ctx.fillStyle = '#fff'; ctx.font = '22px serif'; ctx.fillText(d.k === 'wide' ? '🎁' : '💖', d.x, d.y); }
+        // barre (traîneau lumineux)
+        ctx.save(); ctx.shadowColor = '#7affd1'; ctx.shadowBlur = 16;
+        const pg = ctx.createLinearGradient(0, PY, 0, PY + 12); pg.addColorStop(0, '#d8fff2'); pg.addColorStop(1, '#2bbf8f');
+        ctx.fillStyle = pg; rr(px - cw / 2, PY, cw, 12, 6); ctx.fill(); ctx.restore();
+        // boule de lumière + traînée
+        if (!over) {
+          ctx.save(); ctx.shadowColor = '#ffd23b'; ctx.shadowBlur = 18; ctx.fillStyle = '#fff6d0'; ctx.beginPath(); ctx.arc(ball.x, ball.y, BR, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          if (!stuck) parts.push({ x: ball.x, y: ball.y, vx: 0, vy: 0, t: 220, c: '#ffd23b', r: 3 });
+        }
+        parts = parts.filter((q) => { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; ctx.globalAlpha = Math.max(0, Math.min(1, q.t / 350)); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2); ctx.fill(); return q.t > 0; });
+        ctx.globalAlpha = 1;
+        ctx.textBaseline = 'middle';
+        pops = pops.filter((pp) => { pp.t -= dt; pp.y -= dt * 0.04; ctx.globalAlpha = Math.max(0, pp.t / 650); ctx.fillStyle = pp.c; ctx.font = 'bold 16px sans-serif'; ctx.fillText(pp.txt, pp.x, pp.y); ctx.globalAlpha = 1; return pp.t > 0; });
+        if (stuck && !over && banner.t <= 0) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now / 200); ctx.fillStyle = '#fff'; ctx.font = 'bold 14px monospace'; ctx.fillText('TOUCHE POUR LANCER', W / 2, PY - 60); ctx.globalAlpha = 1; }
+        if (banner.t > 0) { banner.t -= dt; const s = 1 + Math.max(0, (banner.t - 1300) / 300); ctx.globalAlpha = Math.min(1, banner.t / 400); ctx.fillStyle = '#7affd1'; ctx.shadowColor = '#7affd1'; ctx.shadowBlur = 18; ctx.font = `bold ${Math.round(34 * s)}px monospace`; ctx.fillText(banner.txt, W / 2, H / 2 + 30); ctx.shadowBlur = 0; if (banner.sub) { ctx.fillStyle = '#ffd23b'; ctx.font = 'bold 18px sans-serif'; ctx.fillText(banner.sub, W / 2, H / 2 + 66); } ctx.globalAlpha = 1; }
+        if (flash > 0) { ctx.fillStyle = `rgba(255,43,43,${0.3 * flash / 280})`; ctx.fillRect(0, 0, W, H); flash -= dt; }
+        ctx.restore();
+        if (over) { if (!endAt) endAt = now + 1000; if (now > endAt) return done(score); }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+  },
 };
 
 // Lance un jeu (ou un quiz) dans `el` et renvoie le score (null si on a quitté la page). Utilisé par le duel du jour.
@@ -652,6 +969,7 @@ export function runGame(el, gid) {
   // Une boîte dédiée pour que les effets ne débordent pas, et un compte à rebours avant de lancer.
   el.innerHTML = '';
   const box = document.createElement('div'); box.className = 'arc-run'; el.appendChild(box);
-  return fx.countdown(box).then((go) => (go ? (g.quiz ? quiz(box, gid) : GAMES[gid](box)) : null));
+  lockScroll(true);
+  return fx.countdown(box).then((go) => (go ? (g.quiz ? quiz(box, gid) : GAMES[gid](box)) : null)).finally(() => lockScroll(false));
 }
 export const arcadeFmt = (gid, v) => (byId[gid] ? fmt(byId[gid], v) : String(v));

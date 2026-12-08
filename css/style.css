@@ -1516,3 +1516,19 @@ details.gains ul { font-size: .9rem; }
 .lg-note > span { grid-column: 1; }
 .lg-note > small { grid-column: 1; color: var(--muted, #aab); font-size: .85em; margin-top: 2px; }
 .lg-note > .lg-note-go { grid-column: 2; grid-row: 1 / span 2; font-size: 1.4em; color: var(--gold); }
+/* Bornes : avatar du recordman */
+.cab-hi { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 2px; max-width: 100%; }
+.cab-who { display: flex; align-items: center; gap: 5px; max-width: 100%; padding: 0 4px; }
+.cab-who .av { flex: none; box-shadow: 0 0 0 2px var(--c), 0 0 10px var(--c); text-shadow: none; }
+.cab-who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cab-who small { font-size: .7em; opacity: .75; margin-right: 3px; }
+.cab-best { color: #fff; font-size: .9em; }
+.cab-screen:has(.cab-who) .cab-e { font-size: 1.7rem; }
+.cab.small .cab-screen:has(.cab-who) .cab-e { font-size: 1.2rem; }
+.cab.small .cab-who small { display: none; }
+.arc-beat { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0 0; font-family: var(--mono); font-size: 1rem; color: var(--c); text-shadow: 0 0 6px var(--c); }
+.arc-beat .av { box-shadow: 0 0 0 2px var(--c); text-shadow: none; }
+.arc-beat b { color: #fff; }
+/* Partie en cours : page figée (pas de défilement ni de rafraîchissement en tirant) */
+html.arc-lock, html.arc-lock body { overflow: hidden; overscroll-behavior: none; }
+html.arc-lock .arc-run, html.arc-lock .crt { touch-action: none; user-select: none; -webkit-user-select: none; }

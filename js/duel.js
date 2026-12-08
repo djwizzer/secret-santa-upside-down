@@ -6,8 +6,8 @@ import { avatarHtml } from './profile.js';
 import { ARCADE_META, POINTS, ymdOf, setDuelData, getDuelData, duelOutcomes, duelStats, duelEligible, ensureDuelDay } from './game.js';
 import { botSay } from './bot.js';
 
-const LOOK = { reflexes: '⚡', cadeaux: '🎁', guirlande: '💡', calcul: '🧮', monstre: '👾', gaufres: '🧇', qmusique: '🎸', qpays: '🌍', qcinema: '🎬', qnoel: '🎄', qsciences: '🔬', qsport: '⚽' };
-const UNIT = { reflexes: 'ms', guirlande: 'niv.', gaufres: 'étages' };
+const LOOK = { reflexes: '⚡', cadeaux: '🎁', guirlande: '💡', calcul: '🧮', monstre: '👾', gaufres: '🧇', velo: '🚲', briques: '🧊', qmusique: '🎸', qpays: '🌍', qcinema: '🎬', qnoel: '🎄', qsciences: '🔬', qsport: '⚽' };
+const UNIT = { reflexes: 'ms', guirlande: 'niv.', gaufres: 'étages', velo: 'm' };
 const fmtScore = (gid, v) => `${v} ${UNIT[gid] || 'pts'}`;
 const ddmm = (d) => `${d.slice(6, 8)}/${d.slice(4, 6)}`;
 

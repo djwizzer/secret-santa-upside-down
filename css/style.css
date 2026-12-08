@@ -1532,3 +1532,6 @@ details.gains ul { font-size: .9rem; }
 /* Partie en cours : page figée (pas de défilement ni de rafraîchissement en tirant) */
 html.arc-lock, html.arc-lock body { overflow: hidden; overscroll-behavior: none; }
 html.arc-lock .arc-run, html.arc-lock .crt { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* Partie en cours : l'écran de jeu tient entre le haut et la barre du bas */
+html.arc-lock .arc-run > p.small.muted.center { display: none; }
+html.arc-lock .crt .arc-canvas { height: min(520px, calc(100dvh - 330px)); }

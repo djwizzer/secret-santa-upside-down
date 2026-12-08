@@ -1535,3 +1535,7 @@ html.arc-lock .arc-run, html.arc-lock .crt { touch-action: none; user-select: no
 /* Partie en cours : l'écran de jeu tient entre le haut et la barre du bas */
 html.arc-lock .arc-run > p.small.muted.center { display: none; }
 html.arc-lock .crt .arc-canvas { height: min(520px, calc(100dvh - 330px)); }
+/* Ligne « record à battre » : ne chevauche plus l'écran du jeu */
+.cab-big > .arc-beat { margin: 0 0 12px; padding: 6px 10px; min-height: 40px; line-height: 1.2; flex-wrap: wrap; border-radius: 12px; background: rgba(0, 0, 0, .35); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+.cab-big > .arc-beat .av { flex: none; }
+.cab-big > .arc-beat + .arc-ctrl { margin-top: 0; }

@@ -510,7 +510,7 @@ const GAMES = {
 
   async guirlande(el) {
     const cols = [['r', 'Rouge', 330, '#ff2b2b'], ['g', 'Vert', 392, '#3bff7a'], ['y', 'Or', 494, '#ffd23b'], ['b', 'Bleu', 587, '#3b9bff']];
-    el.innerHTML = `<div class="gz-top"><span class="gz-lvl">Niveau <b>1</b></span><span class="gz-prog"></span></div><p class="arc-msg" aria-live="polite">Regarde bien…</p><div class="gbulbs"><i class="gwire"></i>${cols.map(([c, n]) => `<button type="button" class="gbulb ${c}" data-c="${c}" aria-label="Ampoule ${n}" disabled></button>`).join('')}</div>`;
+    el.innerHTML = `<div class="gz-top"><span class="gz-lvl">Niveau <b>1</b></span><span class="gz-prog"></span></div><p class="arc-msg" aria-live="polite">Regarde bien…</p><div class="gbulbs"><i class="gwire"></i>${cols.map(([c, n]) => `<button type="button" class="gbulb ${c}" data-c="${c}" aria-label="Ampoule ${n}" disabled><i class="gb-glow"></i></button>`).join('')}</div>`;
     const msg = $('.arc-msg', el), btns = [...el.querySelectorAll('.gbulb')], lvl = $('.gz-lvl b', el), prog = $('.gz-prog', el);
     const light = async (i, ms) => { btns[i].classList.add('on'); beep(cols[i][2], ms / 1000, 'triangle', 0.15); await wait(ms); btns[i].classList.remove('on'); };
     const seq = [];
@@ -522,8 +522,8 @@ const GAMES = {
       el.classList.add('watching');
       btns.forEach((b) => (b.disabled = true));
       await wait(650);
-      const ms = Math.max(220, 520 - seq.length * 22);
-      for (const i of seq) { if (!el.isConnected) return null; await light(i, ms); await wait(120); }
+      const ms = Math.max(320, 560 - seq.length * 20);
+      for (const i of seq) { if (!el.isConnected) return null; await light(i, ms); await wait(170); }
       if (!el.isConnected) return null;
       el.classList.remove('watching');
       msg.textContent = 'À toi ! Répète la séquence.'; msg.className = 'arc-msg you';

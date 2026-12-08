@@ -182,6 +182,7 @@ function drawMessages() {
   const k = currentKey();
   const box = $('#chat-list');
   const c = channels[k];
+  document.body.classList.toggle('msg-menu-open', !!(box && c && selected));
   if (!box || !c) return;
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   let html = ''; let prev = null;
@@ -433,12 +434,16 @@ export function fitChat() {
   stick(); requestAnimationFrame(stick); setTimeout(stick, 300);
   if (!fitBound) {
     fitBound = true;
-    const refit = () => { if (!document.body.classList.contains('chat-mode')) return; window.scrollTo(0, 0); const b = $('#chat-list'); if (b && b.scrollHeight - b.scrollTop - b.clientHeight < 200) b.scrollTop = b.scrollHeight; };
+    // La page fait exactement la hauteur visible (clavier compris, même si le navigateur ne redimensionne pas la page).
+    const setVh = () => { const vv = window.visualViewport; document.documentElement.style.setProperty('--vvh', `${Math.round(vv ? vv.height : window.innerHeight)}px`); document.documentElement.style.setProperty('--vvt', `${Math.round(vv ? Math.max(0, vv.offsetTop) : 0)}px`); };
+    const refit = () => { setVh(); if (!document.body.classList.contains('chat-mode')) return; window.scrollTo(0, 0); const b = $('#chat-list'); if (b && b.scrollHeight - b.scrollTop - b.clientHeight < 200) b.scrollTop = b.scrollHeight; };
+    setVh();
+    window.visualViewport?.addEventListener('scroll', () => { setVh(); if (document.body.classList.contains('chat-mode')) window.scrollTo(0, 0); });
     window.addEventListener('resize', refit);
     window.visualViewport?.addEventListener('resize', refit);
     // Pendant qu'on écrit : on cache les onglets et le titre pour laisser la place au clavier.
-    document.addEventListener('focusin', (e) => { if (document.body.classList.contains('chat-mode') && e.target.closest?.('#chat-form')) { document.body.classList.add('typing'); setTimeout(refit, 250); } });
-    document.addEventListener('focusout', (e) => { if (e.target.closest?.('#chat-form')) setTimeout(() => { if (!document.activeElement?.closest?.('#chat-form')) document.body.classList.remove('typing'); }, 150); });
+    document.addEventListener('focusin', (e) => { if (document.body.classList.contains('chat-mode') && e.target.closest?.('#chat-form')) { document.body.classList.add('typing'); refit(); setTimeout(refit, 150); setTimeout(refit, 400); setTimeout(refit, 800); } });
+    document.addEventListener('focusout', (e) => { if (e.target.closest?.('#chat-form')) setTimeout(() => { if (!document.activeElement?.closest?.('#chat-form')) { document.body.classList.remove('typing'); setTimeout(refit, 300); } }, 150); });
   }
 }
 
@@ -490,10 +495,16 @@ function bindMessageActions(k) {
       lastTap = { id, t: now };
       selected = selected === id ? null : id;
       drawMessages();
-      if (selected) box.querySelector('.msg-row.sel .msg-menu')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      document.body.classList.toggle('msg-menu-open', !!selected);
       return;
     }
     if (selected) { selected = null; drawMessages(); }
+    document.body.classList.toggle('msg-menu-open', !!selected);
+  });
+  // Toucher en dehors du menu le ferme.
+  document.addEventListener('pointerdown', (e) => {
+    if (!selected || !box.isConnected || e.target.closest('.msg-menu') || e.target.closest('.msg')) return;
+    selected = null; document.body.classList.remove('msg-menu-open'); drawMessages();
   });
   box.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('msg')) { e.preventDefault(); e.target.click(); }

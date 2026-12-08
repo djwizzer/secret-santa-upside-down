@@ -78,6 +78,15 @@ export async function logout() {
 export function fullName(p) { return `${p.firstName || ''} ${p.lastName || ''}`.trim(); }
 
 // ---------- Mise en page ----------
+// Un duel du jour m'attend (pas encore joué) : petit bouton ⚔️ en haut de toutes les pages.
+function duelPending() {
+  if (!state.me || !featureOn('duel') || isKid(state.me.participant)) return false;
+  try {
+    const dd = getDuelData(); const day = dd.days.find((x) => x.d === ymdOf());
+    const o = day && duelOutcomes(day, dd.res).find((x) => x.a === state.me.pid || x.b === state.me.pid);
+    return !!(o && o.state === 'wait' && !dd.res.some((r) => r.id === `${day.d}_${state.me.pid}`));
+  } catch { return false; }
+}
 function shell(content, { nav = true, title = '' } = {}) {
   // 6 onglets, icônes SVG homogènes. « Listes » regroupe ma liste, sa liste et les mini-listes.
   const HOME = ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage', '#/avent'];
@@ -93,8 +102,8 @@ function shell(content, { nav = true, title = '' } = {}) {
   return `
     ${garland(18)}
     <header class="topbar">
-      <a href="#/" class="brand"><span class="brand-small">Secret Santa</span><span class="brand-title ${(state.config?.event.name || 'Christmas in the Upside Down').length > 18 ? 'long' : ''}">${esc(state.config?.event.name || 'Christmas in the Upside Down')}</span></a>
-      <span class="row">${state.user && featureOn('radio') ? '<button type="button" class="chip radio-btn" id="radio-btn" title="Radio Hawkins" aria-label="Radio Hawkins">📻</button>' : ''}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
+      <a href="#/" class="brand"><span class="brand-small">Secret Santa</span>${(() => { const n = state.config?.event.name || localStorage.getItem('hk-evname') || 'Christmas in the Upside Down'; return `<span class="brand-title ${n.length > 18 ? 'long' : ''}">${esc(n)}</span>`; })()}</a>
+      <span class="row">${duelPending() && !location.hash.startsWith('#/duel') ? '<a class="chip duel-btn" href="#/duel" title="Ton duel du jour t’attend" aria-label="Ton duel du jour t’attend">⚔️<i class="duel-dot"></i></a>' : ''}${state.user && featureOn('radio') ? '<button type="button" class="chip radio-btn" id="radio-btn" title="Radio Hawkins" aria-label="Radio Hawkins">📻</button>' : ''}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
@@ -148,6 +157,7 @@ export async function render() {
   const fn = routes[name] || pageHome;
   try {
     state.config = await loadConfig();
+    try { if (state.config?.event?.name) localStorage.setItem('hk-evname', state.config.event.name); } catch { /* sans */ }
     if (state.user) checkAutoSurprise(state.config).catch(() => {});
     if (state.config.game.arcade && Date.now() - arcadeLoadedAt > 30000) {
       arcadeLoadedAt = Date.now();
@@ -174,7 +184,7 @@ export async function render() {
   document.body.classList.toggle('chat-mode', name === 'tchat');
   document.body.classList.toggle('tv-mode', name === 'tv');
   if (state.user && featureOn('radio')) import('./radio.js').then((R) => R.mountRadio()).catch(() => {});
-  if (name !== 'tchat') document.body.classList.remove('typing');
+  if (name !== 'tchat') document.body.classList.remove('typing', 'msg-menu-open');
   if (name === 'tchat') fitChat();
 }
 function bindCommon() {

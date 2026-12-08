@@ -1576,3 +1576,23 @@ body.chat-mode .online-strip .os-me input { width: 18px; height: 18px; margin: 0
 .card.chat .msg .who { font-size: .78rem; }
 .card.chat .msg small { margin-top: 1px; }
 body.chat-mode .online-strip label, body.chat-mode .online-strip .os-n { min-height: 0; padding: 0; }
+/* Talkie : hauteur = zone réellement visible (clavier ouvert compris) */
+body.chat-mode { height: var(--vvh, 100dvh); }
+body.chat-mode #view { height: var(--vvh, 100dvh); }
+/* Menu d'un message : feuille fixe en bas de l'écran, jamais coupée */
+.msg-row.sel .msg-menu { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabh, 72px) + 10px); width: min(380px, calc(100vw - 20px)); margin: 0; padding: 10px; border-color: rgba(255, 210, 59, .35); box-shadow: 0 -6px 30px rgba(0, 0, 0, .7); animation: sheet-in .16s ease-out; }
+body.chat-mode.typing .msg-row.sel .msg-menu { bottom: 10px; }
+@keyframes sheet-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+body.msg-menu-open .chat-form, body.msg-menu-open .tabbar { visibility: hidden; }
+.msg-row.sel .msg-menu .q { height: 42px; font-size: 1.35rem; }
+.msg-row.sel .msg-menu .mm-acts button { min-height: 44px; }
+/* Si le navigateur fait glisser la vue au lieu de redimensionner la page, on suit la zone visible */
+body.chat-mode { position: relative; top: var(--vvt, 0px); }
+body.chat-mode .online-strip .os-me { min-height: 32px; }
+body.chat-mode .online-strip .os-me input { min-height: 0; height: 18px; width: 18px; }
+body.chat-mode .online-strip { min-height: 0; }
+/* Bouton duel du jour en haut (seulement quand il reste un duel à jouer) */
+.duel-btn { position: relative; font-size: 1.15rem; border-color: rgba(255, 210, 59, .6); background: radial-gradient(circle at 50% 40%, rgba(255, 210, 59, .25), rgba(0, 0, 0, .4)); box-shadow: 0 0 12px rgba(255, 210, 59, .35); animation: duel-pulse 1.8s ease-in-out infinite; }
+.duel-btn .duel-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #ff2b2b; box-shadow: 0 0 6px #ff2b2b; }
+@keyframes duel-pulse { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .duel-btn { animation: none; } }

@@ -13,19 +13,44 @@ import { ymdOf, duelDraw, duelEligible, ARCADE_META, isKid } from './game.js';
 
 const view = () => $('#view');
 const TABS = [
-  ['apercu', '📋 Aperçu'], ['evenement', '📅 Événement'], ['participants', '👥 Participants'],
-  ['tirage', '🎲 Tirage'], ['jeu', '🔦 Jeu'], ['stats', '📊 Stats'], ['compte', '🔑 Compte'],
+  ['accueil', '🏠', 'Accueil'], ['joueurs', '👥', 'Joueurs'], ['enigmes', '🔦', 'Énigmes'], ['animations', '🎮', 'Animations'],
+  ['tirage', '🎲', 'Tirage'], ['stats', '📊', 'Stats'], ['reglages', '⚙️', 'Réglages'],
 ];
+// Anciennes adresses (liens déjà ouverts) → nouveaux onglets.
+const ALIAS = { apercu: 'accueil', participants: 'joueurs', jeu: 'enigmes', evenement: 'reglages', compte: 'reglages' };
+const TAB_HELP = {
+  accueil: 'Où en est la partie, et la prochaine chose à faire.',
+  joueurs: 'Inscriptions, liens d’invitation, points et progression.',
+  enigmes: 'Ouvrir les chapitres, lancer les surprises, énigmes collectives.',
+  animations: 'Duels, arcade, sondages, radio, mode soirée, Dr Winter.',
+  tirage: 'Le tirage au sort des Secret Santa.',
+  stats: 'Connexions et activité des joueurs.',
+  reglages: 'Date, lieu, budget, messages, musique, ton compte.',
+};
+// Découpe la grosse page « Jeu » en sections réutilisées par plusieurs onglets.
+const pick = (html, tags) => tags.map((t) => { const m = html.split(`<!--S:${t}-->`)[1]; return m ? m.split('<!--S:')[0].replace(/<h3 class="section">[^<]*<\/h3>/g, '') : ''; }).join('');
+const sec = (title, inner, open = true) => `<details class="adm-sec" ${open ? 'open' : ''}><summary>${title}</summary><div class="adm-sec-body">${inner}</div></details>`;
 const inviteLink = (pid, key) => `${location.origin}${location.pathname}#/rejoindre?p=${pid}&k=${key}`;
 
 export async function pageAdmin(tab = 'apercu') {
   if (!state.isAdmin) return adminGate();
+  tab = ALIAS[tab] || tab;
+  if (!TABS.some(([id]) => id === tab)) tab = 'accueil';
   const stats = async () => (await import('./stats.js')).statsTab();
-  const body = await ({ apercu, evenement, participants, tirage, jeu, stats, compte }[tab] || apercu)();
+  const joueurs = async () => `${await participants()}${sec('📈 Progression et points', pick(await jeu(), ['progress', 'adj']), false)}`;
+  const enigmes = async () => { const j = await jeu(); return `${sec('🔓 Ouvrir les chapitres', pick(j, ['open', 'open3', 'open2']))}${sec('🎲 Énigmes surprises et bonus', pick(j, ['bonus']))}${sec('🤝 Énigmes collectives', pick(j, ['coop']), false)}`; };
+  const animations = async () => { const j = await jeu(); return `${sec('✨ Fonctions du jeu (visibles ou cachées)', pick(j, ['news']))}${sec('⚔️ Duels du jour', pick(j, ['duel']))}${sec('🕹️ Salle d’arcade', pick(j, ['arcade']))}`; };
+  const reglages = async () => `${sec('📅 La soirée et les messages', await evenement())}${sec('🔑 Mon compte', await compte(), false)}`;
+  const body = await ({ accueil: apercu, joueurs, enigmes, animations, tirage, stats, reglages }[tab])();
+  const cur = TABS.find(([id]) => id === tab);
   view().innerHTML = shell(`
-    <nav class="admin-tabs">${TABS.map(([id, l]) => `<a href="#/admin/${id}" class="${id === tab ? 'active' : ''}">${l}</a>`).join('')}<a href="${DEMO ? '#/test' : '?demo=1#/test'}" class="test-tab">🧪 Mode test</a></nav>
-    ${body}`, { title: 'Tableau de bord', nav: false });
+    <nav class="admin-nav" aria-label="Menu admin">${TABS.map(([id, e, l]) => `<a href="#/admin/${id}" class="${id === tab ? 'active' : ''}" ${id === tab ? 'aria-current="page"' : ''}><span>${e}</span><b>${l}</b></a>`).join('')}<a href="${DEMO ? '#/test' : '?demo=1#/test'}" class="test-tab"><span>🧪</span><b>Test</b></a></nav>
+    <header class="adm-head"><h2>${cur[1]} ${cur[2]}</h2><p>${TAB_HELP[tab]}</p></header>
+    ${body}`, { title: '', nav: false });
   if (tab === 'stats') (await import('./stats.js')).bindStats();
+  else if (tab === 'joueurs') { bind.participants(); bind.jeu(); }
+  else if (tab === 'enigmes' || tab === 'animations') bind.jeu();
+  else if (tab === 'reglages') { bind.evenement(); bind.compte(); }
   else bind[tab]?.();
   startTicker();
   $('#logout')?.addEventListener('click', logout);
@@ -100,31 +125,45 @@ async function apercu() {
   const draw = await drawStatus();
   const joined = people.filter((p) => p.uid || (p.kid && p.parent)).length;
   const steps = [
-    [!!event.date, 'Configurer l’événement (date, lieu, budget)', 'evenement'],
-    [people.length >= 3, `Ajouter les participants (${people.length}/${event.max})`, 'participants'],
-    [people.length > 0 && joined === people.length, `Tout le monde inscrit (${joined}/${people.length})`, 'participants'],
-    [game.act1, 'Acte I ouvert (portail + listes)', 'jeu'],
+    [!!event.date, 'Configurer l’événement (date, lieu, budget)', 'reglages'],
+    [people.length >= 3, `Ajouter les participants (${people.length}/${event.max})`, 'joueurs'],
+    [people.length > 0 && joined === people.length, `Tout le monde inscrit (${joined}/${people.length})`, 'joueurs'],
+    [game.act1, 'Acte I ouvert (portail + listes)', 'enigmes'],
     [!!draw, 'Tirage effectué (quand tout le monde est inscrit)', 'tirage'],
-    [!!event.revealAt, `Date de révélation du tirage choisie${event.revealAt ? ` (${formatDate(event.revealAt)})` : ''}`, 'evenement'],
-    [CLUE_CHAPTERS.every((c) => game[c]), `Chapitres 1 à 3 ouverts (${CLUE_CHAPTERS.filter((c) => game[c]).length}/3)`, 'jeu'],
-    [revealState(state.config, people, '').open, `Tirage révélé à tous (${revealState(state.config, people, '').finished}/${joined} ont fini les 3 premiers chapitres)`, 'jeu'],
-    [nameState(state.config, people, '').open, `Prénoms révélés (${nameState(state.config, people, '').finished}/${joined} ont fini les chapitres 4 à 6)`, 'jeu'],
-    [CHAPTERS.every((c) => game[c]), `Tous les chapitres ouverts (${CHAPTERS.filter((c) => game[c]).length}/${CHAPTERS.length})`, 'jeu'],
-    [game.act4, 'Acte IV lancé le soir de la fête', 'jeu'],
+    [!!event.revealAt, `Date de révélation du tirage choisie${event.revealAt ? ` (${formatDate(event.revealAt)})` : ''}`, 'reglages'],
+    [CLUE_CHAPTERS.every((c) => game[c]), `Chapitres 1 à 3 ouverts (${CLUE_CHAPTERS.filter((c) => game[c]).length}/3)`, 'enigmes'],
+    [revealState(state.config, people, '').open, `Tirage révélé à tous (${revealState(state.config, people, '').finished}/${joined} ont fini les 3 premiers chapitres)`, 'enigmes'],
+    [nameState(state.config, people, '').open, `Prénoms révélés (${nameState(state.config, people, '').finished}/${joined} ont fini les chapitres 4 à 6)`, 'enigmes'],
+    [CHAPTERS.every((c) => game[c]), `Tous les chapitres ouverts (${CHAPTERS.filter((c) => game[c]).length}/${CHAPTERS.length})`, 'enigmes'],
+    [game.act4, 'Acte IV lancé le soir de la fête', 'enigmes'],
   ];
+  const next = steps.find(([ok]) => !ok);
+  const doneN = steps.filter(([ok]) => ok).length;
+  const mon = monitorHtml(state.config, people);
+  const evs = eventsHtml(state.config, { duel: !!game.duel });
+  const openBonus = (await backend.list('bonus').catch(() => [])).filter((x) => x.open).length;
+  const tile = (href, e, t, d, id = '') => `<${id ? `button type="button" id="${id}"` : `a href="${href}"`} class="adm-tile"><span>${e}</span><b>${t}</b><small>${d}</small></${id ? 'button' : 'a'}>`;
   return `
-    <div class="stats">
-      <div class="card stat"><b>${people.length}</b><span>participants</span></div>
-      <div class="card stat"><b>${joined}/${people.length}</b><span>inscrits</span></div>
-      <div class="card stat"><b>${people.reduce((s, p) => s + p.wishes, 0)}</b><span>envies</span></div>
-      <div class="card stat"><b>${draw ? '✓' : '–'}</b><span>tirage</span></div>
+    <div class="adm-kpis">
+      <div><b>${joined}/${people.length}</b><span>inscrits</span></div>
+      <div><b>${people.reduce((n, p) => n + (p.wishes || 0), 0)}</b><span>envies</span></div>
+      <div><b>${CHAPTERS.filter((c) => game[c]).length}/${CHAPTERS.length}</b><span>chapitres ouverts</span></div>
+      <div><b>${draw ? '✓' : '–'}</b><span>tirage</span></div>
     </div>
-    ${(() => { const m = monitorHtml(state.config, people); return m ? `<h3 class="section">📡 Moniteur des révélations</h3>${m}` : ''; })()}
-    ${(() => { const e = eventsHtml(state.config, { duel: !!game.duel }); return e ? `<h3 class="section">⏳ Les comptes à rebours</h3>${e}` : ''; })()}
-    <h3 class="section">Prochaines étapes</h3>
-    <div class="card checklist">${steps.map(([ok, label, tab]) => `<a href="#/admin/${tab}" class="${ok ? 'ok' : ''}"><span>${ok ? '✓' : '○'}</span>${esc(label)}</a>`).join('')}</div>
-    <a class="card test-card" href="${DEMO ? '#/test' : '?demo=1#/test'}"><b>🧪 Mode test</b><span>Génère une fausse partie complète (faux joueurs, tirage, mini-jeux, soirée) pour tout vérifier avant l’événement, sans toucher à la vraie partie.</span></a>
-    <div class="card info"><p>🛡️ <b>Anti-triche</b> : ce tableau ne montre jamais le tirage ni les réponses. Pour jouer, ouvre ton propre lien d’invitation sur ton téléphone.</p></div>`;
+    ${next ? `<a class="adm-next" href="#/admin/${next[2]}"><small>👉 Prochaine étape (${doneN}/${steps.length})</small><b>${esc(next[1])}</b><span>Y aller ›</span></a>` : '<div class="adm-next ok"><small>🎉 Tout est prêt</small><b>Toutes les étapes sont faites. Profite de la soirée !</b></div>'}
+    <h3 class="section">⚡ Actions rapides</h3>
+    <div class="adm-tiles">
+      ${tile('', '🎲', 'Lancer une surprise', `${openBonus} ouverte${openBonus > 1 ? 's' : ''} en ce moment`, 'q-surprise')}
+      ${tile('#/admin/enigmes', '🔓', 'Ouvrir des chapitres', `${CHAPTERS.filter((c) => game[c]).length}/${CHAPTERS.length} ouverts`)}
+      ${tile('#/admin/joueurs', '✉️', 'Liens d’invitation', `${people.length - joined} en attente`)}
+      ${tile('#/admin/reglages', '📣', 'Message à tous', event.announce ? 'Un message est affiché' : 'Aucun message')}
+      ${tile('#/admin/animations', '⚔️', 'Duels et arcade', game.duel ? 'Duels actifs' : 'Duels cachés')}
+      ${tile('#/tv', '📺', 'Mode soirée', 'Écran pour la télé')}
+    </div>
+    <details class="adm-sec"><summary>✅ Toutes les étapes (${doneN}/${steps.length})</summary><div class="adm-sec-body"><div class="card checklist">${steps.map(([ok, label, tab]) => `<a href="#/admin/${tab}" class="${ok ? 'ok' : ''}"><span>${ok ? '✓' : '○'}</span>${esc(label)}</a>`).join('')}</div></div></details>
+    ${mon ? `<details class="adm-sec"><summary>📡 Moniteur des révélations</summary><div class="adm-sec-body">${mon}</div></details>` : ''}
+    ${evs ? `<details class="adm-sec"><summary>⏳ Comptes à rebours</summary><div class="adm-sec-body">${evs}</div></details>` : ''}
+    <p class="small muted adm-note">🛡️ Anti-triche : ce tableau ne montre jamais le tirage ni les réponses. Pour jouer, utilise ton compte joueur.</p>`;
 }
 
 // ---------- Événement ----------
@@ -286,6 +325,7 @@ async function jeu() {
   const cols = ['act1', ...CHAPTERS, ...EXPERT, 'act2', ...bonus.map((b) => b.id), 'finale'];
   const c13 = CLUE_CHAPTERS.every((c) => game[c]); const c46 = NAME_CHAPTERS.every((c) => game[c]); const c79 = LATE_CHAPTERS.every((c) => game[c]); const cex = EXPERT.every((c) => game[c]);
   return `
+    <!--S:open-->
     <div class="card quick-open">
       <p class="eyebrow">🔦 Ouvrir les énigmes aux joueurs</p>
       <p class="small muted">Les chapitres restent fermés tant que tu ne les ouvres pas. Ouvre les 3 premiers dès que tu veux lancer la course (le tirage peut se faire avant ou après).</p>
@@ -296,6 +336,7 @@ async function jeu() {
         <button type="button" class="btn ${cex ? 'ghost' : ''} open-ch" data-set="ex" data-on="${cex ? '0' : '1'}">${cex ? '✅ Niveau expert ouvert · fermer' : '🔥 Ouvrir le niveau expert'}</button>
       </div>
     </div>
+    <!--S:news-->
     <div class="card quick-open news-box">
       <p class="eyebrow">✨ Nouveautés</p>
       <p class="small muted">Chaque nouveauté reste cachée aux joueurs tant que tu ne l’ouvres pas. Pour tester avant : active le mode test sur ce téléphone, puis reconnecte-toi avec ton compte joueur.</p>
@@ -307,7 +348,9 @@ async function jeu() {
         <a class="btn ghost" href="#/tv">📺 Ouvrir le mode soirée</a>
       </div>
     </div>
+    <!--S:duel-->
     ${await duelAdminCard(people)}
+    <!--S:arcade-->
     <div class="card quick-open">
       <p class="eyebrow">🕹️ Salle d’arcade</p>
       <p class="small muted">${game.arcade ? 'Ouverte : tous les joueurs voient l’onglet Arcade.' : 'Fermée : les joueurs ne voient pas l’onglet. Pour tester avant, active le mode test sur ce téléphone puis reconnecte-toi avec ton compte joueur.'}</p>
@@ -317,6 +360,7 @@ async function jeu() {
         <button type="button" class="btn ghost small" id="arcade-reset">🗑️ Effacer tous les scores</button>
       </div>
     </div>
+    <!--S:coop-->
     <div class="card quick-open">
       <p class="eyebrow">🤝 Énigmes collectives</p>
       <p class="small muted">${game.coop ? 'Visibles par tous les joueurs dans l’onglet Énigmes.' : 'Cachées aux joueurs. Pour tester : active le mode test sur ce téléphone puis reconnecte-toi avec ton compte joueur.'} Au lancement, chaque joueur inscrit reçoit un chiffre et sa place (tu ne vois jamais le code).</p>
@@ -327,20 +371,24 @@ async function jeu() {
       <div class="row wrap">${['c1', 'c2', 'c3'].map((id, i) => { const d = coopDocs.find((x) => x.id === id); return `<button type="button" class="btn small ${d?.open ? 'ghost' : ''} coop-launch" data-id="${id}" data-state="${d ? (d.open ? 'open' : 'closed') : 'new'}">${d?.open ? `✅ n°${i + 1} ouverte · fermer` : d ? `🔓 Rouvrir n°${i + 1}` : `🚀 Lancer n°${i + 1} (après ch. ${i * 3 + 1}-${i * 3 + 3})`}</button>`; }).join('')}</div>
       ${coopDocs.length ? '<p class="small muted"><button type="button" class="linklike" id="coop-redo">Relancer une énigme avec un nouveau code…</button></p>' : ''}
     </div>
+    <!--S:open2-->
     <form id="jk" class="card row between">
       <span><b>🃏 Jokers par joueur</b><br><small class="muted">Un joker résout une énigme à la place du joueur.</small></span>
       <span class="row"><input type="number" name="n" min="0" max="10" value="${esc(game.jokers ?? 3)}" style="width:70px"><button class="btn small">OK</button></span>
     </form>
+    <!--S:open3-->
     <div class="card toggles">
       ${items.map(([id, label, sub]) => `
         <label class="toggle"><span><b>${esc(label)}</b><small>${esc(sub)}</small></span>
           <input type="checkbox" data-g="${id}" ${game[id] ? 'checked' : ''} ${(id === 'act2' || id === 'names') && !draw ? 'disabled' : ''}><i></i></label>`).join('')}
     </div>
+    <!--S:progress-->
     <h3 class="section">Progression des joueurs</h3>
     <div class="card scroll-x">
       <table class="progress"><thead><tr><th></th><th>Pts</th>${cols.map((c, i) => `<th title="${esc(c)}">${c === 'finale' ? '🎄' : c.startsWith('b_') ? '✦' + (i - 2 - CHAPTERS.length - EXPERT.length) : c.replace('act', 'A').replace('ch', 'C')}</th>`).join('')}</tr></thead>
       <tbody>${people.map((p) => `<tr><td>${esc(p.firstName)}</td><td><b>${sb.get(p.id)?.pts ?? 0}</b></td>${cols.map((c) => `<td>${(p.jokers || []).includes(c) ? '🃏' : (p.progress || {})[c] ? '✓' : ''}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 2}" class="muted">Personne n’est inscrit.</td></tr>`}</tbody></table>
     </div>
+    <!--S:adj-->
     <h3 class="section">⚖️ Ajouter ou retirer des points</h3>
     <div class="card">
       <p class="small muted">Un bonus (+) ou une pénalité (−) sur le score d’un joueur. La raison s’affiche dans le détail de ses points, visible par tous.</p>
@@ -351,6 +399,7 @@ async function jeu() {
       </form>
       ${people.filter((p) => (p.adj || []).length).map((p) => (p.adj || []).map((a, i) => `<div class="row between adj-row"><span><b>${esc(p.firstName)}</b> ${a.n > 0 ? '+' : ''}${esc(a.n)} pts <small class="muted">${esc(a.why || '')}</small></span><button type="button" class="btn small ghost adj-del" data-pid="${esc(p.id)}" data-i="${i}">Annuler</button></div>`).join('')).join('')}
     </div>
+    <!--S:bonus-->
     <h3 class="section">Énigmes bonus</h3>
     <div class="card">
       <p class="small muted">Dans le tableau : ✓ = résolu, 🃏 = résolu avec un joker.</p>
@@ -402,6 +451,12 @@ async function compte() {
 
 // ---------- Interactions ----------
 const bind = {
+  accueil() {
+    $('#q-surprise')?.addEventListener('click', async () => {
+      if (!await modal({ title: '🎲 Lancer une énigme surprise ?', body: '<p>Un sujet au hasard. Chaque joueur reçoit une énigme différente, les plus rapides gagnent le plus de points.</p>', confirm: 'Lancer' })) return;
+      try { const t = await launchSurprise('random', state.config); toast(`${t} lancée !`, 'ok'); render(); } catch (err) { toast(err.message, 'error'); }
+    });
+  },
   evenement() {
     $('#ev').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -461,7 +516,7 @@ const bind = {
     // Rafraîchit le compteur tant qu'on reste sur cet onglet (sans gêner une saisie en cours).
     clearInterval(window.__hkSignupTimer);
     window.__hkSignupTimer = setInterval(() => {
-      if (!location.hash.startsWith('#/admin/participants') || !$('#refresh-p')) { clearInterval(window.__hkSignupTimer); return; }
+      if (!/^#\/admin\/(participants|joueurs)/.test(location.hash) || !$('#refresh-p')) { clearInterval(window.__hkSignupTimer); return; }
       if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
       if (document.querySelector('.modal')) return;
       const y = window.scrollY;
@@ -577,7 +632,7 @@ const bind = {
     });
   },
   async jeu() {
-    $('#jk').addEventListener('submit', async (e) => {
+    $('#jk')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const n = Math.max(0, Math.min(10, Number(e.target.n.value) || 0));
       await backend.set('config/game', { jokers: n }, true); toast(`${n} joker(s) par joueur`, 'ok');
@@ -717,7 +772,7 @@ const bind = {
         toast(on ? '⏰ Lancement automatique activé' : 'Lancement automatique coupé', 'ok'); render();
       } catch (err) { toast(err.message, 'error'); }
     });
-    $('#bf').addEventListener('submit', async (e) => {
+    $('#bf')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
       try {
@@ -727,7 +782,7 @@ const bind = {
     });
   },
   compte() {
-    $('#lo').addEventListener('click', logout);
+    $('#lo')?.addEventListener('click', logout);
     $('#wipe')?.addEventListener('click', async () => {
       if (!await modal({ title: 'Tout effacer ?', confirm: 'Effacer', danger: true })) return;
       backend.reset(); Object.keys(localStorage).filter((k) => k.startsWith('hk-')).forEach((k) => localStorage.removeItem(k));

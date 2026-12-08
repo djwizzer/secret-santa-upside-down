@@ -1633,3 +1633,5 @@ body.chat-mode .online-strip { min-height: 0; }
 .adm-sec .quick-open .row.wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .adm-sec .quick-open .row.wrap > .btn { width: 100%; font-size: .85rem; padding-left: 8px; padding-right: 8px; white-space: normal; line-height: 1.2; min-height: 48px; }
 .adm-sec .card { margin-bottom: 10px; }
+.chat-exit { display: none; }
+body.chat-mode.typing .chat-exit { display: block; width: 100%; min-height: 34px; margin: 0 0 4px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .35); color: var(--muted); font: inherit; font-size: .8rem; cursor: pointer; }

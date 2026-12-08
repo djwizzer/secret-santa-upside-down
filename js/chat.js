@@ -276,6 +276,7 @@ export async function chatPage(player, namesOpen = true) {
     <div class="card chat">
       <p class="chat-info">${intro}</p>
       ${k === 'group' && opts.presence ? onlineStrip() : ''}
+      <button type="button" id="chat-exit" class="chat-exit">⌄ Fermer le clavier</button>
       <div id="chat-list" class="chat-list" aria-live="polite"></div>
       <button type="button" id="chat-new" class="chat-new" hidden>↓ Nouveaux messages</button>
       <div id="reply-bar" class="reply-bar" hidden></div>
@@ -329,6 +330,7 @@ export function bindChatPage() {
     try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); if (delay) toast(`📡 Message en route : il arrivera vers ${time(at)} (retard au hasard pour garder l’anonymat).`); } catch (err) { input.value = text; replyTo = rep; showReply(); toast(err.message, 'error'); }
   });
   bindAttach();
+  $('#chat-exit')?.addEventListener('click', () => { document.activeElement?.blur?.(); document.body.classList.remove('typing'); });
   // Le bouton Envoyer ne vole pas le focus : le clavier ne se ferme pas à chaque message.
   $('#chat-form .btn.primary')?.addEventListener('mousedown', (e) => e.preventDefault());
 }
@@ -436,7 +438,16 @@ export function fitChat() {
     fitBound = true;
     // La page fait exactement la hauteur visible (clavier compris, même si le navigateur ne redimensionne pas la page).
     const setVh = () => { const vv = window.visualViewport; document.documentElement.style.setProperty('--vvh', `${Math.round(vv ? vv.height : window.innerHeight)}px`); document.documentElement.style.setProperty('--vvt', `${Math.round(vv ? Math.max(0, vv.offsetTop) : 0)}px`); };
-    const refit = () => { setVh(); if (!document.body.classList.contains('chat-mode')) return; window.scrollTo(0, 0); const b = $('#chat-list'); if (b && b.scrollHeight - b.scrollTop - b.clientHeight < 200) b.scrollTop = b.scrollHeight; };
+    // Android : fermer le clavier avec la flèche ne retire pas le curseur du champ. On le détecte (la zone visible
+    // regrandit) et on quitte le mode « clavier » pour retrouver le titre, les onglets et la barre du bas.
+    let fullH = window.visualViewport?.height || window.innerHeight; let kbSeen = false;
+    const kbWatch = () => {
+      const h = window.visualViewport?.height || window.innerHeight;
+      if (!document.body.classList.contains('typing')) { fullH = Math.max(fullH, h); kbSeen = false; return; }
+      if (h < fullH * 0.78) kbSeen = true;
+      else if (kbSeen && h > fullH * 0.9) { kbSeen = false; document.body.classList.remove('typing'); document.activeElement?.blur?.(); }
+    };
+    const refit = () => { kbWatch(); setVh(); if (!document.body.classList.contains('chat-mode')) return; window.scrollTo(0, 0); const b = $('#chat-list'); if (b && b.scrollHeight - b.scrollTop - b.clientHeight < 200) b.scrollTop = b.scrollHeight; };
     setVh();
     window.visualViewport?.addEventListener('scroll', () => { setVh(); if (document.body.classList.contains('chat-mode')) window.scrollTo(0, 0); });
     window.addEventListener('resize', refit);

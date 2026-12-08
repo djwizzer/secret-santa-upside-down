@@ -188,6 +188,13 @@ function drawMessages() {
   for (const m of c.msgs) {
     const mine = isMine(k, m);
     if (!prev || dayKey(prev.at) !== dayKey(m.at)) { html += `<div class="day-sep"><span>${esc(dayLabel(m.at))}</span></div>`; prev = null; }
+    // Annonce du Dr Winter : une ligne discrète au centre, pas une grosse bulle.
+    if (m.bot) {
+      const go = /^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? ` <a class="sys-go" href="${esc(m.go)}">Y aller ›</a>` : '';
+      html += `<div class="sys-row" data-id="${esc(m.id)}"><div class="sys-msg"><span class="sys-ic">📻</span><span class="sys-tx"><b>Dr Winter</b> ${esc(m.text)}${go}</span><small>${esc(time(m.at))}</small></div></div>`;
+      prev = null;
+      continue;
+    }
     const cont = !!prev && (k === 'group' ? prev.pid === m.pid : prev.side === m.side) && (new Date(m.at) - new Date(prev.at) < 5 * 60e3);
     const av = m.bot ? `<span class="msg-av">${cont ? '' : '<span class="bot-av">📻</span>'}</span>` : k === 'group' && !mine ? `<span class="msg-av">${cont ? '' : `<a href="#/joueur/${esc(m.pid)}" aria-label="Profil de ${esc(m.name)}"><span class="av-wrap">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}${opts.presence ? presDot(m.pid) : ''}</span></a>`}</span>` : '';
     const whoHtml = m.bot ? '<b class="who bot-who">📻 Dr Winter · annonce</b>' : k === 'group' ? `<a class="who" href="#/joueur/${esc(m.pid)}">${esc(m.name)}${wornHtml(peopleById[m.pid])}</a>` : `<b class="who">${esc(authorName(k, m))}</b>`;
@@ -302,6 +309,7 @@ export function bindChatPage() {
     const att = pendingAtt;
     if ((!text && !att) || !me || !c) return;
     input.value = '';
+    if (document.body.classList.contains('typing')) input.focus(); // le clavier reste ouvert pour enchaîner
     pendingAtt = null; showAtt();
     // Avec les pastilles « en ligne », les messages anonymes partent avec 3 à 15 min de retard au hasard.
     const delay = k !== 'group' && opts.presence ? Math.round((3 + Math.random() * 12) * 60e3) : 0;
@@ -320,6 +328,8 @@ export function bindChatPage() {
     try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); if (delay) toast(`📡 Message en route : il arrivera vers ${time(at)} (retard au hasard pour garder l’anonymat).`); } catch (err) { input.value = text; replyTo = rep; showReply(); toast(err.message, 'error'); }
   });
   bindAttach();
+  // Le bouton Envoyer ne vole pas le focus : le clavier ne se ferme pas à chaque message.
+  $('#chat-form .btn.primary')?.addEventListener('mousedown', (e) => e.preventDefault());
 }
 
 // ---------- Pièces jointes (photos, petits documents) ----------

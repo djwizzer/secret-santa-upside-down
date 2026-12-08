@@ -1539,3 +1539,40 @@ html.arc-lock .crt .arc-canvas { height: min(520px, calc(100dvh - 330px)); }
 .cab-big > .arc-beat { margin: 0 0 12px; padding: 6px 10px; min-height: 40px; line-height: 1.2; flex-wrap: wrap; border-radius: 12px; background: rgba(0, 0, 0, .35); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
 .cab-big > .arc-beat .av { flex: none; }
 .cab-big > .arc-beat + .arc-ctrl { margin-top: 0; }
+/* ---------- Talkie v2 : plus compact, clavier qui ne cache plus les messages ---------- */
+.att-bar[hidden], .mention-sug[hidden] { display: none !important; }
+body.chat-mode h1.chat-title { font-size: 1.25rem; margin: 2px 0 6px; }
+body.chat-mode .demo-banner { padding-top: 4px; padding-bottom: 4px; font-size: .75rem; }
+body.chat-mode .chan-tabs { gap: 6px; margin-bottom: 6px; }
+body.chat-mode .chan-tabs a { flex-direction: row; justify-content: center; gap: 6px; padding: 6px 4px; min-height: 38px; font-size: .8rem; }
+body.chat-mode .chan-tabs .ct-e { font-size: 1.05rem; }
+body.chat-mode .chat-info { margin: 0 0 6px; padding: 5px 10px; font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.chat-mode .online-strip { padding: 3px 10px; margin: 0 0 6px; font-size: .78rem; min-height: 34px; }
+body.chat-mode .card.chat { padding: 8px; }
+.card.chat .chat-list { padding: 8px 4px; }
+.chat-form { padding: 8px 6px; gap: 6px; align-items: center; }
+.chat-form input { min-height: 44px; border-radius: 22px; padding: 0 14px; }
+.chat-form .btn.primary { flex: none; width: 48px; min-width: 48px; height: 44px; padding: 0; border-radius: 50%; }
+.chat-form .att-btn { flex: none; min-width: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.chat-form .emo-btn { min-width: 40px; }
+/* Clavier ouvert : on ne garde que les messages et la zone de saisie */
+body.chat-mode.typing .topbar, body.chat-mode.typing .demo-banner, body.chat-mode.typing h1.chat-title,
+body.chat-mode.typing .chan-tabs, body.chat-mode.typing .chat-info, body.chat-mode.typing .online-strip { display: none; }
+body.chat-mode.typing main.container > .card.chat { min-height: 0; }
+body.chat-mode.typing #view > main.container { padding-top: 6px; }
+/* Annonces du Dr Winter : une ligne discrète */
+.sys-row { align-self: center; max-width: 94%; margin: 8px 0 4px; }
+.sys-msg { display: flex; align-items: baseline; gap: 6px; padding: 4px 10px; border-radius: 12px; border: 1px dashed rgba(255, 90, 90, .35); background: rgba(255, 43, 43, .06); font-size: .76rem; line-height: 1.35; color: var(--muted); }
+.sys-msg .sys-ic { flex: none; font-size: .85rem; }
+.sys-msg .sys-tx { flex: 1; min-width: 0; }
+.sys-msg b { color: #ff8a8a; font-weight: 600; margin-right: 2px; }
+.sys-msg .sys-go { color: var(--gold); white-space: nowrap; font-weight: 600; text-decoration: none; }
+.sys-msg small { flex: none; opacity: .55; font-size: .66rem; }
+body.chat-mode .chat-info { contain: inline-size; max-width: 100%; }
+body.chat-mode main.container > *, body.chat-mode .card.chat > * { min-width: 0; max-width: 100%; }
+body.chat-mode .online-strip .os-me input { width: 18px; height: 18px; margin: 0; }
+.card.chat .msg { padding: 6px 11px 5px; }
+.card.chat .msg p { margin: 1px 0 0; line-height: 1.35; }
+.card.chat .msg .who { font-size: .78rem; }
+.card.chat .msg small { margin-top: 1px; }
+body.chat-mode .online-strip label, body.chat-mode .online-strip .os-n { min-height: 0; padding: 0; }

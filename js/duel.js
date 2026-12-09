@@ -1,9 +1,10 @@
 // Duel du jour : tableau des affrontements, partie unique, classement des duellistes.
+import { nowIso } from './clock.js';
 import { backend } from './backend.js';
 import { $, esc, toast, modal } from './ui.js';
 import { sfx } from './sound.js';
 import { avatarHtml } from './profile.js';
-import { ARCADE_META, POINTS, ymdOf, setDuelData, getDuelData, duelOutcomes, duelStats, duelEligible, ensureDuelDay } from './game.js';
+import { ARCADE_META, POINTS, logPlay, ymdOf, setDuelData, getDuelData, duelOutcomes, duelStats, duelEligible, ensureDuelDay } from './game.js';
 import { botSay } from './bot.js';
 
 const LOOK = { reflexes: '⚡', cadeaux: '🎁', guirlande: '💡', calcul: '🧮', monstre: '👾', gaufres: '🧇', velo: '🚲', briques: '🧊', qmusique: '🎸', qpays: '🌍', qcinema: '🎬', qnoel: '🎄', qsciences: '🔬', qsport: '⚽' };
@@ -82,7 +83,7 @@ export function bindDuelPage(me, people, cfg, rerender) {
     const id = `${d}_${me.pid}`;
     try {
       if (await backend.get(`duelres/${id}`)) { toast('Tu as déjà joué ton duel aujourd’hui.', 'error'); return rerender(); }
-      await backend.set(`duelres/${id}`, { d, pid: me.pid, game: g.id, score: 0, done: false, at: new Date().toISOString() });
+      await backend.set(`duelres/${id}`, { d, pid: me.pid, game: g.id, score: 0, done: false, at: nowIso() });
     } catch (err) { toast(err.message, 'error'); return; }
     $('#duel-play').remove();
     const cab = $('#duel-cab'); cab.hidden = false;
@@ -91,8 +92,9 @@ export function bindDuelPage(me, people, cfg, rerender) {
     const { runGame } = await import('./arcade.js');
     const score = await runGame(stage, g.id);
     if (score == null || !stage.isConnected) return;
+    logPlay(me.pid, g.id, score, 'duel');
     try {
-      await backend.update(`duelres/${id}`, { score: Math.max(0, Math.round(score)), done: true, at: new Date().toISOString() });
+      await backend.update(`duelres/${id}`, { score: Math.max(0, Math.round(score)), done: true, at: nowIso() });
       sfx('success');
       toast(`Score enregistré : ${fmtScore(g.id, score)}`, 'ok');
       const fresh = await loadDuels();

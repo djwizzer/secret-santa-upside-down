@@ -13,7 +13,7 @@ import { ymdOf, duelDraw, duelEligible, ARCADE_META, isKid } from './game.js';
 
 const view = () => $('#view');
 const TABS = [
-  ['accueil', '🏠', 'Accueil'], ['joueurs', '👥', 'Joueurs'], ['enigmes', '🔦', 'Énigmes'], ['animations', '🎮', 'Animations'],
+  ['accueil', '🏠', 'Accueil'], ['joueurs', '👥', 'Joueurs'], ['points', '🏆', 'Points'], ['enigmes', '🔦', 'Énigmes'], ['animations', '🎮', 'Animations'],
   ['tirage', '🎲', 'Tirage'], ['stats', '📊', 'Stats'], ['reglages', '⚙️', 'Réglages'],
 ];
 // Anciennes adresses (liens déjà ouverts) → nouveaux onglets.
@@ -21,6 +21,7 @@ const ALIAS = { apercu: 'accueil', participants: 'joueurs', jeu: 'enigmes', even
 const TAB_HELP = {
   accueil: 'Où en est la partie, et la prochaine chose à faire.',
   joueurs: 'Inscriptions, liens d’invitation, points et progression.',
+  points: 'D’où vient chaque point de chaque joueur, avec la date. Pour repérer une triche.',
   enigmes: 'Ouvrir les chapitres, lancer les surprises, énigmes collectives.',
   animations: 'Duels, arcade, sondages, radio, mode soirée, Dr Winter.',
   tirage: 'Le tirage au sort des Secret Santa.',
@@ -37,17 +38,19 @@ export async function pageAdmin(tab = 'apercu') {
   tab = ALIAS[tab] || tab;
   if (!TABS.some(([id]) => id === tab)) tab = 'accueil';
   const stats = async () => (await import('./stats.js')).statsTab();
+  const points = async () => (await import('./audit.js')).auditTab();
   const joueurs = async () => `${await participants()}${sec('📈 Progression et points', pick(await jeu(), ['progress', 'adj']), false)}`;
   const enigmes = async () => { const j = await jeu(); return `${sec('🔓 Ouvrir les chapitres', pick(j, ['open', 'open3', 'open2']))}${sec('🎲 Énigmes surprises et bonus', pick(j, ['bonus']))}${sec('🤝 Énigmes collectives', pick(j, ['coop']), false)}`; };
   const animations = async () => { const j = await jeu(); return `${sec('✨ Fonctions du jeu (visibles ou cachées)', pick(j, ['news']))}${sec('⚔️ Duels du jour', pick(j, ['duel']))}${sec('🕹️ Salle d’arcade', pick(j, ['arcade']))}`; };
   const reglages = async () => `${sec('📅 La soirée et les messages', await evenement())}${sec('🔑 Mon compte', await compte(), false)}`;
-  const body = await ({ accueil: apercu, joueurs, enigmes, animations, tirage, stats, reglages }[tab])();
+  const body = await ({ accueil: apercu, joueurs, points, enigmes, animations, tirage, stats, reglages }[tab])();
   const cur = TABS.find(([id]) => id === tab);
   view().innerHTML = shell(`
     <nav class="admin-nav" aria-label="Menu admin">${TABS.map(([id, e, l]) => `<a href="#/admin/${id}" class="${id === tab ? 'active' : ''}" ${id === tab ? 'aria-current="page"' : ''}><span>${e}</span><b>${l}</b></a>`).join('')}<a href="${DEMO ? '#/test' : '?demo=1#/test'}" class="test-tab"><span>🧪</span><b>Test</b></a></nav>
     <header class="adm-head"><h2>${cur[1]} ${cur[2]}</h2><p>${TAB_HELP[tab]}</p></header>
     ${body}`, { title: '', nav: false });
   if (tab === 'stats') (await import('./stats.js')).bindStats();
+  else if (tab === 'points') (await import('./audit.js')).bindAudit();
   else if (tab === 'joueurs') { bind.participants(); bind.jeu(); }
   else if (tab === 'enigmes' || tab === 'animations') bind.jeu();
   else if (tab === 'reglages') { bind.evenement(); bind.compte(); }

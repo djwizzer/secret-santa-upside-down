@@ -1,4 +1,5 @@
 // Application principale : routeur et pages joueurs.
+import { nowIso } from './clock.js';
 import { initBackend, backend, DEMO } from './backend.js';
 import { EMAIL_DOMAIN } from './config.js';
 import {
@@ -409,7 +410,7 @@ async function pageAdvent() {
     const key = adventKey(n);
     const p = state.me.participant;
     if (!(p.progress || {})[key]) {
-      const progress = { ...(p.progress || {}), [key]: new Date().toISOString() };
+      const progress = { ...(p.progress || {}), [key]: nowIso() };
       try { await backend.update(`participants/${state.me.pid}`, { progress }); p.progress = progress; sfx('success'); toast(`Porte n°${n} ouverte : +${POINTS.advent} pt !`, 'ok'); }
       catch (err) { toast(err.message, 'error'); return; }
     } else sfx('click');
@@ -1553,7 +1554,7 @@ async function pageParty() {
       const res = await tryFinal(word);
       if (!res) { sfx('error'); toast('Rien ne se passe... ce n’est pas le bon mot.', 'error'); wall.clear(); return; }
       const p = await backend.get(`participants/${state.me.pid}`);
-      if (!(p.progress || {}).finale) await backend.update(`participants/${state.me.pid}`, { progress: { ...(p.progress || {}), finale: new Date().toISOString() } });
+      if (!(p.progress || {}).finale) await backend.update(`participants/${state.me.pid}`, { progress: { ...(p.progress || {}), finale: nowIso() } });
       await wall.spell(res.word, { on: 500, off: 150 });
       sfx('reveal');
       finale(res);

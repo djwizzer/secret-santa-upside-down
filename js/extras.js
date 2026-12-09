@@ -1,4 +1,5 @@
 // Calendrier de l'Avent, succès (badges) et rappels « À faire ».
+import { clockNow } from './clock.js';
 import { CHAPTERS, EXPERT, ALL_CHAPTERS, ARCADE_META, arcadeBoard, duelStats, isKid } from './game.js';
 import { cachedPolls } from './polls.js';
 
@@ -31,7 +32,7 @@ export const ADVENT = [
   { t: '✨ Joyeux réveillon !', x: 'Ce soir, toutes les guirlandes de Hawkins brillent pour vous. Merci d’avoir joué. Le Club des Lumières vous souhaite un joyeux Noël !' },
 ];
 // Jour de décembre (1..31) côté joueur, ou 0 avant décembre.
-export function adventToday(now = new Date()) {
+export function adventToday(now = clockNow()) {
   return now.getMonth() === 11 ? now.getDate() : (now.getMonth() < 11 ? 0 : 31);
 }
 export const adventKey = (n) => `av_${n}`;

@@ -1656,3 +1656,13 @@ body.chat-mode.typing .chat-exit { display: block; width: 100%; min-height: 34px
 .share-inline { width: 100%; margin: 0 0 12px; }
 .share-prev { margin: 0 0 8px; }
 .modal .sh-msg { width: 100%; }
+/* Annonces du Dr Winter : un bandeau fin au-dessus des messages, qui s'efface tout seul */
+.winter-bar { flex: none; margin: 0 0 6px; padding: 4px 8px; border-radius: 10px; border: 1px dashed rgba(255, 90, 90, .35); background: rgba(255, 43, 43, .06); font-size: .74rem; line-height: 1.35; color: var(--muted); }
+.winter-bar .wb-main { display: flex; align-items: baseline; gap: 6px; }
+.winter-bar .wb-tx { flex: 1; min-width: 0; }
+.winter-bar small { opacity: .55; font-size: .66rem; }
+.winter-bar .sys-go { color: var(--gold); white-space: nowrap; font-weight: 600; text-decoration: none; }
+.winter-bar .wb-x { flex: none; background: none; border: 0; color: var(--muted); font-size: .8rem; padding: 0 2px; cursor: pointer; }
+.winter-bar details summary { cursor: pointer; font-size: .7rem; color: #ff8a8a; margin-top: 2px; }
+.winter-bar .wb-old { padding: 3px 0 0 20px; }
+body.chat-mode.typing .winter-bar { display: none; }

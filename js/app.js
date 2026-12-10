@@ -1,5 +1,6 @@
 // Application principale : routeur et pages joueurs.
 import { nowIso } from './clock.js';
+import { shareButtonHtml, bindShare } from './share.js';
 import { initBackend, backend, DEMO } from './backend.js';
 import { EMAIL_DOMAIN } from './config.js';
 import {
@@ -108,7 +109,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     ${garland(18)}
     <header class="topbar">
       <a href="#/" class="brand"><span class="brand-small">Secret Santa</span>${(() => { const n = state.config?.event.name || localStorage.getItem('hk-evname') || 'Christmas in the Upside Down'; return `<span class="brand-title ${n.length > 18 ? 'long' : ''}">${esc(n)}</span>`; })()}</a>
-      <span class="row">${duelPending() && !location.hash.startsWith('#/duel') ? '<a class="chip duel-btn" href="#/duel" title="Ton duel du jour t’attend" aria-label="Ton duel du jour t’attend">⚔️<i class="duel-dot"></i></a>' : ''}${state.user && featureOn('radio') ? '<button type="button" class="chip radio-btn" id="radio-btn" title="Radio Hawkins" aria-label="Radio Hawkins">📻</button>' : ''}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
+      <span class="row">${duelPending() && !location.hash.startsWith('#/duel') ? '<a class="chip duel-btn" href="#/duel" title="Ton duel du jour t’attend" aria-label="Ton duel du jour t’attend">⚔️<i class="duel-dot"></i></a>' : ''}${state.user && featureOn('radio') ? '<button type="button" class="chip radio-btn" id="radio-btn" title="Radio Hawkins" aria-label="Radio Hawkins">📻</button>' : ''}${shareButtonHtml(state.me)}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
@@ -174,6 +175,8 @@ export async function render() {
     }
     const needsPlayer = ['duel', 'sondages', 'profil', 'joueur', 'arcade', 'coop', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
+      // Lien partagé ouvert sans être connecté : on y retourne juste après la connexion.
+      try { sessionStorage.setItem('hk-goto', location.hash); } catch { /* sans */ }
       if (token === rendering) { location.hash = '#/'; }
       return;
     }
@@ -204,6 +207,7 @@ function bindCommon() {
     trackVisit(state.me.pid);
     if (pres) { startPresence(state.me.pid); refreshPresence(); }
   }
+  if (state.me) bindShare(state.me);
   bindSoundButton();
 }
 
@@ -517,6 +521,8 @@ function portalCard(people) {
 
 async function pageHome() {
   if (!state.me) return pageLanding();
+  const goto = sessionStorage.getItem('hk-goto');
+  if (goto) { sessionStorage.removeItem('hk-goto'); if (goto !== '#/' && goto.startsWith('#/')) { location.hash = goto; return; } }
   const { event, game } = state.config;
   const p = state.me.participant;
   const progress = p.progress || {};

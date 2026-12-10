@@ -1650,3 +1650,9 @@ body.chat-mode.typing .chat-exit { display: block; width: 100%; min-height: 34px
 .au-l small { display: block; color: var(--muted); font-size: .75rem; }
 .au-arc td, .au-arc th { white-space: nowrap; }
 .au-sum td, .au-sum th { padding: 6px 5px; }
+/* Partage : bouton 🔗 et cartes de lien dans le talkie */
+.share-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 210, 59, .45); background: rgba(255, 210, 59, .1); color: var(--text); text-decoration: none; font-weight: 600; }
+.share-card b { color: var(--gold); font-size: .8rem; white-space: nowrap; }
+.share-inline { width: 100%; margin: 0 0 12px; }
+.share-prev { margin: 0 0 8px; }
+.modal .sh-msg { width: 100%; }

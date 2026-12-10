@@ -75,9 +75,10 @@ export async function coopPage(me, id) {
       <h2>${c.e} ${esc(c.t)}</h2>
       <p>${c.intro}</p>
       ${parts.length ? `<div class="my-frag">${parts.map((x) => `<div><small>Ta case</small><b>${x.pos}</b></div><div><small>Ton chiffre</small><b class="dg">${x.digit}</b></div>`).join('')}</div>
-        <a class="btn" href="#/tchat?msg=${encodeURIComponent(`🤝 ${c.t} : mon morceau → ${share}`)}">📻 Partager mon morceau dans le talkie</a>`
+        <a class="btn" href="#/tchat?msg=${encodeURIComponent(`🤝 ${c.t} : mon morceau → ${share} #/coop/${id}`)}">📻 Partager mon morceau dans le talkie</a>`
         : '<p class="card note-clue">Tu es arrivé après la distribution des morceaux : tu n’en as pas, mais tu peux aider à les rassembler dans le talkie !</p>'}
     </div>
+    <button type="button" class="btn ghost share-inline" data-share="#/coop/${id}">🔗 Inviter le groupe sur cette énigme</button>
     <div class="card">
       <p class="eyebrow">🧩 Le code (${d.len} chiffres)</p>
       <p class="small muted">Note ici les chiffres partagés par les autres (c’est enregistré sur ton téléphone), puis valide.</p>

@@ -2,6 +2,7 @@
 // Sans serveur, les notifications partent tant que l'appli tourne (ouverte ou en arrière-plan) ;
 // un rappel quotidien est aussi programmé quand le navigateur le permet (Chrome Android, appli installée).
 import { DEMO } from './backend.js';
+import { syncClockFrom } from './clock.js';
 import { $, toast, modal } from './ui.js';
 
 let deferred = window.__hkInstall || null;
@@ -34,7 +35,9 @@ let pending = null;
 async function readVersion() {
   const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
   if (!r.ok) throw new Error('version');
-  return String((await r.json()).v || '');
+  const v = String((await r.json()).v || '');
+  syncClockFrom(r); // réponse fraîche du serveur (une copie hors-ligne ne serait pas du JSON)
+  return v;
 }
 function busy() {
   const a = document.activeElement;

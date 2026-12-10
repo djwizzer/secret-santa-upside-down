@@ -1,4 +1,5 @@
 // Logique du jeu : énigmes, tirage chiffré, révélation finale.
+import { clockNow, nowIso } from './clock.js';
 import { botSay } from './bot.js';
 import { backend, DEMO, newId } from './backend.js';
 import {
@@ -33,6 +34,11 @@ export const ARCADE_META = [
   { id: 'qnoel', n: 'Quiz Noël', quiz: true }, { id: 'qsciences', n: 'Quiz Sciences', quiz: true }, { id: 'qsport', n: 'Quiz Sport', quiz: true },
 ];
 let arcadeScores = [];
+// Journal des parties (arcade et duels), lisible par l'organisateur seulement : nombre d'essais et scores de chaque partie.
+export function logPlay(pid, game, score, ctx = 'arcade') {
+  if (!pid || !game || !Number.isFinite(Number(score))) return;
+  backend.set(`plays/${pid}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, { pid, game, score: Math.max(0, Math.round(Number(score))), ctx, at: nowIso() }).catch(() => {});
+}
 export function setArcadeScores(list) { arcadeScores = Array.isArray(list) ? list : []; }
 export function arcadeBoard(g, list = arcadeScores) {
   return list.filter((x) => x.game === g.id && typeof x.best === 'number' && x.best > 0).sort((a, b) => (g.low ? a.best - b.best : b.best - a.best) || String(a.at).localeCompare(String(b.at)));
@@ -41,7 +47,7 @@ export function arcadeBoard(g, list = arcadeScores) {
 // Chaque jour, les joueurs (adultes entrés dans le Portail) sont tirés au sort deux par deux.
 // Même jeu d'arcade pour tous, une seule tentative. Le premier qui ouvre le site fixe le tirage du jour (duels/{aaaammjj}).
 // Résultats : duelres/{aaaammjj}_{pid} = { d, pid, game, score, done, at } (done=false tant que la partie n'est pas finie).
-export const ymdOf = (d = new Date()) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+export const ymdOf = (d = clockNow()) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 let duelData = { days: [], res: [] };
 export function setDuelData(days, res) { duelData = { days: Array.isArray(days) ? days : [], res: Array.isArray(res) ? res : [] }; }
 export function getDuelData() { return duelData; }
@@ -262,7 +268,7 @@ export async function solveStep(me, step, answer, salt) {
   const p = await backend.get(`participants/${me.pid}`);
   const progress = { ...(p?.progress || {}) };
   if (!progress[step.id]) {
-    progress[step.id] = new Date().toISOString();
+    progress[step.id] = nowIso();
     await backend.update(`participants/${me.pid}`, { progress });
     me.participant.progress = progress;
   }
@@ -303,7 +309,9 @@ export async function useJoker(me, step, salt) {
   const reward = await tryAnswer(step, unhide(step.j), salt);
   if (!reward) throw new Error('Le joker n’a pas fonctionné.');
   saveReward(me.pid, step.id, reward);
-  const progress = { ...(p.progress || {}), [step.id]: (p.progress || {})[step.id] || new Date().toISOString() };
+  // Déjà résolu (par exemple sur un autre téléphone) : on rend la récompense sans dépenser de joker.
+  if ((p.progress || {})[step.id] || (p.jokers || []).includes(step.id)) { me.participant.progress = p.progress || {}; me.participant.jokers = p.jokers || []; return reward; }
+  const progress = { ...(p.progress || {}), [step.id]: nowIso() };
   const jokers = [...(p.jokers || []), step.id];
   await backend.update(`participants/${me.pid}`, { progress, jokers });
   me.participant.progress = progress;

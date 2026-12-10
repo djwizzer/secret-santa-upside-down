@@ -1,6 +1,7 @@
 // Énigmes collectives : un code découpé en morceaux. Chaque agent reçoit UN chiffre et SA place,
 // il faut tout mettre en commun (dans le talkie) pour reconstituer le code. Facultatif, +15 pts par agent qui valide.
 // coop/{id} = { open, len, salt, hash, n, createdAt } ; coop/{id}/frags/{pid} = { pos, digit } (lisible par le joueur seulement).
+import { nowIso } from './clock.js';
 import { backend } from './backend.js';
 import { $, esc, toast } from './ui.js';
 import { sfx } from './sound.js';
@@ -110,7 +111,7 @@ export function bindCoopPage(me, id, rerender) {
     const d = await backend.get(`coop/${id}`);
     if (await hashAnswer(code, d.salt) !== d.hash) { sfx('error'); toast('Ce n’est pas le bon code... vérifiez vos morceaux !', 'error'); return; }
     const p = await backend.get(`participants/${me.pid}`);
-    const progress = { ...(p.progress || {}), [coopKey(id)]: new Date().toISOString() };
+    const progress = { ...(p.progress || {}), [coopKey(id)]: nowIso() };
     try { await backend.update(`participants/${me.pid}`, { progress }); me.participant.progress = progress; sfx('success'); toast('🎉 Code trouvé ! +15 pts', 'ok'); rerender(); }
     catch (err) { toast(err.message, 'error'); }
   });

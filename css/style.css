@@ -1597,13 +1597,13 @@ body.chat-mode .online-strip { min-height: 0; }
 @keyframes duel-pulse { 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .duel-btn { animation: none; } }
 /* ---------- Admin v2 ---------- */
-.admin-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 12px; }
+.admin-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 12px; }
 .admin-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 6px 2px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, .3); color: var(--muted); text-decoration: none; }
 .admin-nav a span { font-size: 1.25rem; line-height: 1; }
 .admin-nav a b { font-size: .72rem; font-weight: 600; }
 .admin-nav a.active { color: #fff; border-color: var(--gold); background: linear-gradient(180deg, rgba(255, 210, 59, .22), rgba(0, 0, 0, .3)); box-shadow: 0 0 12px rgba(255, 210, 59, .25); }
 .admin-nav a.test-tab { border-style: dashed; }
-@media (min-width: 640px) { .admin-nav { grid-template-columns: repeat(8, 1fr); } }
+@media (min-width: 640px) { .admin-nav { grid-template-columns: repeat(9, 1fr); } }
 .adm-head { margin: 4px 0 12px; }
 .adm-head h2 { margin: 0; font-size: 1.4rem; }
 .adm-head p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
@@ -1635,3 +1635,18 @@ body.chat-mode .online-strip { min-height: 0; }
 .adm-sec .card { margin-bottom: 10px; }
 .chat-exit { display: none; }
 body.chat-mode.typing .chat-exit { display: block; width: 100%; min-height: 34px; margin: 0 0 4px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .35); color: var(--muted); font: inherit; font-size: .8rem; cursor: pointer; }
+
+/* Onglet admin « Points » : historique des points par joueur */
+.au-sum td:first-child { white-space: nowrap; }
+.au-player > summary .row { gap: 8px; align-items: center; }
+.au-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.au-chips .chip { min-height: 0; min-width: 0; }
+.au-alerts ul, ul.au-alerts { margin: 6px 0 0; padding-left: 18px; font-size: .85rem; }
+.au-list { list-style: none; margin: 4px 0 12px; padding: 0; }
+.au-list li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.au-n { flex: 0 0 42px; text-align: right; font-weight: 700; color: #3bff7a; }
+.au-n.neg { color: #ff4b5c; }
+.au-l { flex: 1; min-width: 0; }
+.au-l small { display: block; color: var(--muted); font-size: .75rem; }
+.au-arc td, .au-arc th { white-space: nowrap; }
+.au-sum td, .au-sum th { padding: 6px 5px; }

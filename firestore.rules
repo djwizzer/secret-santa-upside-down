@@ -295,6 +295,17 @@ service cloud.firestore {
         && request.resource.data.first is string && request.resource.data.first.size() <= 40
         && request.resource.data.last is string && request.resource.data.last.size() <= 40;
     }
+    // Journal des parties d'arcade et de duel (contrôle des points) : écrit par le joueur, lu par l'organisateur seulement.
+    match /plays/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if signedIn() && ownsOrParent(request.resource.data.pid)
+        && id.size() <= 60 && id.matches(request.resource.data.pid + '_[a-z0-9]+')
+        && request.resource.data.keys().hasOnly(['pid', 'game', 'score', 'ctx', 'at'])
+        && request.resource.data.game is string && request.resource.data.game.size() <= 20
+        && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score <= 1000000
+        && request.resource.data.ctx in ['arcade', 'duel']
+        && request.resource.data.at is string && request.resource.data.at.size() <= 40;
+    }
     match /presence/{pid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && ownsOrParent(pid)

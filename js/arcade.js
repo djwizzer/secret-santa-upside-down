@@ -1,10 +1,11 @@
 // La salle d'arcade : petits jeux originaux et quiz, avec classements entre joueurs.
 // Scores dans arcade/{jeu}_{pid} = { game, pid, name, best, at } (on ne garde que le record).
+import { nowIso } from './clock.js';
 import { backend } from './backend.js';
 import { $, esc, toast, modal } from './ui.js';
 import { sfx, beep } from './sound.js';
 import { avatarHtml } from './profile.js';
-import { ARCADE_META, arcadeBoard, setArcadeScores, POINTS } from './game.js';
+import { ARCADE_META, arcadeBoard, setArcadeScores, POINTS, logPlay } from './game.js';
 import { QUIZ } from './quiz-bank.js';
 
 const LOOK = {
@@ -254,6 +255,7 @@ export function bindArcadeGame(me, gid) {
     stage.innerHTML = startScreen(g, true);
     $('#arc-play').addEventListener('click', start);
     if (score == null) return;
+    logPlay(me.pid, g.id, score, 'arcade');
     const id = `${g.id}_${me.pid}`;
     const old = (await scores(true)).find((x) => x.id === id);
     const valid = score > 0;
@@ -266,7 +268,7 @@ export function bindArcadeGame(me, gid) {
       const res = $('.arc-score');
       setTimeout(() => { const r = res.getBoundingClientRect(); fx.burst(res, r.width / 2, 30, '#ffd23b', 24, ['🎉', '⭐', '✨', '🎄', '💡']); }, 500);
       try {
-        await backend.set(`arcade/${id}`, { game: g.id, pid: me.pid, name: me.participant.firstName || '?', best: score, at: new Date().toISOString() });
+        await backend.set(`arcade/${id}`, { game: g.id, pid: me.pid, name: me.participant.firstName || '?', best: score, at: nowIso() });
         const b = arcadeBoard(g, await scores(true));
         const rank = b.findIndex((x) => x.pid === me.pid);
         if (rank >= 0 && rank < 3) toast(`${medal[rank]} Tu es ${rank + 1}${rank ? 'e' : 'er'} du classement !`, 'ok');

@@ -1666,3 +1666,7 @@ body.chat-mode.typing .chat-exit { display: block; width: 100%; min-height: 34px
 .winter-bar details summary { cursor: pointer; font-size: .7rem; color: #ff8a8a; margin-top: 2px; }
 .winter-bar .wb-old { padding: 3px 0 0 20px; }
 body.chat-mode.typing .winter-bar { display: none; }
+/* Saisie du talkie : zone qui grandit sur plusieurs lignes (comme WhatsApp) */
+.chat-form { align-items: flex-end; }
+.chat-form textarea[name=t] { flex: 1; min-width: 0; height: 44px; min-height: 44px; max-height: 140px; resize: none; overflow-y: hidden; border-radius: 22px; padding: 11px 14px; font: inherit; font-size: 1rem; line-height: 22px; box-sizing: border-box; white-space: pre-wrap; word-break: break-word; }
+.chat-form textarea[name=t]::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

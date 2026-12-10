@@ -190,14 +190,19 @@ function winterBar(k, c) {
   const closed = localStorage.getItem(winterKey()) || '';
   const list = k === 'group' ? c.msgs.filter((m) => m.bot && m.at > since && m.at > closed && m.at <= nowIso()).reverse() : [];
   bar.hidden = !list.length;
+  bar.style.display = list.length ? '' : 'none';
   if (!list.length) { bar.innerHTML = ''; return; }
-  const go = (m) => (/^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? ` <a class="sys-go" href="${esc(m.go)}">Y aller ›</a>` : '');
-  const line = (m) => `<span class="wb-tx">${esc(m.text)}${go(m)} <small>${esc(time(m.at))}</small></span>`;
+  const open = bar.classList.contains('open');
+  // Styles essentiels en ligne : le bandeau reste une petite ligne même si l'ancienne feuille de style est en cache.
+  const row = 'display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden';
+  const tx = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis';
+  const go = (m) => (/^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? `<a class="sys-go" href="${esc(m.go)}" style="flex:none;color:var(--gold);font-weight:600;text-decoration:none">›</a>` : '');
+  const line = (m) => `<div style="${row}"><span style="${tx}">${esc(m.text)}</span>${go(m)}</div>`;
   const [last, ...more] = list;
-  const wasOpen = bar.querySelector('details')?.open;
-  bar.innerHTML = `<div class="wb-main"><span class="sys-ic">📻</span>${line(last)}<button type="button" class="wb-x" aria-label="Masquer les annonces">✕</button></div>
-    ${more.length ? `<details ${wasOpen ? 'open' : ''}><summary>+${more.length} autre${more.length > 1 ? 's' : ''} annonce${more.length > 1 ? 's' : ''}</summary>${more.map((m) => `<div class="wb-old">${line(m)}</div>`).join('')}</details>` : ''}`;
-  bar.querySelector('.wb-x').addEventListener('click', () => { localStorage.setItem(winterKey(), last.at); bar.hidden = true; bar.innerHTML = ''; });
+  bar.innerHTML = `<div style="${row}"><span style="flex:none">📻</span><span style="${tx}">${esc(last.text)}</span>${go(last)}${more.length ? `<button type="button" class="wb-more" style="flex:none;background:none;border:0;padding:0 4px;color:#ff8a8a;font-size:inherit">+${more.length}</button>` : ''}<button type="button" class="wb-x" aria-label="Masquer les annonces" style="flex:none;background:none;border:0;padding:0 2px;color:var(--muted);font-size:inherit">✕</button></div>
+    ${open && more.length ? `<div style="padding:2px 0 0 22px;max-height:84px;overflow:auto">${more.map(line).join('')}</div>` : ''}`;
+  bar.querySelector('.wb-more')?.addEventListener('click', () => { bar.classList.toggle('open'); winterBar(k, c); });
+  bar.querySelector('.wb-x').addEventListener('click', () => { localStorage.setItem(winterKey(), last.at); bar.classList.remove('open'); bar.style.display = 'none'; bar.innerHTML = ''; });
 }
 function drawMessages() {
   const k = currentKey();
@@ -293,7 +298,7 @@ export async function chatPage(player, namesOpen = true) {
       <p class="chat-info">${intro}</p>
       ${k === 'group' && opts.presence ? onlineStrip() : ''}
       <button type="button" id="chat-exit" class="chat-exit">⌄ Fermer le clavier</button>
-      ${k === 'group' ? '<div id="winter-bar" class="winter-bar" hidden></div>' : ''}
+      ${k === 'group' ? '<div id="winter-bar" class="winter-bar" style="display:none;flex:none;margin:0 0 6px;padding:4px 8px;border-radius:10px;border:1px dashed rgba(255,90,90,.35);background:rgba(255,43,43,.06);font-size:.74rem;line-height:1.35;color:var(--muted);overflow:hidden;min-width:0;max-width:100%;box-sizing:border-box;contain:inline-size"></div>' : ''}
       <div id="chat-list" class="chat-list" aria-live="polite"></div>
       <button type="button" id="chat-new" class="chat-new" hidden>↓ Nouveaux messages</button>
       <div id="reply-bar" class="reply-bar" hidden></div>

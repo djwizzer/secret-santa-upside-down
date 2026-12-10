@@ -56,7 +56,7 @@ function unread(k) {
   const c = channels[k];
   if (!c) return 0;
   const seen = localStorage.getItem(seenKey(k)) || '';
-  return c.msgs.filter((m) => !isMine(k, m) && m.at > seen).length;
+  return c.msgs.filter((m) => !m.bot && !isMine(k, m) && m.at > seen).length;
 }
 function markSeen(k) {
   const c = channels[k];
@@ -89,7 +89,7 @@ function open(k, path, side) {
     const before = lastArrived(c.msgs)?.at || '';
     const prevMsgs = c.msgs;
     c.msgs = list;
-    const fresh = !first && list.some((m) => m.at > before && !isMine(k, m));
+    const fresh = !first && list.some((m) => !m.bot && m.at > before && !isMine(k, m));
     const ping = k === 'group' && !first && list.find((m) => m.at > before && mentionsMe(m));
     if (!first) {
       const old = Object.fromEntries(prevMsgs.map((m) => [m.id, m.re || {}]));
@@ -102,7 +102,7 @@ function open(k, path, side) {
     }
     if (ping && currentKey() !== 'group') toast(`📣 ${ping.name} t’a mentionné dans le talkie !`);
     if (!first) {
-      const news = list.filter((m) => m.at > before && !isMine(k, m));
+      const news = list.filter((m) => !m.bot && m.at > before && !isMine(k, m));
       const last = news[news.length - 1];
       if (ping) notify(`📣 ${ping.name} t’a mentionné`, ping.text, '#/tchat', 'chat-group');
       else if (last && k === 'santa') notify('🎅 Ton Secret Santa t’a écrit', (last.text || (last.att?.kind === 'img' ? '📷 Photo' : '📄 Document')), '#/tchat?c=santa', 'chat-santa');
@@ -179,6 +179,26 @@ function menuHtml(k, m) {
       ${k === 'group' && mine ? '<button type="button" data-act="del" class="danger">🗑️ Supprimer</button>' : ''}
     </div></div>`;
 }
+// Annonces du Dr Winter : un seul bandeau fin au-dessus des messages (la plus récente, les autres repliées),
+// qui s'efface tout seul après quelques heures ou quand on le ferme. Elles ne comptent pas comme messages non lus.
+const WINTER_TTL = 6 * 3600e3;
+const winterKey = () => `${SEEN}-${pid()}-winter`;
+function winterBar(k, c) {
+  const bar = $('#winter-bar');
+  if (!bar) return;
+  const since = new Date(Date.now() - WINTER_TTL).toISOString();
+  const closed = localStorage.getItem(winterKey()) || '';
+  const list = k === 'group' ? c.msgs.filter((m) => m.bot && m.at > since && m.at > closed && m.at <= nowIso()).reverse() : [];
+  bar.hidden = !list.length;
+  if (!list.length) { bar.innerHTML = ''; return; }
+  const go = (m) => (/^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? ` <a class="sys-go" href="${esc(m.go)}">Y aller ›</a>` : '');
+  const line = (m) => `<span class="wb-tx">${esc(m.text)}${go(m)} <small>${esc(time(m.at))}</small></span>`;
+  const [last, ...more] = list;
+  const wasOpen = bar.querySelector('details')?.open;
+  bar.innerHTML = `<div class="wb-main"><span class="sys-ic">📻</span>${line(last)}<button type="button" class="wb-x" aria-label="Masquer les annonces">✕</button></div>
+    ${more.length ? `<details ${wasOpen ? 'open' : ''}><summary>+${more.length} autre${more.length > 1 ? 's' : ''} annonce${more.length > 1 ? 's' : ''}</summary>${more.map((m) => `<div class="wb-old">${line(m)}</div>`).join('')}</details>` : ''}`;
+  bar.querySelector('.wb-x').addEventListener('click', () => { localStorage.setItem(winterKey(), last.at); bar.hidden = true; bar.innerHTML = ''; });
+}
 function drawMessages() {
   const k = currentKey();
   const box = $('#chat-list');
@@ -188,15 +208,9 @@ function drawMessages() {
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   let html = ''; let prev = null;
   for (const m of c.msgs) {
+    if (m.bot) continue;
     const mine = isMine(k, m);
     if (!prev || dayKey(prev.at) !== dayKey(m.at)) { html += `<div class="day-sep"><span>${esc(dayLabel(m.at))}</span></div>`; prev = null; }
-    // Annonce du Dr Winter : une ligne discrète au centre, pas une grosse bulle.
-    if (m.bot) {
-      const go = /^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? ` <a class="sys-go" href="${esc(m.go)}">Y aller ›</a>` : '';
-      html += `<div class="sys-row" data-id="${esc(m.id)}"><div class="sys-msg"><span class="sys-ic">📻</span><span class="sys-tx"><b>Dr Winter</b> ${esc(m.text)}${go}</span><small>${esc(time(m.at))}</small></div></div>`;
-      prev = null;
-      continue;
-    }
     const cont = !!prev && (k === 'group' ? prev.pid === m.pid : prev.side === m.side) && (new Date(m.at) - new Date(prev.at) < 5 * 60e3);
     const av = m.bot ? `<span class="msg-av">${cont ? '' : '<span class="bot-av">📻</span>'}</span>` : k === 'group' && !mine ? `<span class="msg-av">${cont ? '' : `<a href="#/joueur/${esc(m.pid)}" aria-label="Profil de ${esc(m.name)}"><span class="av-wrap">${avatarHtml(peopleById[m.pid] || { firstName: m.name }, 28)}${opts.presence ? presDot(m.pid) : ''}</span></a>`}</span>` : '';
     const whoHtml = m.bot ? '<b class="who bot-who">📻 Dr Winter · annonce</b>' : k === 'group' ? `<a class="who" href="#/joueur/${esc(m.pid)}">${esc(m.name)}${wornHtml(peopleById[m.pid])}</a>` : `<b class="who">${esc(authorName(k, m))}</b>`;
@@ -210,6 +224,7 @@ function drawMessages() {
       </div></div>`;
     prev = m;
   }
+  winterBar(k, c);
   box.innerHTML = html || `<p class="muted center">${k === 'group' ? 'Silence radio... Lance la conversation !' : k === 'santa' ? 'Pose une question à ton Secret Santa : ta taille, tes goûts, une envie précise...' : 'Écris à ton protégé : il ne saura pas que c’est toi.'}</p>`;
   if (atBottom || !box.dataset.init) { box.scrollTop = box.scrollHeight; box.dataset.init = '1'; $('#chat-new')?.setAttribute('hidden', ''); }
   else if (lastArrived(c.msgs) && lastArrived(c.msgs).at > (box.dataset.lastAt || '')) $('#chat-new')?.removeAttribute('hidden');
@@ -278,6 +293,7 @@ export async function chatPage(player, namesOpen = true) {
       <p class="chat-info">${intro}</p>
       ${k === 'group' && opts.presence ? onlineStrip() : ''}
       <button type="button" id="chat-exit" class="chat-exit">⌄ Fermer le clavier</button>
+      ${k === 'group' ? '<div id="winter-bar" class="winter-bar" hidden></div>' : ''}
       <div id="chat-list" class="chat-list" aria-live="polite"></div>
       <button type="button" id="chat-new" class="chat-new" hidden>↓ Nouveaux messages</button>
       <div id="reply-bar" class="reply-bar" hidden></div>

@@ -31,6 +31,10 @@ const MID_MS = 6000;    // classement provisoire
 const SPIN_MS = 7000;   // la roue tourne deux fois
 const DREV_MS = 5500;   // résultat du duel
 const DUEL_WIN = 300, BET_WIN = 100;
+// Points d'une bonne réponse selon l'ordre d'arrivée : le plus rapide gagne le plus.
+export const ORDER_PTS = [200, 150, 120]; export const LATE_PTS = 80;
+const orderPts = (i) => ORDER_PTS[i] ?? LATE_PTS;
+const CLIP_S = 12; // durée des extraits musicaux de l’organisateur (secondes)
 const TEST_KEY = 'hk-show-test';
 const HUES = ['#ff2b2b', '#3b9bff', '#ffd23b', '#3bff7a'];
 export const REACTIONS = ['😂', '🔥', '😱', '👏'];
@@ -83,16 +87,27 @@ const STRUCT = [['r', 0, 4], ['r', 1, 4], ['w', 0], ['m'], ['r', 2, 3], ['r', 3,
 export const NQ = 14;
 
 // Les questions d'une émission : les mêmes pour tout le monde (tirées au sort à partir de son identifiant).
-export function buildShow(sid) {
+export function buildShow(sid, clips = []) {
   const r = rng(`show:${sid}`);
   const qs = [];
   const themes = shuffle(Object.keys(QUIZ), r);
   const quizQ = (i) => { const bank = QUIZ[themes[i % themes.length]]; const [q, ok, ...bad] = bank[Math.floor(r() * bank.length)]; const opts = shuffle([ok, ...bad], r); return { kind: 'text', q, opts, ok: opts.indexOf(ok) }; };
   for (let i = 0; i < 4; i++) qs.push({ round: 0, ...quizQ(i) });
-  const cls = shuffle(CLASSICS, r).slice(0, 3); const carol = shuffle(CAROLS, r)[0];
-  const music = shuffle([...cls, ...(carol ? [carol] : [])], r);
+  // Blind test : d'abord les extraits de l'organisateur (ses MP3), complétés par les remix pixel intégrés.
+  const mine = shuffle(clips.filter((c) => c?.id && c.t), r).slice(0, 4);
+  const cls = shuffle(CLASSICS, r).slice(0, Math.max(0, 3 - mine.length)); const carol = mine.length < 4 ? shuffle(CAROLS, r)[0] : null;
+  const builtin = [...cls, ...(carol ? [carol] : [])].slice(0, 4 - mine.length);
   const titles = [...CLASSICS.map((m) => m.t), ...CAROLS.map((m) => m.t), ...MUSIC_DECOYS];
-  for (const m of music) qs.push({ round: 1, kind: 'blind', q: 'Quel est ce morceau ?', mel: m.id, ...mcq(r, m.t, titles) });
+  const clipTitles = clips.map((c) => c.t);
+  const music = shuffle([...mine.map((c) => ({ clip: c })), ...builtin.map((m) => ({ mel: m }))], r);
+  for (const m of music) {
+    if (m.clip) {
+      const c = m.clip; const seen = new Set([c.t]); const bad = [];
+      for (const x of [...(c.bad || []), ...shuffle(clipTitles, r), ...shuffle(titles, r)]) { if (x && !seen.has(x)) { seen.add(x); bad.push(x); } if (bad.length === 3) break; }
+      const opts = shuffle([c.t, ...bad], r);
+      qs.push({ round: 1, kind: 'blind', q: 'Quel est ce morceau ?', clip: c.id, opts, ok: opts.indexOf(c.t) });
+    } else qs.push({ round: 1, kind: 'blind', q: 'Quel est ce morceau ?', mel: m.mel.id, ...mcq(r, m.mel.t, titles) });
+  }
   const names = FLAGS.map((f) => f[1]);
   for (const [e, n] of shuffle(FLAGS, r).slice(0, 3)) qs.push({ round: 2, kind: 'big', big: e, q: 'De quel pays vient ce drapeau ?', ...mcq(r, n, names) });
   const films = [...REBUS.map((x) => x[1]), ...FILMS_EXTRA];
@@ -103,7 +118,7 @@ export function buildShow(sid) {
 const qOf = (tl, qi) => (qi >= 40 && qi < 50 ? tl.duels[qi - 40] : tl.qs[qi]);
 
 export function timeline(show, withQs = false) {
-  const b = withQs ? buildShow(show.sid) : { qs: [], duels: [] };
+  const b = withQs ? buildShow(show.sid, show.clips || []) : { qs: [], duels: [] };
   const t0 = new Date(show.at).getTime();
   const slots = [];
   let t = t0;
@@ -158,18 +173,26 @@ export function duelResult(tl, answers, sid, w) {
   return { pair, res, winner, bets };
 }
 
-// Classement : bonnes réponses (100 + bonus de rapidité), duel gagné, pari réussi.
+// Bonnes réponses d'une question, de la plus rapide à la plus lente, avec leurs points.
+export function rightOrder(tl, answers, qi) {
+  const q = tl.qs[qi]; if (!q) return [];
+  return answers.filter((a) => a.qi === qi && a.a === q.ok).map((a) => ({ ...a, ms: valid(tl, a) })).filter((a) => a.ms != null)
+    .sort((a, b) => a.ms - b.ms || String(a.pid).localeCompare(String(b.pid))).map((a, i) => ({ ...a, rank: i, pts: orderPts(i) }));
+}
+// Classement : bonnes réponses (points selon l'ordre d'arrivée), duel gagné, pari réussi.
 export function ranking(tl, answers, regs, sid) {
   const by = {};
   const get = (pid, name = '?') => by[pid] || (by[pid] = { pid, name, pts: 0, good: 0, n: 0, streak: 0, best: 0 });
   for (const r of regs) get(r.pid, r.name);
   const sorted = [...answers].sort((a, b) => a.qi - b.qi);
+  const ptsOf = {};
+  for (let qi = 0; qi < tl.qs.length; qi++) for (const x of rightOrder(tl, answers, qi)) ptsOf[`${qi}_${x.pid}`] = x.pts;
   for (const a of sorted) {
     if (a.qi >= 40) continue;
     const q = tl.qs[a.qi]; if (!q) continue;
     const x = get(a.pid); x.n++;
     const ms = valid(tl, a);
-    if (ms != null && a.a === q.ok) { x.good++; x.pts += gain(ms); x.streak++; x.best = Math.max(x.best, x.streak); } else x.streak = 0;
+    if (ms != null && a.a === q.ok) { x.good++; x.pts += ptsOf[`${a.qi}_${a.pid}`] || LATE_PTS; x.streak++; x.best = Math.max(x.best, x.streak); } else x.streak = 0;
   }
   for (const w of [0, 1]) {
     if (!tl.slots.some((z) => z.type === 'drev' && z.w === w && now() >= z.from)) continue;
@@ -229,6 +252,25 @@ function playMelody(id) {
     hit(bt + spb / 2, 0.04, 0.25, 7000);
   }
   playing = { bus, c };
+}
+// Extraits de l'organisateur : chargés une fois (WAV en base64 dans Firestore), joués par le même son que le reste.
+const clipBufs = {};
+async function loadClip(id) {
+  if (clipBufs[id]) return clipBufs[id];
+  const d = await backend.get(`showclips/${id}`).catch(() => null); const o = audioOut();
+  if (!d?.data || !o) return null;
+  const bin = atob(d.data.split(',')[1] || ''); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  clipBufs[id] = await o.c.decodeAudioData(u8.buffer).catch(() => null);
+  return clipBufs[id];
+}
+async function playClip(id) {
+  stopMelody(); const o = audioOut(); if (!o) return;
+  if (o.c.state === 'suspended') o.c.resume().catch(() => {});
+  const buf = await loadClip(id); if (!buf) return;
+  stopMelody();
+  const bus = o.c.createGain(); bus.gain.value = 0.9; bus.connect(o.master);
+  const src = o.c.createBufferSource(); src.buffer = buf; src.connect(bus); src.start();
+  playing = { bus, c: o.c };
 }
 function stopMelody() { if (playing) { try { playing.bus.gain.setValueAtTime(0, playing.c.currentTime); playing.bus.disconnect(); } catch { /* rien */ } playing = null; } }
 
@@ -291,6 +333,7 @@ export function bindShow(me, cfg) {
   const st = { tick: null, unsubs: [], onVis: null };
   live = st;
   backend.list('participants').then((ps) => { ps.forEach((p) => { people[p.id] = p; }); key = ''; }).catch(() => {});
+  (async () => { for (const q of tl.qs) if (q.clip) await loadClip(q.clip); })(); // les extraits sont prêts avant leur question
   const nm = (pid) => people[pid]?.firstName || list.find((r) => r.pid === pid)?.name || '?';
   const av = (pid, size = 34) => avatarHtml(people[pid] || { firstName: nm(pid) }, size);
   const isReg = () => list.some((r) => r.pid === me.pid);
@@ -330,7 +373,7 @@ export function bindShow(me, cfg) {
       <h3 class="show-h">🎟️ Sur le plateau (${list.length})</h3>
       <div class="show-regs">${list.map((r) => `<span class="pop-in">${av(r.pid, 44)}<small>${esc(r.name)}</small></span>`).join('') || '<p class="muted small">Personne pour l’instant. Sois le premier !</p>'}</div>
       <div class="show-rounds">${ROUNDS.map((r) => `<div><span>${r.e}</span><b>${esc(r.t)}</b><small>${esc(r.d)}</small></div>`).join('')}</div>
-      <p class="show-rule">10 secondes par question : 100 points + bonus de rapidité. Duel gagné : +${DUEL_WIN}. Pari réussi : +${BET_WIN}. Au tableau de Hawkins : <b>+${SHOW_PTS.rank[0] + SHOW_PTS.play}</b> au 1er, <b>+${SHOW_PTS.rank[1] + SHOW_PTS.play}</b> au 2e, <b>+${SHOW_PTS.rank[2] + SHOW_PTS.play}</b> au 3e, <b>+${SHOW_PTS.play}</b> pour chaque participant. Tape les émojis en bas pour mettre l’ambiance !</p>
+      <p class="show-rule">10 secondes par question. Le plus rapide à trouver gagne +${ORDER_PTS[0]}, le 2e +${ORDER_PTS[1]}, le 3e +${ORDER_PTS[2]}, les suivants +${LATE_PTS}. Duel gagné : +${DUEL_WIN}. Pari réussi : +${BET_WIN}. Au tableau de Hawkins : <b>+${SHOW_PTS.rank[0] + SHOW_PTS.play}</b> au 1er, <b>+${SHOW_PTS.rank[1] + SHOW_PTS.play}</b> au 2e, <b>+${SHOW_PTS.rank[2] + SHOW_PTS.play}</b> au 3e, <b>+${SHOW_PTS.play}</b> pour chaque participant. Tape les émojis en bas pour mettre l’ambiance !</p>
       ${mine ? '<button type="button" class="linklike small" id="show-unreg">Me désinscrire</button>' : ''}
     </div>`;
     $('#show-reg')?.addEventListener('click', (e) => register(e.target));
@@ -365,7 +408,7 @@ export function bindShow(me, cfg) {
       <div class="show-opts">${q.opts.map((o, k) => `<button type="button" class="show-opt ${done && done.a === k ? 'picked' : ''}" data-k="${k}" style="--h:${HUES[k]};--i:${k}" ${done ? 'disabled' : ''}><b>${'ABCD'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>
       <div id="show-who-box">${answerStrip(sl.qi)}</div>
     </div>`;
-    if (q.kind === 'blind') { playMelody(q.mel); $('#show-play').addEventListener('click', () => playMelody(q.mel)); } else beep(660, 0.1, 'square', 0.06);
+    if (q.kind === 'blind') { const go = () => (q.clip ? playClip(q.clip) : playMelody(q.mel)); go(); $('#show-play').addEventListener('click', go); } else beep(660, 0.1, 'square', 0.06);
     bindOpts(sl);
   };
   const bindOpts = (sl) => stage.querySelectorAll('.show-opt').forEach((b) => b.addEventListener('click', async () => {
@@ -382,15 +425,15 @@ export function bindShow(me, cfg) {
     stopMelody();
     const q = tl.qs[sl.qi]; const mine = myAns[sl.qi];
     const good = mine && mine.a === q.ok;
-    const right = answers.filter((a) => a.qi === sl.qi && a.a === q.ok).map((a) => ({ ...a, ms: valid(tl, a) })).filter((a) => a.ms != null).sort((a, b) => a.ms - b.ms);
+    const right = rightOrder(tl, answers, sl.qi); const meR = right.find((a) => a.pid === me.pid);
     const m = myPts();
     stage.innerHTML = `<div class="show-q rev">
       <div class="show-qhead"><span>${ROUNDS[q.round].e} ${esc(ROUNDS[q.round].t)}</span><b>${sl.qi + 1} / ${NQ}</b></div>
       ${q.kind === 'big' ? `<div class="show-big small">${esc(q.big)}</div>` : ''}
       <p class="show-question">${esc(q.q)}</p>
       <div class="show-opts">${q.opts.map((o, k) => `<div class="show-opt ${k === q.ok ? 'good' : mine && mine.a === k ? 'bad' : 'dim'}" style="--h:${HUES[k]}"><b>${'ABCD'[k]}</b><span>${esc(o)}</span></div>`).join('')}</div>
-      <p class="show-verdict ${good ? 'ok' : 'ko'}">${!mine ? '⏰ Trop tard !' : good ? `✅ +${gain(mine.ms)} points${m?.x.streak >= 2 ? ` · 🔥 Série de ${m.x.streak} !` : ''}` : '❌ Raté !'}</p>
-      <div class="show-right">${right.length ? right.map((a, i) => `<span class="pop-in" style="--d:${i * 90}ms">${av(a.pid, 30)}<small>${i ? '' : '⚡ '}${esc(nm(a.pid))}</small></span>`).join('') : '<small class="muted">Personne n’a trouvé 😅</small>'}</div>
+      <p class="show-verdict ${good ? 'ok' : 'ko'}">${!mine ? '⏰ Trop tard !' : good ? `✅ +${meR ? meR.pts : '…'} points${meR ? ` (${meR.rank + 1}${meR.rank ? 'e' : 'er'})` : ''}${m?.x.streak >= 2 ? ` · 🔥 Série de ${m.x.streak} !` : ''}` : '❌ Raté !'}</p>
+      <div class="show-right">${right.length ? right.map((a, i) => `<span class="pop-in" style="--d:${i * 90}ms">${av(a.pid, 30)}<small>${['🥇', '🥈', '🥉'][i] || ''} ${esc(nm(a.pid))} <b>+${a.pts}</b></small></span>`).join('') : '<small class="muted">Personne n’a trouvé 😅</small>'}</div>
       ${top3()}
     </div>`;
     if (good) { beep(1046, 0.1, 'square', 0.09); setTimeout(() => beep(1568, 0.12, 'square', 0.08), 110); } else if (mine) sfx('error');
@@ -543,12 +586,96 @@ export function adminShowHtml(cfg) {
       ${s?.sid && !s.done ? '<button type="button" class="btn ghost danger-text" id="show-cancel">Annuler l’événement</button>' : ''}
     </div>
     <p class="small muted">Partie d’essai : visible seulement sur les téléphones en mode test, aucun point. Pour la tester toi-même : active le mode test ici, puis connecte-toi avec ton compte joueur sur ce téléphone.</p>
+    <div class="show-clips">
+      <p class="eyebrow">🎵 Tes musiques pour le blind test</p>
+      <p class="small muted">Ajoute tes MP3 : on garde un extrait de ${CLIP_S} secondes (tu choisis le début). Le blind test utilise jusqu’à 4 de tes extraits, tirés au sort, et complète avec les remix pixel si tu en mets moins de 4. La bonne réponse et les fausses réponses, c’est toi qui les écris.</p>
+      <ul class="clip-list">${(cfg.game?.showClips || []).map((c) => `<li><button type="button" class="chip clip-play" data-id="${esc(c.id)}" aria-label="Écouter">▶</button><span><b>${esc(c.t)}</b>${c.bad?.length ? `<small>Fausses réponses : ${esc(c.bad.join(', '))}</small>` : ''}</span><button type="button" class="chip clip-del" data-id="${esc(c.id)}" aria-label="Supprimer">🗑</button></li>`).join('') || '<li class="muted small">Aucune musique pour l’instant.</li>'}</ul>
+      <form id="clip-form" class="stack">
+        <label class="field"><span>Fichier musique (MP3)</span><input type="file" name="f" accept="audio/*,.mp3" required></label>
+        <div id="clip-cut" hidden>
+          <label class="field"><span>Début de l’extrait : <b id="clip-start-l">0:00</b></span><input type="range" name="start" min="0" max="0" step="1" value="0"></label>
+          <button type="button" class="btn small" id="clip-try">▶ Écouter l’extrait</button>
+        </div>
+        <label class="field"><span>Bonne réponse (ex : Artiste · Titre)</span><input name="t" maxlength="60" required></label>
+        <label class="field"><span>Fausses réponses (facultatif, séparées par des virgules)</span><input name="bad" maxlength="200" placeholder="Laisse vide : on prend les titres de tes autres musiques"></label>
+        <button class="btn primary">➕ Ajouter cette musique</button>
+      </form>
+    </div>
     <div id="show-adm-res"></div>
   </div>`;
 }
 
+// Découpe un extrait de CLIP_S secondes, en mono 16 kHz, et l'encode en WAV (lisible partout, ~500 Ko).
+async function cutClip(buf, start) {
+  const rate = 16000; const len = Math.round(rate * CLIP_S);
+  const off = new OfflineAudioContext(1, len, rate);
+  const src = off.createBufferSource(); src.buffer = buf;
+  const g = off.createGain(); g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, 0.3); g.gain.setValueAtTime(1, CLIP_S - 0.8); g.gain.linearRampToValueAtTime(0, CLIP_S);
+  src.connect(g); g.connect(off.destination); src.start(0, start, CLIP_S);
+  const out = (await off.startRendering()).getChannelData(0);
+  let peak = 0.01; for (const v of out) peak = Math.max(peak, Math.abs(v));
+  const gainN = Math.min(4, 0.95 / peak); // volume homogène entre les morceaux
+  const ab = new ArrayBuffer(44 + len * 2); const dv = new DataView(ab);
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + len * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, len * 2, true);
+  for (let i = 0; i < len; i++) dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, out[i] * gainN)) * 32767, true);
+  const u8 = new Uint8Array(ab); let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+function bindClips(cfg, rerender) {
+  const form = $('#clip-form'); if (!form) return;
+  let buf = null; let test = null;
+  const fmt = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  const stopTest = () => { try { test?.stop(); } catch { /* rien */ } test = null; };
+  const metas = () => cfg.game?.showClips || [];
+  const saveMeta = async (list) => {
+    const patch = { showClips: list };
+    const s = cfg.game?.show;
+    if (s?.sid && !s.done && showPhase(s) === 'soon') patch.show = { ...s, clips: list }; // le show prévu prend la nouvelle liste
+    await backend.set('config/game', patch, true); cfg.game = { ...cfg.game, ...patch };
+  };
+  form.f.addEventListener('change', async () => {
+    const file = form.f.files[0]; if (!file) return;
+    if (file.size > 40e6) { toast('Fichier trop lourd (40 Mo maximum).', 'error'); return; }
+    try {
+      const o = audioOut(); buf = await o.c.decodeAudioData(await file.arrayBuffer());
+      const max = Math.max(0, Math.floor(buf.duration - CLIP_S));
+      form.start.max = String(max); form.start.value = String(Math.min(30, max)); $('#clip-start-l').textContent = fmt(Number(form.start.value));
+      $('#clip-cut').hidden = false;
+      if (!form.t.value) form.t.value = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').slice(0, 60);
+    } catch { buf = null; toast('Impossible de lire ce fichier audio.', 'error'); }
+  });
+  form.start.addEventListener('input', () => { $('#clip-start-l').textContent = fmt(Number(form.start.value)); });
+  $('#clip-try').addEventListener('click', () => {
+    if (!buf) return; stopTest(); const o = audioOut(); if (!o) return;
+    const src = o.c.createBufferSource(); src.buffer = buf; src.connect(o.master); src.start(0, Number(form.start.value), CLIP_S); test = src;
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); stopTest();
+    if (!buf) return toast('Choisis d’abord un fichier.', 'error');
+    const t = form.t.value.trim(); if (!t) return toast('Écris la bonne réponse.', 'error');
+    if (metas().some((c) => c.t.toLowerCase() === t.toLowerCase())) return toast('Tu as déjà une musique avec cette réponse.', 'error');
+    const bad = form.bad.value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 3);
+    const btn = form.querySelector('button.primary'); btn.disabled = true; btn.textContent = '⏳ Préparation de l’extrait…';
+    try {
+      const data = await cutClip(buf, Number(form.start.value));
+      const id = `c${Date.now().toString(36)}`;
+      await backend.set(`showclips/${id}`, { t, data, at: new Date().toISOString() });
+      await saveMeta([...metas(), { id, t, bad }]);
+      toast('🎵 Musique ajoutée au blind test', 'ok'); rerender();
+    } catch (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = '➕ Ajouter cette musique'; }
+  });
+  document.querySelectorAll('.clip-play').forEach((b) => b.addEventListener('click', () => playClip(b.dataset.id)));
+  document.querySelectorAll('.clip-del').forEach((b) => b.addEventListener('click', async () => {
+    try { stopMelody(); await backend.del(`showclips/${b.dataset.id}`).catch(() => {}); await saveMeta(metas().filter((c) => c.id !== b.dataset.id)); toast('Musique retirée', 'ok'); rerender(); }
+    catch (err) { toast(err.message, 'error'); }
+  }));
+}
+
 export function bindAdminShow(cfg, save, rerender, botSay) {
   const s = cfg.game?.show;
+  bindClips(cfg, rerender);
   $('#show-test')?.addEventListener('click', () => { setShowTest(!showTest()); toast(showTest() ? '🧪 Ce téléphone voit l’événement' : 'Mode test arrêté', 'ok'); rerender(); });
   $('#show-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -556,7 +683,7 @@ export function bindAdminShow(cfg, save, rerender, botSay) {
     if (isNaN(at)) return toast('Choisis une date et une heure.', 'error');
     if (at < Date.now() - 60000) return toast('Cette date est déjà passée.', 'error');
     const keep = s?.sid && !s.done && !s.test && showPhase(s) !== 'over';
-    const next = { sid: keep ? s.sid : `s${Date.now().toString(36)}`, title: f.title.value.trim() || 'Le Grand Show de Hawkins', at: at.toISOString(), open: f.open.checked, test: false, done: false };
+    const next = { sid: keep ? s.sid : `s${Date.now().toString(36)}`, title: f.title.value.trim() || 'Le Grand Show de Hawkins', at: at.toISOString(), open: f.open.checked, test: false, done: false, clips: cfg.game?.showClips || [] };
     try {
       await save(next);
       if (next.open && !(keep && s.open)) botSay(`show_${next.sid}`, `🎬 Événement spécial : « ${next.title} », un jeu télé en direct le ${at.toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Inscris-toi !`, '#/show');
@@ -565,7 +692,7 @@ export function bindAdminShow(cfg, save, rerender, botSay) {
   });
   $('#show-trial')?.addEventListener('click', async () => {
     if (s?.sid && !s.test && !s.done && showPhase(s) !== 'over') return toast('Un vrai événement est déjà prévu : annule-le d’abord, ou teste en mode démo.', 'error');
-    try { setShowTest(true); await save({ sid: `t${now().toString(36)}`, title: 'Partie d’essai', at: new Date(now() + 60000).toISOString(), open: false, test: true, done: false }); toast('🧪 Partie d’essai dans 1 minute (ce téléphone est en mode test)', 'ok'); rerender(); }
+    try { setShowTest(true); await save({ sid: `t${now().toString(36)}`, title: 'Partie d’essai', at: new Date(now() + 60000).toISOString(), open: false, test: true, done: false, clips: cfg.game?.showClips || [] }); toast('🧪 Partie d’essai dans 1 minute (ce téléphone est en mode test)', 'ok'); rerender(); }
     catch (err) { toast(err.message, 'error'); }
   });
   $('#show-cancel')?.addEventListener('click', async () => { try { await save(null); toast('Événement annulé', 'ok'); rerender(); } catch (err) { toast(err.message, 'error'); } });

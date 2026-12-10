@@ -208,6 +208,11 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
     }
+    // Extraits musicaux du blind test, ajoutés par l'organisateur (WAV en base64, < 1 Mo).
+    match /showclips/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
     // Sondages : chacun crée les siens ; tout le monde vote (seulement sa propre voix) ; l'auteur termine ou supprime.
     match /polls/{id} {
       allow read: if signedIn();

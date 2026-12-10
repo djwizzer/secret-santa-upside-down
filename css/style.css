@@ -1810,3 +1810,10 @@ button.vs-p:not([disabled]) { cursor: pointer; border-color: rgba(255, 210, 59, 
 .ok-text { color: var(--green); }
 .show-rank li { animation: show-slide .35s ease-out both; animation-delay: var(--d, 0ms); }
 @media (prefers-reduced-motion: reduce) { .pop-in, .show-opt, .fx-pop, .show-cd.hot, button.vs-p, .show-rank li { animation: none; } }
+.show-clips { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.clip-list { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 6px; }
+.clip-list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.clip-list li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.clip-list li b { font-size: .92rem; }
+.clip-list li small { font-size: .74rem; color: var(--muted); }
+.clip-list .chip { flex: none; width: 38px; height: 38px; min-height: 0; padding: 0; display: grid; place-items: center; }

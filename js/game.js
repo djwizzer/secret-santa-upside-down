@@ -531,6 +531,11 @@ export function scoreBoard(people, cfg) {
       if (o.winner === p.id) add(POINTS.duel, `⚔️ Duel du ${dd} gagné`, `duel_${day.d}`);
       else if (o.winner === 'tie') add(POINTS.duelTie, `⚔️ Duel du ${dd} (égalité)`, `duel_${day.d}`);
     }
+    // Jeu télé (événement spécial) : podium + participation, validés par l'organisateur.
+    for (const [sid, sh] of Object.entries(cfg?.game?.showPts || {})) {
+      const v = sh?.p?.[p.id]; const n = Math.round(Number(Array.isArray(v) ? v[0] : 0) || 0);
+      if (n) add(n, `🎬 ${sh.t || 'Jeu télé'} (${v[1] ? `${v[1]}${v[1] > 1 ? 'e' : 'er'}` : 'participation'})`, `show_${sid}`);
+    }
     // Bonus / malus donnés par l'organisateur.
     for (const a of (Array.isArray(p.adj) ? p.adj : [])) { const n = Math.round(Number(a?.n) || 0); if (n) add(n, `⚖️ ${a.why || 'Ajustement de l’organisateur'}`); }
     out.set(p.id, { pts, lines });

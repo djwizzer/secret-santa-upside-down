@@ -174,6 +174,30 @@ service cloud.firestore {
         && request.resource.data.done == true && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score < 1000000;
       allow delete: if isAdmin();
     }
+    // Jeu télé (événement spécial) : inscriptions et réponses. Une seule réponse par question, jamais modifiable,
+    // horodatée par le serveur (request.time) pour que personne ne puisse tricher sur le temps.
+    match /show/{sid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      match /reg/{pid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && ownsOrParent(pid)
+          && request.resource.data.keys().hasOnly(['pid', 'name', 'at'])
+          && request.resource.data.pid == pid && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+        allow delete: if signedIn() && (ownsOrParent(pid) || isAdmin());
+      }
+      match /ans/{id} {
+        allow read: if signedIn();
+        allow create: if signedIn() && ownsOrParent(request.resource.data.pid)
+          && request.resource.data.keys().hasOnly(['pid', 'qi', 'a', 'ms', 'at'])
+          && request.resource.data.qi is int && request.resource.data.qi >= 0 && request.resource.data.qi <= 60
+          && id == string(request.resource.data.qi) + '_' + request.resource.data.pid
+          && request.resource.data.a is int && request.resource.data.a >= 0 && request.resource.data.a <= 3
+          && request.resource.data.ms is number && request.resource.data.ms >= 0 && request.resource.data.ms <= 15000
+          && request.resource.data.at == request.time;
+        allow delete: if isAdmin();
+      }
+    }
     // Sondages : chacun crée les siens ; tout le monde vote (seulement sa propre voix) ; l'auteur termine ou supprime.
     match /polls/{id} {
       allow read: if signedIn();

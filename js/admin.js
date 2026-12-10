@@ -41,7 +41,7 @@ export async function pageAdmin(tab = 'apercu') {
   const points = async () => (await import('./audit.js')).auditTab();
   const joueurs = async () => `${await participants()}${sec('📈 Progression et points', pick(await jeu(), ['progress', 'adj']), false)}`;
   const enigmes = async () => { const j = await jeu(); return `${sec('🔓 Ouvrir les chapitres', pick(j, ['open', 'open3', 'open2']))}${sec('🎲 Énigmes surprises et bonus', pick(j, ['bonus']))}${sec('🤝 Énigmes collectives', pick(j, ['coop']), false)}`; };
-  const animations = async () => { const j = await jeu(); return `${sec('✨ Fonctions du jeu (visibles ou cachées)', pick(j, ['news']))}${sec('⚔️ Duels du jour', pick(j, ['duel']))}${sec('🕹️ Salle d’arcade', pick(j, ['arcade']))}`; };
+  const animations = async () => { const j = await jeu(); const S = await import('./show.js'); return `${sec('🎬 Événement spécial : jeu télé', S.adminShowHtml(state.config))}${sec('✨ Fonctions du jeu (visibles ou cachées)', pick(j, ['news']))}${sec('⚔️ Duels du jour', pick(j, ['duel']))}${sec('🕹️ Salle d’arcade', pick(j, ['arcade']))}`; };
   const reglages = async () => `${sec('📅 La soirée et les messages', await evenement())}${sec('🔑 Mon compte', await compte(), false)}`;
   const body = await ({ accueil: apercu, joueurs, points, enigmes, animations, tirage, stats, reglages }[tab])();
   const cur = TABS.find(([id]) => id === tab);
@@ -53,6 +53,7 @@ export async function pageAdmin(tab = 'apercu') {
   else if (tab === 'points') (await import('./audit.js')).bindAudit();
   else if (tab === 'joueurs') { bind.participants(); bind.jeu(); }
   else if (tab === 'enigmes' || tab === 'animations') bind.jeu();
+  if (tab === 'animations') bindShowAdmin();
   else if (tab === 'reglages') { bind.evenement(); bind.compte(); }
   else bind[tab]?.();
   startTicker();
@@ -453,6 +454,23 @@ async function compte() {
 }
 
 // ---------- Interactions ----------
+// Jeu télé : planifier, tester, annuler, puis valider les points une fois terminé.
+async function bindShowAdmin() {
+  const S = await import('./show.js');
+  const cfg = state.config;
+  const save = async (next) => { await backend.set('config/game', { show: next }, true); state.config.game = { ...state.config.game, show: next }; };
+  const savePts = async (s, data) => {
+    const cur = (await backend.get('config/game')) || {};
+    const patch = { show: { ...s, done: true } };
+    if (data) patch.showPts = { ...(cur.showPts || {}), [s.sid]: data };
+    await backend.set('config/game', patch, true);
+    state.config.game = { ...state.config.game, ...patch };
+    if (data) toast('🎬 Points du jeu télé ajoutés au tableau de Hawkins', 'ok');
+    const st = document.querySelector('.show-adm-state b'); if (st) st.textContent = data ? '✅ Terminé, points validés.' : '✅ Partie d’essai terminée (aucun point).';
+  };
+  S.bindAdminShow(cfg, save, () => render(), (key, text, go) => botSay(state.config, key, text, go));
+  S.adminShowResults(cfg, null, savePts).catch((e) => console.error(e));
+}
 const bind = {
   accueil() {
     $('#q-surprise')?.addEventListener('click', async () => {

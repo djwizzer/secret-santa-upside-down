@@ -7,6 +7,9 @@ if (params.has('demo')) sessionStorage.setItem('hk-demo', params.get('demo') ===
 const forcedDemo = sessionStorage.getItem('hk-demo') === '1';
 
 export const DEMO = !FIREBASE_CONFIG || forcedDemo;
+// Valeur spéciale : « l'heure du serveur » (impossible à truquer depuis le téléphone). Relue comme une date ISO.
+export const SERVER_NOW = '__server_now__';
+const fromTs = (d) => { for (const k of Object.keys(d)) if (d[k] && typeof d[k].toDate === 'function') d[k] = d[k].toDate().toISOString(); return d; };
 
 let impl;
 
@@ -54,13 +57,16 @@ async function firebaseImpl() {
     signOut: wrap(async () => { await fb.signOut(auth); currentUser = null; }),
     get: wrap(async (path) => {
       const s = await fb.getDoc(fb.doc(db, path));
-      return s.exists() ? { id: s.id, ...s.data() } : null;
+      return s.exists() ? fromTs({ id: s.id, ...s.data() }) : null;
     }),
     list: wrap(async (path) => {
       const s = await fb.getDocs(fb.collection(db, path));
-      return s.docs.map((d) => ({ id: d.id, ...d.data() }));
+      return s.docs.map((d) => fromTs({ id: d.id, ...d.data() }));
     }),
-    set: wrap((path, data, merge = false) => fb.setDoc(fb.doc(db, path), data, { merge })),
+    set: wrap((path, data, merge = false) => {
+      const d = { ...data }; for (const k of Object.keys(d)) if (d[k] === SERVER_NOW) d[k] = fb.serverTimestamp();
+      return fb.setDoc(fb.doc(db, path), d, { merge });
+    }),
     // Écoute en temps réel les n derniers documents d'une collection (triés par « at »).
     watch: (path, n, cb, onErr) => fb.onSnapshot(
       fb.query(fb.collection(db, path), fb.orderBy('at', 'desc'), fb.limit(n)),
@@ -98,6 +104,7 @@ function demoImpl() {
   const delay = () => new Promise((r) => setTimeout(r, 60));
   const err = (code) => { const e = new Error(code); e.code = code; return friendlyError(e); };
   const applyOp = (s, op) => {
+    if (op.type === 'set') for (const k of Object.keys(op.data || {})) if (op.data[k] === SERVER_NOW) op.data = { ...op.data, [k]: new Date().toISOString() };
     if (op.type === 'set') s.docs[op.path] = op.merge ? { ...(s.docs[op.path] || {}), ...clone(op.data) } : clone(op.data);
     else if (op.type === 'update') {
       if (!s.docs[op.path]) throw err('not-found');

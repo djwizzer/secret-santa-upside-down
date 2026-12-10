@@ -28,6 +28,7 @@ import { startPresence, stopPresence, refreshPresence, loadPresence, dot as pres
 import { ADVENT, adventToday, adventKey, adventOpened, visibleAchievements, unlocked, wornHtml, trophies } from './extras.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage, fitChat, setChatOptions } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
+import { showChipHtml, showTodo, isRegistered, currentShow, showPhase } from './show.js';
 
 export const state = { user: null, isAdmin: false, me: null, config: null };
 const view = () => $('#view');
@@ -109,7 +110,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     ${garland(18)}
     <header class="topbar">
       <a href="#/" class="brand"><span class="brand-small">Secret Santa</span>${(() => { const n = state.config?.event.name || localStorage.getItem('hk-evname') || 'Christmas in the Upside Down'; return `<span class="brand-title ${n.length > 18 ? 'long' : ''}">${esc(n)}</span>`; })()}</a>
-      <span class="row">${duelPending() && !location.hash.startsWith('#/duel') ? '<a class="chip duel-btn" href="#/duel" title="Ton duel du jour t’attend" aria-label="Ton duel du jour t’attend">⚔️<i class="duel-dot"></i></a>' : ''}${state.user && featureOn('radio') ? '<button type="button" class="chip radio-btn" id="radio-btn" title="Radio Hawkins" aria-label="Radio Hawkins">📻</button>' : ''}${shareButtonHtml(state.me)}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
+      <span class="row">${state.me ? showChipHtml(state.config, state.me.pid) : ''}${duelPending() && !location.hash.startsWith('#/duel') ? '<a class="chip duel-btn" href="#/duel" title="Ton duel du jour t’attend" aria-label="Ton duel du jour t’attend">⚔️<i class="duel-dot"></i></a>' : ''}${state.user && featureOn('radio') ? '<button type="button" class="chip radio-btn" id="radio-btn" title="Radio Hawkins" aria-label="Radio Hawkins">📻</button>' : ''}${shareButtonHtml(state.me)}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
@@ -142,6 +143,7 @@ const routes = {
   arcade: (id) => pageArcade(id),
   coop: (id) => pageCoop(id),
   duel: pageDuel,
+  show: pageShowRoute,
   sondages: pagePolls,
   trophees: pageTrophies,
   tv: async () => (await import('./tv.js')).pageTv(),
@@ -173,7 +175,7 @@ export async function render() {
       extrasLoadedAt = Date.now();
       try { if (featureOn('duel')) await (await import('./duel.js')).loadDuels(); if (featureOn('polls')) await (await import('./polls.js')).loadPolls(true); } catch { /* sans */ }
     }
-    const needsPlayer = ['duel', 'sondages', 'profil', 'joueur', 'arcade', 'coop', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
+    const needsPlayer = ['show', 'duel', 'sondages', 'profil', 'joueur', 'arcade', 'coop', 'avent', 'liste', 'mini', 'minis', 'sa-liste', 'dossier', 'tirage', 'portail', 'enigmes', 'enigme', 'soiree'].includes(name);
     if (needsPlayer && !state.me) {
       // Lien partagé ouvert sans être connecté : on y retourne juste après la connexion.
       try { sessionStorage.setItem('hk-goto', location.hash); } catch { /* sans */ }
@@ -460,6 +462,12 @@ async function pageDuel() {
   view().innerHTML = shell(await D.duelPage(state.me, people, state.config));
   D.bindDuelPage(state.me, people, state.config, render);
 }
+// Événement spécial : le jeu télé en direct.
+async function pageShowRoute() {
+  const S = await import('./show.js');
+  view().innerHTML = shell(await S.pageShow(state.me, state.config));
+  S.bindShow(state.me, state.config);
+}
 async function pagePolls() {
   if (!featureOn('polls')) { location.hash = '#/'; return; }
   const P = await import('./polls.js');
@@ -575,7 +583,16 @@ async function pageHome() {
   let pollsTodo = 0;
   if (featureOn('polls')) { try { const { cachedPolls } = await import('./polls.js'); const uid = backend.user()?.uid; pollsTodo = cachedPolls().filter((x) => !x.closed && (x.votes || {})[uid] == null).length; } catch { /* sans */ } }
   // « À faire maintenant » : les énigmes surprises et le duel d'abord (ça rapporte gros si on est rapide), puis les rappels.
+  let showRow = null; let showTile = '';
+  const sh = currentShow(state.config);
+  if (sh) {
+    let reg = false; try { reg = await isRegistered(state.config, state.me.pid); } catch { /* sans */ }
+    showRow = showTodo(state.config, state.me.pid, reg);
+    const ph = showPhase(sh);
+    if (ph !== 'over') showTile = `<a class="card tile hot" href="#/show"><span class="tile-e">🎬</span><b>${esc(sh.title || 'Le Grand Show')}</b><small>${ph === 'live' ? 'En direct !' : reg ? 'Inscrit ✓' : 'Inscris-toi !'}</small></a>`;
+  }
   const nowRows = [
+    ...(showRow ? [showRow] : []),
     ...(openBonus.length > 3 ? [['#/enigmes', `🎲 Et ${openBonus.length - 3} autre${openBonus.length > 4 ? 's' : ''} énigme${openBonus.length > 4 ? 's' : ''} surprise${openBonus.length > 4 ? 's' : ''}`, 1]] : []),
     ...(duelNow ? [duelNow] : []),
     ...(pollsTodo ? [['#/sondages', `📊 ${pollsTodo} sondage${pollsTodo > 1 ? 's' : ''} attend${pollsTodo > 1 ? 'ent' : ''} ton vote`, 0]] : []),
@@ -612,7 +629,7 @@ async function pageHome() {
     <h3 class="section">🎮 Jeux et groupe</h3>
     <nav class="tiles tiles3" aria-label="Jeux et groupe">
       ${today >= 1 && today <= 24 ? `<a class="card tile ${progress[adventKey(today)] ? '' : 'hot'}" href="#/avent"><span class="tile-e">🗓️</span><b>Calendrier</b><small>${progress[adventKey(today)] ? `${adventOpened(p)}/24 portes` : `Porte n°${today} !`}</small></a>` : ''}
-      ${duelTile}
+      ${showTile}${duelTile}
       ${arcadeOpen() ? '<a class="card tile" href="#/arcade"><span class="tile-e">🕹️</span><b>Arcade</b><small>Bats les records</small></a>' : ''}
       <a class="card tile" href="#/trophees"><span class="tile-e">🏆</span><b>Trophées</b><small>Qui mène ?</small></a>
       <a class="card tile" href="#/tchat"><span class="tile-e">📻</span><b>Talkie</b><small>${solo ? 'Le groupe' : 'Groupe + Santa'}</small></a>

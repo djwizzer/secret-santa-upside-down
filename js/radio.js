@@ -30,6 +30,20 @@ const HN = compose(1985, HN_CH, [69, 72, 74, 76, 79, 81], [1, .5, .5, 1, 1]);
 const UD_CH = ['Dm', 'Bb', 'C', 'A'];
 const UD = compose(1983, UD_CH, [62, 65, 67, 69, 72, 74], [.5, .5, 1, .5, .5, 1]);
 
+// Blind test du jeu télé : mélodies traditionnelles (libres de droits), notes à plat [midi, temps, midi, temps...].
+const WW = [[62,1],[67,1],[67,.5],[69,.5],[67,.5],[66,.5],[64,1],[64,1],[64,1],[69,1],[69,.5],[71,.5],[69,.5],[67,.5],[66,1],[62,1],[62,1],
+  [71,1],[71,.5],[72,.5],[71,.5],[69,.5],[67,1],[64,1],[62,.5],[62,.5],[64,1],[69,1],[66,1],[67,3]];
+const TB = [[62,1],[67,.75],[67,.25],[67,1.5],[69,.5],[71,.75],[71,.25],[71,1.5],[71,.5],[69,.5],[71,.5],[72,1],[66,1],[69,1],[67,2],
+  [74,.5],[74,.5],[71,.5],[76,1.5],[74,.5],[74,.5],[72,.5],[72,1.5],[72,.5],[72,.5],[69,.5],[74,1.5],[72,.5],[72,.5],[71,.5],[71,2]];
+const flat = (m) => m.flat();
+export const MELODIES = [
+  { id: 'jb', t: 'Vive le vent', bpm: 150, notes: flat(JB) },
+  { id: 'sn', t: 'Douce nuit', bpm: 150, notes: flat(SN) },
+  { id: 'dh', t: 'Deck the Halls', bpm: 150, notes: flat(DH) },
+  { id: 'ww', t: 'We Wish You a Merry Christmas', bpm: 150, notes: flat(WW) },
+  { id: 'tb', t: 'Mon beau sapin', bpm: 110, notes: flat(TB) },
+];
+
 export const STATIONS = [
   { t: '🔔 Vive le vent · version 8-bit', bpm: 132, bar: 4, mel: JB, ch: ['C','C','C','C','F','C','D','G','C','C','C','C','F','C','G','C'], style: 'chip' },
   { t: '🌙 Douce nuit · version synthwave', bpm: 168, bar: 3, mel: SN, ch: ['C','C','C','C','G','G','C','C','F','F','C','C','F','F','C','C','G','G','C','C','C','G','C','C'], style: 'synth' },

@@ -308,12 +308,25 @@ export async function chatPage(player, namesOpen = true) {
       <form id="chat-form" class="chat-form">
         <button type="button" class="btn ghost emo-btn" id="emo-btn" aria-label="Émojis" aria-expanded="false">😊</button>
         <label class="btn ghost att-btn" aria-label="Joindre une photo ou un document">📎<input type="file" id="att-file" accept="image/*,application/pdf,.pdf,.doc,.docx,.txt,.odt" hidden></label>
-        <input name="t" aria-label="Ton message" maxlength="500" autocomplete="off" placeholder="${k === 'group' ? 'Ton message... (@prénom pour mentionner)' : 'Ton message...'}">
+        <textarea name="t" rows="1" aria-label="Ton message" maxlength="500" autocomplete="off" enterkeyhint="enter" placeholder="${k === 'group' ? 'Ton message... (@prénom)' : 'Ton message...'}"></textarea>
         <button class="btn primary" aria-label="Envoyer">📻</button>
       </form>
     </div>`}`;
 }
 export function bindChatPage() {
+  // Zone de saisie comme WhatsApp : elle grandit avec le texte (jusqu'à 6 lignes, ensuite on défile dedans).
+  // Sur téléphone, Entrée va à la ligne (on envoie avec le bouton) ; sur ordinateur, Entrée envoie et Maj+Entrée va à la ligne.
+  const ta = $('#chat-form [name=t]');
+  if (ta) {
+    const grow = () => { if (!ta.value) { ta.style.height = ''; ta.style.overflowY = 'hidden'; return; } ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`; ta.style.overflowY = ta.scrollHeight > 140 ? 'auto' : 'hidden'; };
+    ta.addEventListener('input', grow);
+    ta.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !matchMedia('(pointer: fine)').matches) return;
+      if (!$('#mention-sug') || $('#mention-sug').hidden) { e.preventDefault(); $('#chat-form').requestSubmit(); }
+    });
+    ta._grow = grow;
+    setTimeout(grow, 0);
+  }
   const k = currentKey() || 'group';
   $('#pres-me')?.addEventListener('change', async (e) => { await setInvisible(!e.target.checked); toast(e.target.checked ? '🟢 Les autres te voient en ligne' : '🔴 Tu apparais hors ligne', 'ok'); const strip = document.querySelector('.online-strip'); if (strip) strip.outerHTML = onlineStrip(); bindChatPage.rebind?.(); });
   drawMessages();
@@ -322,9 +335,9 @@ export function bindChatPage() {
   bindMentions();
   bindMessageActions(k);
   const pre = new URLSearchParams(location.hash.split('?')[1] || '').get('mention');
-  if (pre && k === 'group') { const i = $('#chat-form [name=t]'); if (i) { i.value = `@${pre} `; i.focus(); } }
+  if (pre && k === 'group') { const i = $('#chat-form [name=t]'); if (i) { i.value = `@${pre} `; i._grow?.(); i.focus(); } }
   const preMsg = new URLSearchParams(location.hash.split('?')[1] || '').get('msg');
-  if (preMsg && k === 'group') { const i = $('#chat-form [name=t]'); if (i) { i.value = preMsg.slice(0, 500); i.focus(); } }
+  if (preMsg && k === 'group') { const i = $('#chat-form [name=t]'); if (i) { i.value = preMsg.slice(0, 500); i._grow?.(); i.focus(); } }
   $('#chat-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = e.target.t;
@@ -332,7 +345,7 @@ export function bindChatPage() {
     const c = channels[k];
     const att = pendingAtt;
     if ((!text && !att) || !me || !c) return;
-    input.value = '';
+    input.value = ''; input._grow?.();
     if (document.body.classList.contains('typing')) input.focus(); // le clavier reste ouvert pour enchaîner
     pendingAtt = null; showAtt();
     // Avec les pastilles « en ligne », les messages anonymes partent avec 3 à 15 min de retard au hasard.
@@ -344,12 +357,12 @@ export function bindChatPage() {
       // Le fichier complet va dans files/{id} (sans auteur : l'anonymat est gardé) ; le message n'emporte qu'une miniature.
       const fid = newId();
       try { await backend.set(`files/${fid}`, { data: att.data, name: att.name, type: att.type, at: nowIso() }); }
-      catch (err) { input.value = text; pendingAtt = att; showAtt(); return toast(/permission|règles/i.test(err.message) ? 'Les pièces jointes ne sont pas encore activées par l’organisateur.' : err.message, 'error'); }
+      catch (err) { input.value = text; input._grow?.(); pendingAtt = att; showAtt(); return toast(/permission|règles/i.test(err.message) ? 'Les pièces jointes ne sont pas encore activées par l’organisateur.' : err.message, 'error'); }
       data.att = { id: fid, kind: att.kind, name: att.name, size: att.size, ...(att.thumb ? { thumb: att.thumb } : {}) };
     }
     replyTo = null; showReply(); $('#emoji-pad').hidden = true;
     const box = $('#chat-list'); if (box) box.scrollTop = box.scrollHeight;
-    try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); if (delay) toast(`📡 Message en route : il arrivera vers ${time(at)} (retard au hasard pour garder l’anonymat).`); } catch (err) { input.value = text; replyTo = rep; showReply(); toast(err.message, 'error'); }
+    try { await backend.set(`${c.path}/${newId()}`, data); sfx('click'); if (delay) toast(`📡 Message en route : il arrivera vers ${time(at)} (retard au hasard pour garder l’anonymat).`); } catch (err) { input.value = text; input._grow?.(); replyTo = rep; showReply(); toast(err.message, 'error'); }
   });
   bindAttach();
   $('#chat-exit')?.addEventListener('click', () => { document.activeElement?.blur?.(); document.body.classList.remove('typing'); });
@@ -439,7 +452,7 @@ function bindMentions() {
     if (!b || !at) return;
     const end = input.selectionStart ?? input.value.length;
     const ins = `@${b.dataset.name} `;
-    input.value = input.value.slice(0, at.start) + ins + input.value.slice(end);
+    input.value = input.value.slice(0, at.start) + ins + input.value.slice(end); input._grow?.();
     const pos = at.start + ins.length; input.setSelectionRange(pos, pos); input.focus();
     box.hidden = true;
   });
@@ -552,7 +565,7 @@ function bindMessageActions(k) {
   pad?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-emo]'); if (!b || !input) return;
     const pos = input.selectionStart ?? input.value.length;
-    input.value = input.value.slice(0, pos) + b.dataset.emo + input.value.slice(input.selectionEnd ?? pos);
+    input.value = input.value.slice(0, pos) + b.dataset.emo + input.value.slice(input.selectionEnd ?? pos); input._grow?.();
     const np = pos + b.dataset.emo.length; input.focus(); input.setSelectionRange(np, np);
   });
 }

@@ -28,7 +28,7 @@ import { startPresence, stopPresence, refreshPresence, loadPresence, dot as pres
 import { ADVENT, adventToday, adventKey, adventOpened, visibleAchievements, unlocked, wornHtml, trophies } from './extras.js';
 import { startChat, stopChat, updateChatBadge, chatPage, bindChatPage, fitChat, setChatOptions } from './chat.js';
 import { startOverlays, pageGlitch, typeReveal, bootIntro } from './fx.js';
-import { showChipHtml, showTodo, isRegistered, currentShow, showPhase } from './show.js';
+import { showChipHtml, showBackHtml, showTodo, isRegistered, currentShow, showPhase } from './show.js';
 
 export const state = { user: null, isAdmin: false, me: null, config: null };
 const view = () => $('#view');
@@ -114,6 +114,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
+    ${state.me ? showBackHtml(state.config) : ''}
     <main class="container">${title ? `<h1 class="title">${title}</h1>` : ''}${content}</main>
     ${nav && state.me ? `<nav class="tabbar" aria-label="Navigation principale">${tabs.map(([h, i, l, act]) => { const on = act.some((a) => (a === '#/' ? cur === '#/' || cur === '' : a.endsWith('/') ? cur.startsWith(a) : cur === a)); return `<a href="${h}" class="${on ? 'active' : ''}" ${on ? 'aria-current="page"' : ''}><span class="tab-ico">${i}</span><span class="tab-label">${l}</span>${h === '#/tchat' ? '<b id="chat-badge" class="badge" hidden></b>' : h === '#/enigmes' ? '<b id="riddle-badge" class="badge" hidden></b>' : ''}</a>`; }).join('')}</nav>` : ''}
     <footer class="foot">${state.user ? '<button class="linklike" id="logout">Se déconnecter</button> · ' : ''}<a href="#/regles">Règles du jeu</a>${DEMO || !state.isAdmin ? '' : ' · <a href="?demo=1#/test">Mode test</a>'}${state.isAdmin ? '' : ' · <a href="#/admin">Organisateur</a>'}</footer>`;

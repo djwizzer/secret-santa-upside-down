@@ -197,6 +197,16 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
         allow delete: if isAdmin();
       }
+      // Réactions émoji pendant le show (s'envolent sur tous les écrans).
+      match /fx/{id} {
+        allow read: if signedIn();
+        allow create: if signedIn() && ownsOrParent(request.resource.data.pid)
+          && request.resource.data.keys().hasOnly(['pid', 'e', 'at'])
+          && id.matches(request.resource.data.pid + '_[0-9]{10,16}')
+          && request.resource.data.e in ['😂', '🔥', '😱', '👏']
+          && request.resource.data.at == request.time;
+        allow delete: if isAdmin();
+      }
     }
     // Sondages : chacun crée les siens ; tout le monde vote (seulement sa propre voix) ; l'auteur termine ou supprime.
     match /polls/{id} {

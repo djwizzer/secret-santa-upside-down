@@ -1,33 +1,39 @@
 // Événement spécial « Le Grand Show de Hawkins » : un jeu télé en direct, à une date choisie par l'organisateur.
 // - config/game.show = { sid, title, at, open, test, done } (écrit par l'admin).
 // - show/{sid}/reg/{pid} = inscription ; show/{sid}/ans/{qi}_{pid} = une réponse par question (jamais modifiable).
+//   qi 0-13 : questions ; 40-41 : question des duels de la roue ; 50-51 : pari sur le gagnant du duel (a = 0 ou 1).
+// - show/{sid}/fx/{pid}_{n} = réaction émoji (s'envole sur l'écran de tout le monde).
 // - config/game.showPts[sid] = { t, d, p: { pid: [points, rang] } } : points validés au tableau de Hawkins.
-// Tout le monde suit la même horloge : la question en cours se calcule à partir de l'heure de départ (aucun serveur).
+// Tout le monde suit la même horloge (l'heure du serveur) : l'étape en cours se calcule à partir de l'heure de départ.
 import { backend, SERVER_NOW } from './backend.js';
 import { $, esc, toast } from './ui.js';
 import { sfx, beep, audioOut } from './sound.js';
 import { avatarHtml } from './profile.js';
-// La banque de quiz et les mélodies ne se chargent qu'à l'ouverture du plateau (le QG reste léger).
-let QUIZ = null; let MELODIES = [];
+
+// La banque de quiz et les chants ne se chargent qu'à l'ouverture du plateau (le QG reste léger).
+let QUIZ = null; let CAROLS = [];
 export async function loadShowDeps() {
-  if (!QUIZ) { const [q, r] = await Promise.all([import('./quiz-bank.js'), import('./radio.js')]); QUIZ = q.QUIZ; MELODIES = r.MELODIES; }
+  if (!QUIZ) { const [q, r] = await Promise.all([import('./quiz-bank.js'), import('./radio.js')]); QUIZ = q.QUIZ; CAROLS = r.MELODIES; }
 }
-const PLAN = [4, 3, 4, 3];
-// Horloge commune : l'heure du serveur (en-tête Date), pour que tous les téléphones voient la même question au même moment.
+// Horloge commune : l'heure du serveur (en-tête Date), pour que tous les téléphones voient la même chose au même moment.
 let skew = 0;
 const now = () => Date.now() + skew;
 async function syncSkew() {
   try { const t0 = Date.now(); const r = await fetch(`version.json?t=${t0}`, { method: 'HEAD', cache: 'no-store' }); const d = Date.parse(r.headers.get('date') || ''); if (d) { const off = d + 500 - (t0 + Date.now()) / 2; skew = Math.abs(off) > 1500 ? off : 0; } } catch { /* heure du téléphone */ }
-} // nombre de questions par manche
+}
 
 export const SHOW_PTS = { rank: [15, 10, 6], play: 3 };
-const Q_MS = 15000;     // temps pour répondre
-const REV_MS = 6000;    // affichage de la bonne réponse
-const ROUND_MS = 5000;  // carton de manche
-const INTRO_MS = 8000;
-const MID_MS = 10000;   // classement provisoire
+const Q_MS = 10000;     // temps pour répondre
+const REV_MS = 4500;    // bonne réponse + qui a trouvé
+const ROUND_MS = 3000;  // carton de manche
+const INTRO_MS = 5000;
+const MID_MS = 6000;    // classement provisoire
+const SPIN_MS = 7000;   // la roue tourne deux fois
+const DREV_MS = 5500;   // résultat du duel
+const DUEL_WIN = 300, BET_WIN = 100;
 const TEST_KEY = 'hk-show-test';
 const HUES = ['#ff2b2b', '#3b9bff', '#ffd23b', '#3bff7a'];
+export const REACTIONS = ['😂', '🔥', '😱', '👏'];
 
 // ---------- Banque de questions ----------
 const FLAGS = [
@@ -44,59 +50,73 @@ const REBUS = [
   ['🏠🧒🎄✈️', 'Maman, j’ai raté l’avion'], ['🍫🏭🎩', 'Charlie et la Chocolaterie'], ['🧙‍♂️💍🌋', 'Le Seigneur des anneaux'],
   ['⚡👓🧙', 'Harry Potter'], ['🏴‍☠️🌊⚓', 'Pirates des Caraïbes'], ['🦍🏙️', 'King Kong'], ['🧞🪔🐒', 'Aladdin'], ['🐭🏰✨', 'Cendrillon'],
 ];
-// Le Grinch, Elfe, etc. servent de mauvaises réponses crédibles.
 const FILMS_EXTRA = ['Le Grinch', 'Elfe', 'Gremlins', 'Les Goonies', 'Shrek', 'Le Livre de la jungle', 'Mary Poppins', 'Avatar', 'Star Wars', 'Indiana Jones'];
+// Blind test « remix pixel » : grands classiques (domaine public) + chants de Noël, rejoués avec basse et batterie 8-bit.
+const CL = (id, t, bpm, m) => ({ id, t, bpm, notes: m.flat() });
+const CLASSICS = [
+  CL('joie', 'L’Hymne à la joie · Beethoven', 150, [[64,1],[64,1],[65,1],[67,1],[67,1],[65,1],[64,1],[62,1],[60,1],[60,1],[62,1],[64,1],[64,1.5],[62,.5],[62,2],
+    [64,1],[64,1],[65,1],[67,1],[67,1],[65,1],[64,1],[62,1],[60,1],[60,1],[62,1],[64,1],[62,1.5],[60,.5],[60,2]]),
+  CL('elise', 'La Lettre à Élise · Beethoven', 132, [[76,.5],[75,.5],[76,.5],[75,.5],[76,.5],[71,.5],[74,.5],[72,.5],[69,1.5],[60,.5],[64,.5],[69,.5],[71,1.5],[64,.5],[68,.5],[71,.5],[72,1.5],[64,.5],
+    [76,.5],[75,.5],[76,.5],[75,.5],[76,.5],[71,.5],[74,.5],[72,.5],[69,1.5]]),
+  CL('grieg', 'Dans l’antre du roi de la montagne · Grieg', 160, [[59,.5],[61,.5],[62,.5],[64,.5],[66,.5],[62,.5],[66,1],[65,.5],[61,.5],[65,1],[64,.5],[60,.5],[64,1],
+    [59,.5],[61,.5],[62,.5],[64,.5],[66,.5],[62,.5],[66,.5],[71,.5],[69,.5],[66,.5],[62,.5],[66,.5],[69,2]]),
+  CL('cancan', 'French Cancan · Offenbach', 170, [[67,1],[67,1],[69,.5],[72,.5],[71,.5],[69,.5],[74,1],[74,1],[74,.5],[76,.5],[71,.5],[72,.5],[69,1],[69,1],[69,.5],[72,.5],[71,.5],[69,.5],[67,.5],[79,.5],[78,.5],[76,.5],[74,.5],[72,.5],[71,.5],[69,.5],[67,2]]),
+  CL('turque', 'La Marche turque · Mozart', 132, [[71,.25],[69,.25],[68,.25],[69,.25],[72,1],[74,.25],[72,.25],[71,.25],[72,.25],[76,1],[77,.25],[76,.25],[75,.25],[76,.25],[83,.25],[81,.25],[80,.25],[81,.25],[83,.25],[81,.25],[80,.25],[81,.25],[84,1],
+    [81,.5],[84,.5],[83,.5],[81,.5],[79,.5],[81,.5],[83,.5],[81,.5],[79,.5],[81,.5],[83,.5],[81,.5],[79,.5],[78,.5],[76,1]]),
+  CL('carmen', 'Carmen, la Habanera · Bizet', 120, [[74,1.5],[73,.5],[72,1],[72,1],[71,1.5],[70,.5],[69,1],[69,1],[68,1.5],[67,.5],[66,1],[65,1],[64,.5],[65,.5],[64,.5],[63,.5],[62,2]]),
+];
+const MUSIC_DECOYS = ['Le Boléro · Ravel', 'Les Quatre Saisons · Vivaldi', 'Le Lac des cygnes · Tchaïkovski', 'La Truite · Schubert', 'Petit Papa Noël', 'Il est né le divin enfant', 'Jingle Bell Rock'];
 
 const rng = (seed) => { let h = 2166136261; for (const c of String(seed)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return () => { h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x6d2b79f5) >>> 0; return h / 4294967296; }; };
 const shuffle = (a, r) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const mcq = (r, ok, pool) => { const opts = shuffle([ok, ...shuffle(pool.filter((x) => x !== ok), r).slice(0, 3)], r); return { opts, ok: opts.indexOf(ok) }; };
 
 export const ROUNDS = [
-  { id: 'quiz', t: 'Culture express', e: '🧠', d: 'Questions de culture générale.' },
-  { id: 'blind', t: 'Blind test de Noël', e: '🎵', d: 'Écoute la mélodie : quel est ce chant de Noël ? Monte le son !' },
-  { id: 'flag', t: 'D’où ça vient ?', e: '🌍', d: 'Un drapeau s’affiche : de quel pays vient-il ?' },
-  { id: 'rebus', t: 'Le rébus ciné', e: '🎬', d: 'Des émojis cachent un film. Lequel ?' },
+  { id: 'quiz', t: 'Culture express', e: '🧠', d: 'Vite, 10 secondes par question !' },
+  { id: 'blind', t: 'Blind test remix pixel', e: '🎵', d: 'Grands classiques et chants de Noël en version 8-bit. Monte le son !' },
+  { id: 'flag', t: 'D’où ça vient ?', e: '🌍', d: 'Un drapeau : de quel pays ?' },
+  { id: 'rebus', t: 'Le rébus ciné', e: '🎬', d: 'Des émojis cachent un film.' },
+  { id: 'wheel', t: 'La Roue du duel', e: '🎡', d: 'La roue choisit deux joueurs. Les autres parient sur le gagnant !' },
 ];
+// Le déroulé : manches, roue du duel, classement provisoire.
+const STRUCT = [['r', 0, 4], ['r', 1, 4], ['w', 0], ['m'], ['r', 2, 3], ['r', 3, 3], ['w', 1]];
+export const NQ = 14;
 
-// Les questions d'une émission : toujours les mêmes pour tout le monde (tirées au sort à partir de son identifiant).
+// Les questions d'une émission : les mêmes pour tout le monde (tirées au sort à partir de son identifiant).
 export function buildShow(sid) {
   const r = rng(`show:${sid}`);
   const qs = [];
   const themes = shuffle(Object.keys(QUIZ), r);
-  for (let i = 0; i < 4; i++) {
-    const bank = QUIZ[themes[i % themes.length]];
-    const [q, ok, ...bad] = bank[Math.floor(r() * bank.length)];
-    const opts = shuffle([ok, ...bad], r);
-    qs.push({ round: 0, kind: 'text', q, opts, ok: opts.indexOf(ok) });
-  }
-  const titles = MELODIES.map((m) => m.t);
-  const others = ['Il est né le divin enfant', 'Les anges dans nos campagnes', 'Joy to the World', 'Petit Papa Noël', 'Minuit, chrétiens'];
-  for (const m of shuffle(MELODIES, r).slice(0, 3)) qs.push({ round: 1, kind: 'blind', q: 'Quel est ce chant de Noël ?', mel: m.id, ...mcq(r, m.t, [...titles, ...others]) });
+  const quizQ = (i) => { const bank = QUIZ[themes[i % themes.length]]; const [q, ok, ...bad] = bank[Math.floor(r() * bank.length)]; const opts = shuffle([ok, ...bad], r); return { kind: 'text', q, opts, ok: opts.indexOf(ok) }; };
+  for (let i = 0; i < 4; i++) qs.push({ round: 0, ...quizQ(i) });
+  const cls = shuffle(CLASSICS, r).slice(0, 3); const carol = shuffle(CAROLS, r)[0];
+  const music = shuffle([...cls, ...(carol ? [carol] : [])], r);
+  const titles = [...CLASSICS.map((m) => m.t), ...CAROLS.map((m) => m.t), ...MUSIC_DECOYS];
+  for (const m of music) qs.push({ round: 1, kind: 'blind', q: 'Quel est ce morceau ?', mel: m.id, ...mcq(r, m.t, titles) });
   const names = FLAGS.map((f) => f[1]);
-  for (const [e, n] of shuffle(FLAGS, r).slice(0, 4)) qs.push({ round: 2, kind: 'big', big: e, q: 'De quel pays vient ce drapeau ?', ...mcq(r, n, names) });
+  for (const [e, n] of shuffle(FLAGS, r).slice(0, 3)) qs.push({ round: 2, kind: 'big', big: e, q: 'De quel pays vient ce drapeau ?', ...mcq(r, n, names) });
   const films = [...REBUS.map((x) => x[1]), ...FILMS_EXTRA];
   for (const [e, n] of shuffle(REBUS, r).slice(0, 3)) qs.push({ round: 3, kind: 'big', big: e, q: 'Quel film se cache derrière ce rébus ?', ...mcq(r, n, films) });
-  return qs;
+  const duels = [quizQ(5), quizQ(6)].map((q) => ({ round: 4, ...q }));
+  return { qs, duels };
 }
+const qOf = (tl, qi) => (qi >= 40 && qi < 50 ? tl.duels[qi - 40] : tl.qs[qi]);
 
-// Le déroulé minute par minute : [{ type, from, to, ... }].
 export function timeline(show, withQs = false) {
-  const qs = withQs ? buildShow(show.sid) : PLAN.flatMap((n, round) => Array.from({ length: n }, () => ({ round })));
+  const b = withQs ? buildShow(show.sid) : { qs: [], duels: [] };
   const t0 = new Date(show.at).getTime();
   const slots = [];
   let t = t0;
   const push = (type, ms, extra = {}) => { slots.push({ type, from: t, to: t + ms, ...extra }); t += ms; };
   push('intro', INTRO_MS);
-  let lastRound = -1;
-  qs.forEach((q, qi) => {
-    if (q.round !== lastRound) {
-      if (lastRound === 1) push('mid', MID_MS);
-      lastRound = q.round; push('round', ROUND_MS, { round: q.round });
-    }
-    push('q', Q_MS, { qi }); push('rev', REV_MS, { qi });
-  });
+  let qi = 0;
+  for (const it of STRUCT) {
+    if (it[0] === 'r') { push('round', ROUND_MS, { round: it[1] }); for (let k = 0; k < it[2]; k++) { push('q', Q_MS, { qi }); push('rev', REV_MS, { qi }); qi++; } }
+    else if (it[0] === 'w') { push('round', ROUND_MS, { round: 4, w: it[1] }); push('wheel', SPIN_MS, { w: it[1], before: qi }); push('dq', Q_MS, { w: it[1], qi: 40 + it[1], before: qi }); push('drev', DREV_MS, { w: it[1], qi: 40 + it[1], before: qi }); }
+    else push('mid', MID_MS);
+  }
   push('end', 0);
-  return { qs, slots, start: t0, end: t };
+  return { ...b, slots, start: t0, end: t };
 }
 export function slotAt(tl, t = now()) {
   if (t < tl.start) return { type: 'lobby' };
@@ -104,21 +124,58 @@ export function slotAt(tl, t = now()) {
 }
 export const gain = (ms) => 100 + Math.max(0, Math.round(((Q_MS - ms) / Q_MS) * 100));
 
-// Classement : somme des points de chaque bonne réponse.
-// L'heure du serveur (« at ») fait foi : une réponse arrivée après la fin de la question ne compte pas,
+// Réponses valides : l'heure du serveur (« at ») fait foi. Une réponse arrivée après la fin ne compte pas,
 // et le temps de réponse ne peut pas être plus court que ce que le serveur a vu (marge réseau 2 s).
-export function ranking(qs, answers, regs, tl = null) {
+function valid(tl, a) {
+  const sl = tl.slots.find((z) => (z.type === 'q' || z.type === 'dq') && z.qi === a.qi); const srv = Date.parse(a.at || '');
+  let ms = Number(a.ms) || 0;
+  if (sl && srv) { if (srv > sl.to + 2500) return null; ms = Math.max(ms, srv - sl.from - 2000); }
+  return Math.min(Q_MS, Math.max(0, ms));
+}
+function betValid(tl, a) {
+  const sl = tl.slots.find((z) => z.type === 'dq' && z.w === a.qi - 50); const srv = Date.parse(a.at || '');
+  return !(sl && srv && srv > sl.to + 2500);
+}
+// Duellistes : deux joueurs tirés au sort parmi ceux qui ont déjà répondu à une question (même tirage partout).
+export function duelPair(tl, answers, sid, w) {
+  const before = tl.slots.find((z) => z.type === 'wheel' && z.w === w)?.before ?? NQ;
+  const active = [...new Set(answers.filter((a) => a.qi < before && valid(tl, a) != null).map((a) => a.pid))].sort();
+  let pool = active;
+  if (w === 1) { const p0 = duelPair(tl, answers, sid, 0); if (p0 && active.length >= 4) pool = active.filter((x) => !p0.includes(x)); }
+  if (pool.length < 2) return null;
+  const r = rng(`${sid}:duel${w}`);
+  const a = pool[Math.floor(r() * pool.length)];
+  const rest = pool.filter((x) => x !== a);
+  return [a, rest[Math.floor(r() * rest.length)]];
+}
+export function duelResult(tl, answers, sid, w) {
+  const pair = duelPair(tl, answers, sid, w); if (!pair) return null;
+  const q = tl.duels[w];
+  const res = pair.map((pid) => { const a = answers.find((x) => x.qi === 40 + w && x.pid === pid); const ms = a ? valid(tl, a) : null; return { pid, a: a?.a, ms, ok: !!a && ms != null && a.a === q.ok }; });
+  const oks = res.filter((x) => x.ok).sort((x, y) => x.ms - y.ms);
+  const winner = oks.length ? oks[0].pid : null;
+  const bets = answers.filter((x) => x.qi === 50 + w && !pair.includes(x.pid) && betValid(tl, x)).map((x) => ({ pid: x.pid, on: pair[x.a] }));
+  return { pair, res, winner, bets };
+}
+
+// Classement : bonnes réponses (100 + bonus de rapidité), duel gagné, pari réussi.
+export function ranking(tl, answers, regs, sid) {
   const by = {};
-  for (const r of regs) by[r.pid] = { pid: r.pid, name: r.name, pts: 0, good: 0, n: 0 };
-  for (const a of answers) {
-    const q = qs[a.qi]; if (!q) continue;
-    const x = by[a.pid] || (by[a.pid] = { pid: a.pid, name: '?', pts: 0, good: 0, n: 0 });
-    x.n++;
-    let ms = Number(a.ms) || 0;
-    const sl = tl?.slots.find((z) => z.type === 'q' && z.qi === a.qi); const srv = Date.parse(a.at || '');
-    if (sl && srv) { if (srv > sl.to + 2500) continue; ms = Math.max(ms, srv - sl.from - 2000); }
-    ms = Math.min(Q_MS, Math.max(0, ms));
-    if (a.a === q.ok) { x.good++; x.pts += gain(ms); }
+  const get = (pid, name = '?') => by[pid] || (by[pid] = { pid, name, pts: 0, good: 0, n: 0, streak: 0, best: 0 });
+  for (const r of regs) get(r.pid, r.name);
+  const sorted = [...answers].sort((a, b) => a.qi - b.qi);
+  for (const a of sorted) {
+    if (a.qi >= 40) continue;
+    const q = tl.qs[a.qi]; if (!q) continue;
+    const x = get(a.pid); x.n++;
+    const ms = valid(tl, a);
+    if (ms != null && a.a === q.ok) { x.good++; x.pts += gain(ms); x.streak++; x.best = Math.max(x.best, x.streak); } else x.streak = 0;
+  }
+  for (const w of [0, 1]) {
+    if (!tl.slots.some((z) => z.type === 'drev' && z.w === w && now() >= z.from)) continue;
+    const d = duelResult(tl, answers, sid, w); if (!d) continue;
+    if (d.winner) get(d.winner).pts += DUEL_WIN;
+    for (const b of d.bets) if (d.winner && b.on === d.winner) get(b.pid).pts += BET_WIN;
   }
   return Object.values(by).sort((a, b) => b.pts - a.pts || b.good - a.good || a.name.localeCompare(b.name));
 }
@@ -144,31 +201,38 @@ export function showPhase(s) {
   return t < tl.start ? 'soon' : t < tl.end ? 'live' : 'over';
 }
 
-// ---------- Mélodies du blind test ----------
+// ---------- Musique « remix pixel » : mélodie carrée + basse triangle + batterie 8-bit ----------
 let playing = null;
+let noiseBuf = null;
 function playMelody(id) {
   stopMelody();
-  const m = MELODIES.find((x) => x.id === id); const o = audioOut();
+  const m = [...CLASSICS, ...CAROLS].find((x) => x.id === id); const o = audioOut();
   if (!m || !o) return;
   const { c, master } = o;
-  const bus = c.createGain(); bus.gain.value = 0.22; bus.connect(master);
-  const spb = 60 / m.bpm; let t = c.currentTime + 0.05; const end = t + 11;
-  for (let i = 0; i + 1 < m.notes.length && t < end; i += 2) {
-    const [n, d] = [m.notes[i], m.notes[i + 1]];
-    if (n) {
-      const os = c.createOscillator(), g = c.createGain();
-      os.type = 'square'; os.frequency.value = 440 * 2 ** ((n - 69) / 12);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + d * spb * 0.95);
-      os.connect(g); g.connect(bus); os.start(t); os.stop(t + d * spb);
-    }
-    t += d * spb;
+  if (c.state === 'suspended') c.resume().catch(() => {});
+  const bus = c.createGain(); bus.gain.value = 0.2; bus.connect(master);
+  if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 0.2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const spb = 60 / m.bpm; const t0 = c.currentTime + 0.05; const end = t0 + 9.5;
+  const note = (type, f, t, d, v) => { const os = c.createOscillator(), g = c.createGain(); os.type = type; os.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + d); os.connect(g); g.connect(bus); os.start(t); os.stop(t + d + 0.02); };
+  const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+  // Mélodie (rejouée en boucle jusqu'à la fin du temps), et on garde la note en cours pour la basse.
+  let t = t0; const lead = [];
+  while (t < end) for (let i = 0; i + 1 < m.notes.length && t < end; i += 2) { const [n, d] = [m.notes[i], m.notes[i + 1]]; if (n) { note('square', hz(n), t, d * spb * 0.9, 0.42); lead.push([t, n]); } t += d * spb; }
+  // Basse : la note de mélodie du moment, deux octaves plus bas, en croches.
+  for (let bt = t0; bt < end; bt += spb / 2) { const cur = [...lead].reverse().find((x) => x[0] <= bt + 0.01); if (cur) note('triangle', hz(36 + (cur[1] % 12)), bt, spb * 0.42, 0.55); }
+  // Batterie : grosse caisse à chaque temps, caisse claire sur 2 et 4, charleston entre les temps.
+  let beat = 0;
+  for (let bt = t0; bt < end; bt += spb, beat++) {
+    const k = c.createOscillator(), kg = c.createGain(); k.frequency.setValueAtTime(140, bt); k.frequency.exponentialRampToValueAtTime(40, bt + 0.12); kg.gain.setValueAtTime(0.9, bt); kg.gain.exponentialRampToValueAtTime(0.001, bt + 0.15); k.connect(kg); kg.connect(bus); k.start(bt); k.stop(bt + 0.16);
+    const hit = (at, len, v, hp) => { const s = c.createBufferSource(); s.buffer = noiseBuf; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const g = c.createGain(); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.001, at + len); s.connect(f); f.connect(g); g.connect(bus); s.start(at); s.stop(at + len); };
+    if (beat % 2 === 1) hit(bt, 0.14, 0.5, 1500);
+    hit(bt + spb / 2, 0.04, 0.25, 7000);
   }
   playing = { bus, c };
 }
 function stopMelody() { if (playing) { try { playing.bus.gain.setValueAtTime(0, playing.c.currentTime); playing.bus.disconnect(); } catch { /* rien */ } playing = null; } }
 
 // ---------- Page joueur ----------
-let tick = null;
 let cache = { sid: '', regs: [], at: 0 };
 async function regs(sid, force = false) {
   if (force || cache.sid !== sid || Date.now() - cache.at > 20000) cache = { sid, regs: await backend.list(`show/${sid}/reg`).catch(() => []), at: Date.now() };
@@ -179,11 +243,16 @@ const fmtCd = (ms) => {
   const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), m = Math.floor((ms % 36e5) / 6e4), s = Math.floor((ms % 6e4) / 1e3);
   return d ? `J-${d} · ${h} h ${String(m).padStart(2, '0')}` : h ? `${h} h ${String(m).padStart(2, '0')} min` : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 };
-export function showChipHtml(cfg, pid) {
+export function showChipHtml(cfg) {
   const s = currentShow(cfg); if (!s || location.hash.startsWith('#/show')) return '';
   const ph = showPhase(s); if (ph === 'over') return '';
   const live = ph === 'live';
-  return `<a class="chip show-chip ${live ? 'live' : ''}" href="#/show" title="${esc(s.title || 'Le Grand Show')}" aria-label="Événement spécial : ${esc(s.title || 'Le Grand Show')}">🎬${live ? '<i class="show-live">LIVE</i>' : `<small data-show-cd="${esc(s.at)}">${esc(fmtCd(new Date(s.at) - now()))}</small>`}</a>`;
+  return `<a class="chip show-chip ${live ? 'live' : ''}" href="#/show" title="${esc(s.title || 'Le Grand Show')}" aria-label="Événement spécial : ${esc(s.title || 'Le Grand Show')}">🎬${live ? '<i class="show-live">LIVE</i>' : `<small>${esc(fmtCd(new Date(s.at) - now()))}</small>`}</a>`;
+}
+// Bandeau « le show continue » sur les autres pages pendant le direct : on ne perd jamais la partie.
+export function showBackHtml(cfg) {
+  const s = currentShow(cfg); if (!s || location.hash.startsWith('#/show') || showPhase(s) !== 'live') return '';
+  return `<a class="show-back" href="#/show"><i></i>🎬 <b>${esc(s.title || 'Le Grand Show')}</b> continue · Revenir sur le plateau ›</a>`;
 }
 export function showTodo(cfg, pid, registered) {
   const s = currentShow(cfg); if (!s) return null;
@@ -195,134 +264,259 @@ export async function isRegistered(cfg, pid) { const s = currentShow(cfg); if (!
 
 export async function pageShow(me, cfg) {
   const s = currentShow(cfg);
-  await Promise.all([loadShowDeps(), syncSkew()]);
   if (!s) return '<div class="card center"><h2>🎬 Pas d’événement en ce moment</h2><p>Quand l’organisateur prépare un événement spécial, il apparaît ici avec son compte à rebours.</p><a class="btn" href="#/">Retour au QG</a></div>';
+  await Promise.all([loadShowDeps(), syncSkew()]);
   return `<div class="show" id="show" data-sid="${esc(s.sid)}">
-    <header class="show-top"><span class="show-onair">● ${s.test ? 'ESSAI' : 'EN DIRECT'}</span><h1>${esc(s.title || 'Le Grand Show de Hawkins')}</h1></header>
+    <header class="show-top"><span class="show-onair">● ${s.test ? 'ESSAI' : 'EN DIRECT'}</span><h1>${esc(s.title || 'Le Grand Show de Hawkins')}</h1><span class="show-pts" id="show-mypts" hidden></span></header>
     <div class="show-stage" id="show-stage"><div class="spinner"></div></div>
+    <div class="show-react" id="show-react" role="group" aria-label="Réactions">${REACTIONS.map((e) => `<button type="button" data-e="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}</div>
+    <div class="show-fx" id="show-fx" aria-hidden="true"></div>
   </div>`;
 }
 
+// Un seul plateau actif à la fois (on nettoie l'ancien quand on revient sur la page).
+let live = null;
+function teardown() { if (!live) return; clearInterval(live.tick); live.unsubs.forEach((u) => { try { u(); } catch { /* rien */ } }); document.removeEventListener('visibilitychange', live.onVis); stopMelody(); live = null; }
+
 export function bindShow(me, cfg) {
+  teardown();
   const s = currentShow(cfg); const stage = $('#show-stage');
   if (!s || !stage) return;
   const tl = timeline(s, true);
-  const myAns = {}; // qi -> { a, ms }
-  let key = ''; let busy = false;
+  const LS = `hk-show-ans-${s.sid}`;
+  const myAns = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } })(); // qi -> { a, ms }
+  const keepMine = () => { try { localStorage.setItem(LS, JSON.stringify(myAns)); } catch { /* rien */ } };
+  let key = ''; let answers = []; let list = []; let lastSec = -1;
   const people = {};
-  backend.list('participants').then((ps) => ps.forEach((p) => { people[p.id] = p; })).catch(() => {});
-  backend.list(`show/${s.sid}/ans`).then((all) => all.filter((a) => a.pid === me.pid).forEach((a) => { myAns[a.qi] = a; })).catch(() => {});
-  const av = (pid, name, size = 34) => avatarHtml(people[pid] || { firstName: name }, size);
+  const st = { tick: null, unsubs: [], onVis: null };
+  live = st;
+  backend.list('participants').then((ps) => { ps.forEach((p) => { people[p.id] = p; }); key = ''; }).catch(() => {});
+  const nm = (pid) => people[pid]?.firstName || list.find((r) => r.pid === pid)?.name || '?';
+  const av = (pid, size = 34) => avatarHtml(people[pid] || { firstName: nm(pid) }, size);
+  const isReg = () => list.some((r) => r.pid === me.pid);
 
-  const lobby = async () => {
-    const list = await regs(s.sid, true);
-    const mine = list.some((r) => r.pid === me.pid);
-    const ms = tl.start - now();
+  // Réactions émoji : elles s'envolent chez tout le monde.
+  const fxBox = $('#show-fx');
+  const floatFx = (e, pid) => {
+    if (!fxBox || !REACTIONS.includes(e)) return;
+    const el = document.createElement('span'); el.className = 'fx-pop';
+    el.style.left = `${8 + Math.random() * 78}%`; el.style.setProperty('--dx', `${Math.round(Math.random() * 60 - 30)}px`);
+    el.innerHTML = `<b>${e}</b>${pid ? av(pid, 22) : ''}`;
+    fxBox.appendChild(el); setTimeout(() => el.remove(), 2600);
+  };
+  let lastFx = 0; let fxN = 0;
+  document.querySelectorAll('#show-react button').forEach((b) => b.addEventListener('click', () => {
+    const e = b.dataset.e; floatFx(e, me.pid); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+    if (Date.now() - lastFx < 700 || !isReg()) return; // pas plus d'une réaction envoyée toutes les 0,7 s
+    lastFx = Date.now(); const id = `${me.pid}_${Date.now()}${fxN++ % 10}`; seenFx.add(id);
+    backend.set(`show/${s.sid}/fx/${id}`, { pid: me.pid, e, at: SERVER_NOW }).catch(() => {});
+  }));
+
+  const register = async (btn) => {
+    if (btn) btn.disabled = true;
+    try { await backend.set(`show/${s.sid}/reg/${me.pid}`, { pid: me.pid, name: me.participant.firstName || '?', at: new Date(now()).toISOString() }); list = [...list.filter((r) => r.pid !== me.pid), { pid: me.pid, name: me.participant.firstName || '?' }]; audioOut(); sfx('success'); key = ''; }
+    catch (err) { toast(err.message, 'error'); if (btn) btn.disabled = false; }
+  };
+  const myRank = () => ranking(tl, answers, list, s.sid);
+  const myPts = () => { const r = myRank(); const i = r.findIndex((x) => x.pid === me.pid); return i < 0 ? null : { i, x: r[i], r }; };
+  const ptsBadge = () => { const el = $('#show-mypts'); const m = myPts(); if (!el) return; el.hidden = !m; if (m) el.innerHTML = `<b>${m.x.pts}</b> pts · ${m.i + 1}<sup>${m.i ? 'e' : 'er'}</sup>${m.x.streak >= 2 ? ` · 🔥${m.x.streak}` : ''}`; };
+
+  const lobby = () => {
+    const mine = isReg();
     stage.innerHTML = `<div class="show-lobby">
-      <p class="show-kicker">Début dans</p><div class="show-cd" id="show-cd">${esc(fmtCd(ms))}</div>
+      <p class="show-kicker">Début dans</p><div class="show-cd" id="show-cd">${esc(fmtCd(tl.start - now()))}</div>
       <p class="show-when">${esc(new Date(s.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</p>
-      ${mine ? '<p class="show-ok">✅ Tu es inscrit. Reviens ici à l’heure du show, le son allumé !</p>' : '<button type="button" class="btn primary big" id="show-reg">🎟️ Je m’inscris</button>'}
-      <div class="show-rounds">${ROUNDS.map((r, i) => `<div><span>${r.e}</span><b>Manche ${i + 1} · ${esc(r.t)}</b><small>${esc(r.d)}</small></div>`).join('')}</div>
-      <p class="show-rule">15 secondes par question. Bonne réponse : 100 points + un bonus de rapidité. Au tableau de Hawkins : <b>+${SHOW_PTS.rank[0] + SHOW_PTS.play}</b> au 1er, <b>+${SHOW_PTS.rank[1] + SHOW_PTS.play}</b> au 2e, <b>+${SHOW_PTS.rank[2] + SHOW_PTS.play}</b> au 3e, <b>+${SHOW_PTS.play}</b> pour chaque participant.</p>
-      <h3 class="show-h">🎟️ Inscrits (${list.length})</h3>
-      <div class="show-regs">${list.map((r) => `<span>${av(r.pid, r.name, 40)}<small>${esc(r.name)}</small></span>`).join('') || '<p class="muted small">Personne pour l’instant. Sois le premier !</p>'}</div>
+      ${mine ? '<p class="show-ok">✅ Tu es inscrit. Reste ici, le show démarre tout seul !</p>' : '<button type="button" class="btn primary big" id="show-reg">🎟️ Je m’inscris</button>'}
+      <h3 class="show-h">🎟️ Sur le plateau (${list.length})</h3>
+      <div class="show-regs">${list.map((r) => `<span class="pop-in">${av(r.pid, 44)}<small>${esc(r.name)}</small></span>`).join('') || '<p class="muted small">Personne pour l’instant. Sois le premier !</p>'}</div>
+      <div class="show-rounds">${ROUNDS.map((r) => `<div><span>${r.e}</span><b>${esc(r.t)}</b><small>${esc(r.d)}</small></div>`).join('')}</div>
+      <p class="show-rule">10 secondes par question : 100 points + bonus de rapidité. Duel gagné : +${DUEL_WIN}. Pari réussi : +${BET_WIN}. Au tableau de Hawkins : <b>+${SHOW_PTS.rank[0] + SHOW_PTS.play}</b> au 1er, <b>+${SHOW_PTS.rank[1] + SHOW_PTS.play}</b> au 2e, <b>+${SHOW_PTS.rank[2] + SHOW_PTS.play}</b> au 3e, <b>+${SHOW_PTS.play}</b> pour chaque participant. Tape les émojis en bas pour mettre l’ambiance !</p>
       ${mine ? '<button type="button" class="linklike small" id="show-unreg">Me désinscrire</button>' : ''}
     </div>`;
-    $('#show-reg')?.addEventListener('click', async (e) => {
-      e.target.disabled = true;
-      try { await backend.set(`show/${s.sid}/reg/${me.pid}`, { pid: me.pid, name: me.participant.firstName || '?', at: new Date().toISOString() }); sfx('success'); beep(880, 0.08, 'square', 0.08); key = ''; } catch (err) { toast(err.message, 'error'); e.target.disabled = false; }
-    });
-    $('#show-unreg')?.addEventListener('click', async () => { try { await backend.del(`show/${s.sid}/reg/${me.pid}`); key = ''; } catch (err) { toast(err.message, 'error'); } });
+    $('#show-reg')?.addEventListener('click', (e) => register(e.target));
+    $('#show-unreg')?.addEventListener('click', async () => { try { await backend.del(`show/${s.sid}/reg/${me.pid}`); list = list.filter((r) => r.pid !== me.pid); key = ''; } catch (err) { toast(err.message, 'error'); } });
+  };
+  const joinLate = () => {
+    stage.innerHTML = `<div class="show-lobby center"><p class="show-kicker">Le show a commencé !</p><p>Tu peux encore rejoindre le plateau pour les questions qui restent.</p><button type="button" class="btn primary big" id="show-late">🎟️ Rejoindre le plateau</button></div>`;
+    $('#show-late').addEventListener('click', (e) => register(e.target));
   };
 
-  const joinLate = async () => {
-    if ((await regs(s.sid)).some((r) => r.pid === me.pid)) return true;
-    stage.innerHTML = `<div class="show-lobby"><p class="show-kicker">Le show a commencé !</p><p>Tu n’es pas inscrit, mais tu peux encore rejoindre le plateau pour les questions qui restent.</p><button type="button" class="btn primary big" id="show-late">🎟️ Rejoindre le plateau</button></div>`;
-    $('#show-late').addEventListener('click', async () => {
-      try { await backend.set(`show/${s.sid}/reg/${me.pid}`, { pid: me.pid, name: me.participant.firstName || '?', at: new Date().toISOString() }); await regs(s.sid, true); audioOut(); key = ''; } catch (err) { toast(err.message, 'error'); }
-    });
-    return false;
+  const answerStrip = (qi) => {
+    const who = answers.filter((a) => a.qi === qi);
+    return `<div class="show-who"><span>${who.map((a) => `<i class="pop-in">${av(a.pid, 26)}</i>`).join('')}</span><small>🔒 ${who.length}/${list.length} ${who.length > 1 ? 'ont' : 'a'} répondu</small></div>`;
   };
-
-  const board = async (final) => {
-    const [answers, list] = await Promise.all([backend.list(`show/${s.sid}/ans`).catch(() => []), regs(s.sid, true)]);
-    const rank = ranking(tl.qs, answers, list, tl);
-    const pts = showPoints(rank);
-    const medal = ['🥇', '🥈', '🥉'];
-    const top = rank.slice(0, 3);
-    const me_i = rank.findIndex((x) => x.pid === me.pid);
-    stage.innerHTML = `<div class="show-board ${final ? 'final' : ''}">
-      <p class="show-kicker">${final ? 'Résultats finaux' : 'Classement provisoire'}</p>
-      ${final && top.length ? `<div class="show-podium">${[1, 0, 2].filter((i) => top[i]).map((i) => `<div class="pod p${i + 1}">${av(top[i].pid, top[i].name, i ? 48 : 64)}<b>${esc(top[i].name)}</b><small>${top[i].pts} pts</small><i>${medal[i]}</i></div>`).join('')}</div>` : ''}
-      <ol class="show-rank">${rank.map((x, i) => `<li class="${x.pid === me.pid ? 'me' : ''}"><i>${medal[i] || `${i + 1}.`}</i>${av(x.pid, x.name, 28)}<span>${esc(x.name)}</span><small>${x.good}/${tl.qs.length}</small><b>${x.pts}</b>${final && pts[x.pid] && !s.test ? `<em>+${pts[x.pid][0]}</em>` : ''}</li>`).join('') || '<li class="muted">Aucune réponse.</li>'}</ol>
-      ${final ? `<p class="small muted center">${s.test ? 'Partie d’essai : aucun point au tableau de Hawkins.' : `Les points (+${SHOW_PTS.rank.map((n) => n + SHOW_PTS.play).join(' / +')} pour le podium, +${SHOW_PTS.play} pour chaque participant) arrivent au tableau de Hawkins dès que l’organisateur valide.`}</p>` : ''}
-      ${me_i >= 0 && !final ? `<p class="show-ok">Tu es ${me_i + 1}${me_i ? 'e' : 'er'} avec ${rank[me_i].pts} points.</p>` : ''}
-    </div>`;
-    if (final && me_i >= 0 && me_i < 3) { sfx('success'); }
+  const top3 = () => { const r = myRank().filter((x) => x.n > 0); return `<div class="show-mini">${r.slice(0, 3).map((x, i) => `<span class="${x.pid === me.pid ? 'me' : ''}">${['🥇', '🥈', '🥉'][i]}${av(x.pid, 22)}<b>${x.pts}</b></span>`).join('')}</div>`; };
+  // Mises à jour en direct sans tout redessiner.
+  const liveBits = () => {
+    const sl = slotAt(tl);
+    const w = $('#show-who-box'); if (w && (sl.type === 'q' || sl.type === 'dq')) w.innerHTML = answerStrip(sl.qi);
+    const bt = $('#show-bets'); if (bt && sl.w != null) { const pair = duelPair(tl, answers, s.sid, sl.w); if (pair) bt.innerHTML = betsHtml(pair, sl.w); }
+    ptsBadge();
   };
 
   const question = (sl) => {
     const q = tl.qs[sl.qi]; const r = ROUNDS[q.round];
     const done = myAns[sl.qi];
     stage.innerHTML = `<div class="show-q">
-      <div class="show-qhead"><span>${r.e} ${esc(r.t)}</span><b>Question ${sl.qi + 1} / ${tl.qs.length}</b></div>
-      <div class="show-timer"><i id="show-bar"></i></div>
-      ${q.kind === 'blind' ? '<button type="button" class="show-play" id="show-play"><span class="eq"><i></i><i></i><i></i><i></i><i></i></span>▶ Réécouter</button>' : q.kind === 'big' ? `<div class="show-big">${esc(q.big)}</div>` : ''}
+      <div class="show-qhead"><span>${r.e} ${esc(r.t)}</span><b>${sl.qi + 1} / ${NQ}</b></div>
+      <div class="show-timer"><i id="show-bar"></i><em id="show-sec">10</em></div>
+      ${q.kind === 'blind' ? '<button type="button" class="show-play" id="show-play"><span class="eq"><i></i><i></i><i></i><i></i><i></i></span>Réécouter</button>' : q.kind === 'big' ? `<div class="show-big">${esc(q.big)}</div>` : ''}
       <p class="show-question">${esc(q.q)}</p>
-      <div class="show-opts">${q.opts.map((o, k) => `<button type="button" class="show-opt ${done && done.a === k ? 'picked' : ''}" data-k="${k}" style="--h:${HUES[k]}" ${done ? 'disabled' : ''}><b>${'ABCD'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>
-      <p class="show-lock" id="show-lock">${done ? '🔒 Réponse verrouillée. Suspense…' : ''}</p>
+      <div class="show-opts">${q.opts.map((o, k) => `<button type="button" class="show-opt ${done && done.a === k ? 'picked' : ''}" data-k="${k}" style="--h:${HUES[k]};--i:${k}" ${done ? 'disabled' : ''}><b>${'ABCD'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+      <div id="show-who-box">${answerStrip(sl.qi)}</div>
     </div>`;
-    if (q.kind === 'blind') { playMelody(q.mel); $('#show-play').addEventListener('click', () => playMelody(q.mel)); }
-    else beep(660, 0.12, 'square', 0.07);
-    stage.querySelectorAll('.show-opt').forEach((b) => b.addEventListener('click', async () => {
-      if (myAns[sl.qi] || busy) return;
-      const k = Number(b.dataset.k); const ms = Math.max(0, Math.min(Q_MS, now() - sl.from));
-      if (now() >= sl.to) return;
-      myAns[sl.qi] = { a: k, ms, qi: sl.qi };
-      stage.querySelectorAll('.show-opt').forEach((x) => { x.disabled = true; });
-      b.classList.add('picked'); $('#show-lock').textContent = '🔒 Réponse verrouillée. Suspense…'; sfx('click');
-      busy = true;
-      try { await backend.set(`show/${s.sid}/ans/${sl.qi}_${me.pid}`, { pid: me.pid, qi: sl.qi, a: k, ms: Math.round(ms), at: SERVER_NOW }); }
-      catch (err) { toast(`Réponse non enregistrée : ${err.message}`, 'error'); }
-      busy = false;
-    }));
+    if (q.kind === 'blind') { playMelody(q.mel); $('#show-play').addEventListener('click', () => playMelody(q.mel)); } else beep(660, 0.1, 'square', 0.06);
+    bindOpts(sl);
   };
+  const bindOpts = (sl) => stage.querySelectorAll('.show-opt').forEach((b) => b.addEventListener('click', async () => {
+    if (myAns[sl.qi] || now() >= sl.to) return;
+    const k = Number(b.dataset.k); const ms = Math.max(0, Math.min(Q_MS, now() - sl.from));
+    myAns[sl.qi] = { a: k, ms }; keepMine();
+    stage.querySelectorAll('.show-opt').forEach((x) => { x.disabled = true; });
+    b.classList.add('picked'); sfx('click');
+    try { await backend.set(`show/${s.sid}/ans/${sl.qi}_${me.pid}`, { pid: me.pid, qi: sl.qi, a: k, ms: Math.round(ms), at: SERVER_NOW }); }
+    catch (err) { if (!/refus|permission/i.test(err.message) || !answers.some((a) => a.qi === sl.qi && a.pid === me.pid)) toast(`Réponse non enregistrée : ${err.message}`, 'error'); }
+  }));
 
   const reveal = (sl) => {
     stopMelody();
     const q = tl.qs[sl.qi]; const mine = myAns[sl.qi];
     const good = mine && mine.a === q.ok;
+    const right = answers.filter((a) => a.qi === sl.qi && a.a === q.ok).map((a) => ({ ...a, ms: valid(tl, a) })).filter((a) => a.ms != null).sort((a, b) => a.ms - b.ms);
+    const m = myPts();
     stage.innerHTML = `<div class="show-q rev">
-      <div class="show-qhead"><span>${ROUNDS[q.round].e} ${esc(ROUNDS[q.round].t)}</span><b>Question ${sl.qi + 1} / ${tl.qs.length}</b></div>
+      <div class="show-qhead"><span>${ROUNDS[q.round].e} ${esc(ROUNDS[q.round].t)}</span><b>${sl.qi + 1} / ${NQ}</b></div>
       ${q.kind === 'big' ? `<div class="show-big small">${esc(q.big)}</div>` : ''}
       <p class="show-question">${esc(q.q)}</p>
       <div class="show-opts">${q.opts.map((o, k) => `<div class="show-opt ${k === q.ok ? 'good' : mine && mine.a === k ? 'bad' : 'dim'}" style="--h:${HUES[k]}"><b>${'ABCD'[k]}</b><span>${esc(o)}</span></div>`).join('')}</div>
-      <p class="show-verdict ${good ? 'ok' : 'ko'}">${!mine ? '⏰ Pas de réponse' : good ? `✅ Bravo ! +${gain(mine.ms)} points` : '❌ Raté !'}</p>
+      <p class="show-verdict ${good ? 'ok' : 'ko'}">${!mine ? '⏰ Trop tard !' : good ? `✅ +${gain(mine.ms)} points${m?.x.streak >= 2 ? ` · 🔥 Série de ${m.x.streak} !` : ''}` : '❌ Raté !'}</p>
+      <div class="show-right">${right.length ? right.map((a, i) => `<span class="pop-in" style="--d:${i * 90}ms">${av(a.pid, 30)}<small>${i ? '' : '⚡ '}${esc(nm(a.pid))}</small></span>`).join('') : '<small class="muted">Personne n’a trouvé 😅</small>'}</div>
+      ${top3()}
     </div>`;
     if (good) { beep(1046, 0.1, 'square', 0.09); setTimeout(() => beep(1568, 0.12, 'square', 0.08), 110); } else if (mine) sfx('error');
   };
 
-  const render = async () => {
-    if (!stage.isConnected) { clearInterval(tick); stopMelody(); return; }
+  // ---- La roue du duel ----
+  const wheelHtml = (pool, pair) => {
+    const n = Math.max(pool.length, 2);
+    return `<div class="wheel" style="--n:${n}">${pool.map((pid, i) => `<span class="w-seat ${pair.includes(pid) ? 'chosen' : ''}" data-pid="${esc(pid)}" style="--a:${(360 / n) * i}deg">${av(pid, 40)}<small>${esc(nm(pid))}</small></span>`).join('')}<i class="w-arrow" id="w-arrow"></i><b class="w-hub">🎡</b></div>`;
+  };
+  const wheel = (sl) => {
+    const pair = duelPair(tl, answers, s.sid, sl.w);
+    if (!pair) { stage.innerHTML = '<div class="show-card"><p class="show-kicker">La Roue du duel</p><div class="show-re">🎡</div><p>Pas assez de joueurs actifs pour un duel. On continue !</p></div>'; return; }
+    const pool = [...new Set([...answers.filter((a) => a.qi < sl.before).map((a) => a.pid), ...pair])].sort();
+    stage.innerHTML = `<div class="show-wheel"><p class="show-kicker">La roue choisit…</p>${wheelHtml(pool, [])}<p class="show-duo" id="w-duo"></p></div>`;
+    const arrow = $('#w-arrow'); const ang = (pid) => (360 / pool.length) * pool.indexOf(pid);
+    const el = now() - sl.from;
+    const pickA = 360 * 4 + ang(pair[0]); const pickB = pickA + 360 * 3 + ((ang(pair[1]) - ang(pair[0]) + 360) % 360);
+    const mark = (pid) => { stage.querySelector(`.w-seat[data-pid="${CSS.escape(pid)}"]`)?.classList.add('chosen'); beep(880, 0.15, 'square', 0.08); };
+    const duo = () => { const d = $('#w-duo'); if (d) d.innerHTML = `<b>${esc(nm(pair[0]))}</b> <em>VS</em> <b>${esc(nm(pair[1]))}</b>`; sfx('reveal'); };
+    const spin = (deg, ms) => { if (!arrow) return; arrow.style.transition = `transform ${ms}ms cubic-bezier(.15,.7,.2,1)`; arrow.style.transform = `rotate(${deg}deg)`; let k = 0; const n = 14; const tk = () => { if (k++ < n && arrow.isConnected) { beep(500 + k * 25, 0.03, 'square', 0.04); setTimeout(tk, 60 + k * k * 1.2); } }; tk(); };
+    if (el < 2800) { arrow.style.transform = 'rotate(0deg)'; requestAnimationFrame(() => spin(pickA, 2800 - el)); setTimeout(() => { mark(pair[0]); setTimeout(() => spin(pickB, 2600), 300); }, 2800 - el); setTimeout(() => { mark(pair[1]); duo(); }, 5800 - el); }
+    else if (el < 5800) { arrow.style.transform = `rotate(${pickA}deg)`; mark(pair[0]); requestAnimationFrame(() => spin(pickB, Math.max(300, 5800 - el - 100))); setTimeout(() => { mark(pair[1]); duo(); }, Math.max(0, 5800 - el)); }
+    else { arrow.style.transform = `rotate(${pickB}deg)`; mark(pair[0]); mark(pair[1]); duo(); }
+  };
+  const betsHtml = (pair, w) => {
+    const bets = answers.filter((x) => x.qi === 50 + w && !pair.includes(x.pid));
+    return pair.map((pid, k) => `<span>${bets.filter((b) => b.a === k).map((b) => `<i class="pop-in">${av(b.pid, 20)}</i>`).join('')}</span>`).join('<em>paris</em>');
+  };
+  const duelQ = (sl) => {
+    const pair = duelPair(tl, answers, s.sid, sl.w);
+    if (!pair) { stage.innerHTML = '<div class="show-card"><div class="show-re">🎡</div><p>Pas de duel cette fois.</p></div>'; return; }
+    const q = tl.duels[sl.w]; const amIn = pair.includes(me.pid);
+    const done = myAns[sl.qi]; const bet = myAns[50 + sl.w];
+    stage.innerHTML = `<div class="show-q duel">
+      <div class="show-vs">${pair.map((pid, k) => `<button type="button" class="vs-p ${bet && bet.a === k ? 'bet' : ''}" data-k="${k}" ${amIn || bet ? 'disabled' : ''}>${av(pid, 54)}<b>${esc(nm(pid))}</b>${amIn ? '' : '<small>Je parie !</small>'}</button>`).join('<em>VS</em>')}</div>
+      <div class="show-bets" id="show-bets">${betsHtml(pair, sl.w)}</div>
+      <div class="show-timer"><i id="show-bar"></i><em id="show-sec">10</em></div>
+      <p class="show-question">${esc(q.q)}</p>
+      ${amIn ? `<p class="show-ok">⚔️ C’est ton duel ! Le plus rapide avec la bonne réponse gagne +${DUEL_WIN}.</p><div class="show-opts">${q.opts.map((o, k) => `<button type="button" class="show-opt ${done && done.a === k ? 'picked' : ''}" data-k="${k}" style="--h:${HUES[k]};--i:${k}" ${done ? 'disabled' : ''}><b>${'ABCD'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>`
+        : `<p class="small muted center">${bet ? `Pari enregistré sur <b>${esc(nm(pair[bet.a]))}</b> : +${BET_WIN} s’il gagne !` : `Touche le joueur qui va gagner : +${BET_WIN} si tu as raison.`}</p><div class="show-opts">${q.opts.map((o, k) => `<div class="show-opt dim" style="--h:${HUES[k]}"><b>${'ABCD'[k]}</b><span>${esc(o)}</span></div>`).join('')}</div>`}
+    </div>`;
+    if (amIn) bindOpts(sl);
+    stage.querySelectorAll('.vs-p:not([disabled])').forEach((b) => b.addEventListener('click', async () => {
+      if (myAns[50 + sl.w] || now() >= sl.to) return;
+      const k = Number(b.dataset.k); myAns[50 + sl.w] = { a: k, ms: 0 }; keepMine(); sfx('click');
+      try { await backend.set(`show/${s.sid}/ans/${50 + sl.w}_${me.pid}`, { pid: me.pid, qi: 50 + sl.w, a: k, ms: 0, at: SERVER_NOW }); } catch (err) { toast(err.message, 'error'); }
+      key = '';
+    }));
+  };
+  const duelRev = (sl) => {
+    const d = duelResult(tl, answers, s.sid, sl.w);
+    if (!d) { stage.innerHTML = '<div class="show-card"><div class="show-re">🎡</div><p>Pas de duel cette fois.</p></div>'; return; }
+    const q = tl.duels[sl.w];
+    const myBet = d.bets.find((b) => b.pid === me.pid);
+    const winners = d.bets.filter((b) => d.winner && b.on === d.winner);
+    stage.innerHTML = `<div class="show-q duel rev">
+      <p class="show-kicker">${d.winner ? 'Vainqueur du duel' : 'Match nul !'}</p>
+      <div class="show-vs">${d.res.map((x) => `<div class="vs-p ${x.pid === d.winner ? 'win' : d.winner ? 'lose' : ''}">${av(x.pid, x.pid === d.winner ? 70 : 48)}<b>${esc(nm(x.pid))}</b><small>${x.a == null ? '⏰ pas de réponse' : x.ok ? `✅ en ${(x.ms / 1000).toFixed(1)} s` : '❌'}</small>${x.pid === d.winner ? `<em class="vs-plus">+${DUEL_WIN}</em>` : ''}</div>`).join('<em>VS</em>')}</div>
+      <p class="show-question small">${esc(q.q)} <b class="ok-text">${esc(q.opts[q.ok])}</b></p>
+      <p class="show-verdict ${myBet && d.winner && myBet.on === d.winner ? 'ok' : ''}">${d.pair.includes(me.pid) ? (d.winner === me.pid ? '🏆 Tu gagnes le duel !' : d.winner ? '😤 Perdu…' : '🤝 Égalité') : myBet ? (d.winner && myBet.on === d.winner ? `🎯 Pari gagné : +${BET_WIN}` : '💸 Pari perdu') : ''}</p>
+      <div class="show-right">${winners.map((b, i) => `<span class="pop-in" style="--d:${i * 90}ms">${av(b.pid, 26)}<small>🎯 +${BET_WIN}</small></span>`).join('')}</div>
+    </div>`;
+    if (d.winner) { sfx('success'); if (d.winner === me.pid) for (let i = 0; i < 10; i++) setTimeout(() => floatFx(['🔥', '👏'][i % 2]), i * 120); }
+  };
+
+  const board = (final) => {
+    const rank = myRank(); const pts = showPoints(rank);
+    const medal = ['🥇', '🥈', '🥉'];
+    const top = rank.filter((x) => x.n > 0).slice(0, 3);
+    const me_i = rank.findIndex((x) => x.pid === me.pid);
+    stage.innerHTML = `<div class="show-board ${final ? 'final' : ''}">
+      <p class="show-kicker">${final ? 'Résultats finaux' : 'Classement à la mi-temps'}</p>
+      ${final && top.length ? `<div class="show-podium">${[1, 0, 2].filter((i) => top[i]).map((i) => `<div class="pod p${i + 1}">${av(top[i].pid, i ? 48 : 64)}<b>${esc(top[i].name)}</b><small>${top[i].pts} pts</small><i>${medal[i]}</i></div>`).join('')}</div>` : ''}
+      <ol class="show-rank">${rank.map((x, i) => `<li class="${x.pid === me.pid ? 'me' : ''}" style="--d:${i * 80}ms"><i>${medal[i] || `${i + 1}.`}</i>${av(x.pid, 28)}<span>${esc(x.name)}${x.best >= 3 ? ' 🔥' : ''}</span><small>${x.good}/${NQ}</small><b>${x.pts}</b>${final && pts[x.pid] && !s.test ? `<em>+${pts[x.pid][0]}</em>` : ''}</li>`).join('') || '<li class="muted">Aucune réponse.</li>'}</ol>
+      ${final ? `<p class="small muted center">${s.test ? 'Partie d’essai : aucun point au tableau de Hawkins.' : `Les points (+${SHOW_PTS.rank.map((n) => n + SHOW_PTS.play).join(' / +')} pour le podium, +${SHOW_PTS.play} pour chaque participant) arrivent au tableau de Hawkins dès que l’organisateur valide.`}</p>` : ''}
+    </div>`;
+    if (final && me_i >= 0 && me_i < 3) { sfx('success'); for (let i = 0; i < 12; i++) setTimeout(() => floatFx(['🔥', '👏'][i % 2]), i * 150); }
+  };
+
+  const render = () => {
+    if (!stage.isConnected) { teardown(); return; }
     const sl = slotAt(tl);
-    const k = sl.type === 'q' || sl.type === 'rev' ? `${sl.type}${sl.qi}` : sl.type === 'round' ? `r${sl.round}` : sl.type;
-    if (sl.type === 'lobby') { const cd = $('#show-cd'); if (cd) cd.textContent = fmtCd(tl.start - now()); }
-    if (sl.type === 'q') { const bar = $('#show-bar'); if (bar) { const f = Math.max(0, (sl.to - now()) / Q_MS); bar.style.transform = `scaleX(${f})`; bar.classList.toggle('low', f < 0.3); } }
+    const k = sl.qi != null ? `${sl.type}${sl.qi}` : sl.type === 'round' ? `r${sl.round}${sl.w ?? ''}` : sl.type === 'wheel' ? `w${sl.w}` : sl.type;
+    if (sl.type === 'lobby') { const cd = $('#show-cd'); const left = tl.start - now(); if (cd) { cd.textContent = fmtCd(left); cd.classList.toggle('hot', left < 10500); } const sec = Math.ceil(left / 1000); if (sec <= 5 && sec > 0 && sec !== lastSec) { lastSec = sec; beep(sec === 1 ? 990 : 660, 0.1, 'square', 0.07); } }
+    if (sl.type === 'q' || sl.type === 'dq') {
+      const bar = $('#show-bar'); const left = sl.to - now();
+      if (bar) { const f = Math.max(0, left / Q_MS); bar.style.transform = `scaleX(${f})`; bar.classList.toggle('low', f < 0.3); }
+      const sec = Math.max(0, Math.ceil(left / 1000)); const se = $('#show-sec'); if (se) se.textContent = sec;
+      if (sec <= 3 && sec > 0 && sec !== lastSec) { lastSec = sec; beep(520, 0.05, 'square', 0.05); }
+    }
     if (k === key) return;
-    key = k;
+    key = k; lastSec = -1;
     const air = document.querySelector('.show-onair');
     if (air) air.textContent = s.test ? '● ESSAI' : sl.type === 'lobby' ? '● BIENTÔT' : sl.type === 'end' ? '■ TERMINÉ' : '● EN DIRECT';
+    stage.classList.toggle('live', sl.type !== 'lobby' && sl.type !== 'end');
+    ptsBadge();
     if (sl.type === 'lobby') return lobby();
-    if (sl.type !== 'end' && !(await joinLate())) return;
-    if (sl.type === 'intro') { stage.innerHTML = `<div class="show-card intro"><p class="show-kicker">Bienvenue sur le plateau</p><h2>${esc(s.title || 'Le Grand Show de Hawkins')}</h2><p>${tl.qs.length} questions · 4 manches · 15 secondes par question</p><p class="small muted">Monte le son pour le blind test 🔊</p></div>`; audioOut(); beep(523, 0.15, 'square', 0.08); setTimeout(() => beep(784, 0.25, 'square', 0.08), 180); return; }
-    if (sl.type === 'round') { const r = ROUNDS[sl.round]; stage.innerHTML = `<div class="show-card round"><p class="show-kicker">Manche ${sl.round + 1} / ${ROUNDS.length}</p><div class="show-re">${r.e}</div><h2>${esc(r.t)}</h2><p>${esc(r.d)}</p></div>`; sfx('reveal'); return; }
+    if (sl.type !== 'end' && !isReg()) return joinLate();
+    if (sl.type === 'intro') { stage.innerHTML = `<div class="show-card intro"><p class="show-kicker">Bienvenue sur le plateau</p><h2>${esc(s.title || 'Le Grand Show de Hawkins')}</h2><div class="show-regs center">${list.map((r, i) => `<span class="pop-in" style="--d:${i * 70}ms">${av(r.pid, 40)}<small>${esc(r.name)}</small></span>`).join('')}</div><p>${NQ} questions · 2 duels · environ 4 minutes</p><p class="small muted">Monte le son 🔊 et tape les émojis pour mettre l’ambiance !</p></div>`; audioOut(); beep(523, 0.15, 'square', 0.08); setTimeout(() => beep(784, 0.25, 'square', 0.08), 180); return; }
+    if (sl.type === 'round') { const r = ROUNDS[sl.round]; stage.innerHTML = `<div class="show-card round"><p class="show-kicker">${sl.round === 4 ? `Duel ${sl.w + 1} / 2` : `Manche ${sl.round + 1} / 4`}</p><div class="show-re">${r.e}</div><h2>${esc(r.t)}</h2><p>${esc(r.d)}</p></div>`; sfx('reveal'); return; }
     if (sl.type === 'q') return question(sl);
     if (sl.type === 'rev') return reveal(sl);
+    if (sl.type === 'wheel') return wheel(sl);
+    if (sl.type === 'dq') return duelQ(sl);
+    if (sl.type === 'drev') return duelRev(sl);
     if (sl.type === 'mid') return board(false);
     if (sl.type === 'end') { stopMelody(); return board(true); }
   };
-  clearInterval(tick);
-  tick = setInterval(render, 200);
+  // Temps réel : inscriptions, réponses et réactions arrivent toutes seules.
+  st.unsubs.push(backend.watch(`show/${s.sid}/reg`, 100, (docs) => { const before = list.length; list = docs; cache = { sid: s.sid, regs: docs, at: Date.now() }; if (slotAt(tl).type === 'lobby' && docs.length !== before) key = ''; }, () => {}));
+  st.unsubs.push(backend.watch(`show/${s.sid}/ans`, 500, (docs) => {
+    answers = docs.map((d) => ({ ...d, at: d.at && typeof d.at.toDate === 'function' ? d.at.toDate().toISOString() : d.at }));
+    answers.filter((a) => a.pid === me.pid).forEach((a) => { if (!myAns[a.qi]) myAns[a.qi] = { a: a.a, ms: a.ms }; });
+    liveBits();
+  }, () => {}));
+  let fxReady = false; const seenFx = new Set();
+  st.unsubs.push(backend.watch(`show/${s.sid}/fx`, 25, (docs) => {
+    for (const d of docs) { if (seenFx.has(d.id)) continue; seenFx.add(d.id); if (fxReady && d.pid !== me.pid) floatFx(d.e, d.pid); }
+    fxReady = true;
+  }, () => {}));
+
+  // Retour sur l'appli (autre appli, écran éteint…) : on se recale sur l'étape en cours, la partie continue.
+  st.onVis = () => { if (document.visibilityState === 'visible') { syncSkew(); try { audioOut()?.c.resume(); } catch { /* rien */ } key = ''; render(); } };
+  document.addEventListener('visibilitychange', st.onVis);
+  st.tick = setInterval(render, 200);
   render();
 }
 
@@ -335,7 +529,7 @@ export function adminShowHtml(cfg) {
   const editable = s?.sid && !s.done && ph !== 'over';
   return `<div class="card quick-open show-admin">
     <p class="eyebrow">🎬 Événement spécial : le jeu télé</p>
-    <p class="small muted">Tu choisis une date et une heure. Les joueurs voient l’événement avec son compte à rebours (bouton 🎬 en haut), s’inscrivent, puis jouent tous en même temps : 14 questions en 4 manches (culture, blind test de Noël, drapeaux, rébus ciné), environ 6 minutes. Podium : +${SHOW_PTS.rank.map((n) => n + SHOW_PTS.play).join(' / +')} pts, chaque participant +${SHOW_PTS.play} pts. Tu peux jouer aussi : tu ne vois jamais les réponses à l’avance.</p>
+    <p class="small muted">Tu choisis une date et une heure. Les joueurs voient l’événement avec son compte à rebours (bouton 🎬 en haut), s’inscrivent, puis jouent tous en même temps : 14 questions en 4 manches (culture, blind test remix pixel, drapeaux, rébus ciné) et 2 duels tirés à la roue, environ 4 minutes. Les joueurs réagissent en direct avec des émojis. Podium : +${SHOW_PTS.rank.map((n) => n + SHOW_PTS.play).join(' / +')} pts, chaque participant +${SHOW_PTS.play} pts. Tu peux jouer aussi : tu ne vois jamais les réponses à l’avance.</p>
     <p class="show-adm-state"><b>${state}</b></p>
     <form id="show-form" class="stack">
       <label class="field"><span>Nom de l’événement</span><input name="title" maxlength="60" value="${esc(editable ? s.title || '' : 'Le Grand Show de Hawkins')}"></label>
@@ -387,8 +581,8 @@ export async function adminShowResults(cfg, people, savePts) {
   await loadShowDeps();
   const tl = timeline(s, true);
   const answers = await backend.list(`show/${s.sid}/ans`).catch(() => []);
-  const rank = ranking(tl.qs, answers, list, tl);
+  const rank = ranking(tl, answers, list, s.sid);
   const pts = showPoints(rank);
-  box.innerHTML = `<p class="small"><b>Résultats</b></p><ol class="small">${rank.map((x) => `<li>${esc(x.name)} : ${x.pts} pts (${x.good}/${tl.qs.length})${pts[x.pid] && !s.test ? ` → <b>+${pts[x.pid][0]}</b> au tableau` : ''}</li>`).join('') || '<li>Aucune réponse.</li>'}</ol>`;
+  box.innerHTML = `<p class="small"><b>Résultats</b></p><ol class="small">${rank.map((x) => `<li>${esc(x.name)} : ${x.pts} pts (${x.good}/${NQ})${pts[x.pid] && !s.test ? ` → <b>+${pts[x.pid][0]}</b> au tableau` : ''}</li>`).join('') || '<li>Aucune réponse.</li>'}</ol>`;
   if (!s.done) await savePts(s, s.test ? null : { t: s.title || 'Le Grand Show', d: s.at, p: pts });
 }

@@ -42,7 +42,7 @@ async function readVersion() {
 function busy() {
   const a = document.activeElement;
   const typing = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox' && a.type !== 'radio')) && a.value;
-  return !!(typing || document.querySelector('.arc-stage.playing'));
+  return !!(typing || document.querySelector('.arc-stage.playing, .show-stage.live'));
 }
 async function applyUpdate(v) {
   // Garde-fou : une seule tentative par version, pour ne jamais boucler.
@@ -74,7 +74,7 @@ export function startUpdateWatch() {
   checkVersion();
   setInterval(checkVersion, 90 * 1000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') { if (pending) applyUpdate(pending); return; }
+    if (document.visibilityState !== 'visible') { if (pending && !document.querySelector('.show-stage.live')) applyUpdate(pending); return; }
     checkVersion();
   });
 }

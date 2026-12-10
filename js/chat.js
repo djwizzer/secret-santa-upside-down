@@ -6,6 +6,7 @@ import { $, esc, toast, modal, resizeImage } from './ui.js';
 import { sfx } from './sound.js';
 import { cachedReveal, cachedClues, outOfDraw } from './game.js';
 import { avatarHtml } from './profile.js';
+import { linkify } from './share.js';
 import { wornHtml } from './extras.js';
 import { notify, setAppBadge } from './pwa.js';
 import { dot as presDot, isOnline, isInvisible, setInvisible, refreshPresence, loadPresence } from './presence.js';
@@ -203,7 +204,7 @@ function drawMessages() {
     const pinged = k === 'group' && mentionsMe(m);
     html += `<div class="msg-row ${mine ? 'mine' : ''} ${cont ? 'cont' : ''} ${selected === m.id ? 'sel' : ''}" data-id="${esc(m.id)}">${av}
       <div class="msg-col">
-        <div class="msg ${mine ? 'mine' : ''}${pinged ? ' pinged' : ''}${m.bot ? ' bot' : ''}" tabindex="0" aria-haspopup="menu">${mine || cont ? '' : whoHtml}${quote}${attHtml(m)}${m.text ? `<p>${k === 'group' ? withMentions(m.text) : esc(m.text)}</p>` : ''}${m.bot && /^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? `<a class="btn small bot-go" href="${esc(m.go)}">Y aller ›</a>` : ''}<small>${mine && k !== 'group' && m.at > nowIso() ? `⏳ arrive vers ${esc(time(m.at))}` : esc(time(m.at))}</small></div>
+        <div class="msg ${mine ? 'mine' : ''}${pinged ? ' pinged' : ''}${m.bot ? ' bot' : ''}" tabindex="0" aria-haspopup="menu">${mine || cont ? '' : whoHtml}${quote}${attHtml(m)}${m.text ? `<p>${linkify(k === 'group' ? withMentions(m.text) : esc(m.text), (pid) => peopleById[pid]?.firstName)}</p>` : ''}${m.bot && /^#\/[a-z0-9/_-]*$/i.test(m.go || '') ? `<a class="btn small bot-go" href="${esc(m.go)}">Y aller ›</a>` : ''}<small>${mine && k !== 'group' && m.at > nowIso() ? `⏳ arrive vers ${esc(time(m.at))}` : esc(time(m.at))}</small></div>
         ${reactsHtml(k, m)}
         ${selected === m.id ? menuHtml(k, m) : ''}
       </div></div>`;

@@ -1009,6 +1009,34 @@ async function pageMyList(kind = 'big') {
 
 // ---------- Mini-cadeaux : un petit cadeau pour tout le monde ----------
 const boughtKey = () => `hk-bought-${DEMO ? 'demo-' : ''}${state.me.pid}`;
+const boughtItemsKey = () => `hk-bought-items-${DEMO ? 'demo-' : ''}${state.me.pid}`;
+function myTakesHtml(mine, boughtItems) {
+  if (!mine.length) return '';
+  const n = mine.filter((m) => boughtItems.includes(m.key)).length;
+  const rows = mine.map(({ p, c, w, key }) => {
+    const ok = boughtItems.includes(key);
+    const img = w && safeImg(w.image);
+    const url = w && safeUrl(w.url);
+    return `<li class="take ${ok ? 'done' : ''}">
+      <div class="take-img">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span>🎁</span>'}</div>
+      <div class="take-body">
+        <b>${w ? esc(w.title) : 'Idée retirée de la liste'}</b>
+        <small>pour ${esc(p.firstName)}${w?.price ? ` · ${esc(w.price)} €` : ''}</small>
+        <div class="take-acts">
+          ${url ? `<a class="linklike" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Lien ↗</a>` : ''}
+          ${w ? `<button type="button" class="linklike take-go" data-pid="${esc(p.id)}" data-wid="${esc(w.id)}">Voir dans sa liste</button>` : ''}
+          <button type="button" class="linklike unclaim-btn" data-owner="${esc(p.id)}" data-iid="${esc(c.id)}">annuler</button>
+        </div>
+      </div>
+      <label class="take-check"><input type="checkbox" data-key="${esc(key)}" ${ok ? 'checked' : ''}><span>Acheté</span></label>
+    </li>`;
+  }).join('');
+  return `<div class="card my-takes">
+    <h2>🎁 Mes prises <span class="claim-n">${n}/${mine.length} acheté${n > 1 ? 's' : ''}</span></h2>
+    <p class="small muted">Ce que tu as choisi d’offrir. Toi seul vois cette liste.</p>
+    <ul class="takes">${rows}</ul>
+  </div>`;
+}
 async function pageMinis() {
   const { event } = state.config;
   const all = await backend.list('participants');
@@ -1028,12 +1056,21 @@ async function pageMinis() {
   const claimBar = (owner, w, i) => claimBarFor(claims[i], owner, w);
   let bought = [];
   try { bought = JSON.parse(localStorage.getItem(boughtKey()) || '[]'); } catch { /* rien */ }
+  let boughtItems = [];
+  try { boughtItems = JSON.parse(localStorage.getItem(boughtItemsKey()) || '[]'); } catch { /* rien */ }
+  // « Mes prises » : les idées que J'AI prises dans les mini-listes des autres (visible par moi seul).
+  const mine = [];
+  people.forEach((p, i) => claims[i].filter((c) => c.by === state.me.pid).forEach((c) => {
+    const w = lists[i].find((x) => x.id === c.id || c.id.startsWith(`${x.id}__`));
+    mine.push({ p, c, w, key: `${p.id}/${c.id}` });
+  }));
   const done = people.filter((p) => bought.includes(p.id)).length;
   const secret = event.miniEnabled && !open ? `<div class="card center"><h2>🍬 Encore secret...</h2><p>Les mini-listes des adultes se dévoilent <b>au moment de la révélation du tirage</b>${rv.at ? `, le <b>${esc(formatDate(rv.at.toISOString()))}</b>` : ''}.</p>${isKid(state.me.participant) ? '' : isGuest(state.me.participant) ? '<p>En attendant, remplis ta liste !</p><a class="btn primary" href="#/mini">Ma liste</a>' : '<p>En attendant, remplis la tienne !</p><a class="btn primary" href="#/mini">Ma mini-liste</a>'}</div>` : '';
   view().innerHTML = shell(`
     ${listsNav('minis')}
     ${open ? `<p class="lead"><b>Facultatif</b> : si tu veux faire un autre p’tit cadeau (${esc(event.miniBudget)} € max) à quelqu’un d’autre que ton protégé, pioche une idée dans sa mini-liste. Tu peux cocher ceux pour qui c’est fait : toi seul vois ces cases.</p>` : ''}
     ${kids.length ? `<p class="lead">${kids.length > 1 ? `${esc(kids.map((k) => k.firstName).join(', '))} ne participent pas au tirage, mais leurs listes sont visibles` : `${esc(kids[0].firstName)} ne participe pas au tirage, mais sa liste est visible`} par tout le monde dès maintenant.</p>` : ''}
+    ${myTakesHtml(mine, boughtItems)}
     ${people.length ? `<div class="card progress-mini"><b>${done} / ${people.length}</b> cadeaux trouvés<div class="bar"><i style="width:${(done / people.length) * 100}%"></i></div></div>` : ''}
     ${people.map((p, i) => `
       <details class="card mini-person ${bought.includes(p.id) ? 'bought' : ''}">
@@ -1049,6 +1086,26 @@ async function pageMinis() {
   const keepOpen = () => [...document.querySelectorAll('details.mini-person[open]')].map((d) => d.querySelector('.check input')?.dataset.pid);
   const reopen = (ids) => document.querySelectorAll('details.mini-person').forEach((d) => { if (ids.includes(d.querySelector('.check input')?.dataset.pid)) d.open = true; });
   bindClaims(async () => { const o = keepOpen(); await render(); reopen(o); });
+  document.querySelectorAll('.take-check input').forEach((c) => c.addEventListener('change', () => {
+    const set = new Set(boughtItems);
+    if (c.checked) set.add(c.dataset.key); else set.delete(c.dataset.key);
+    localStorage.setItem(boughtItemsKey(), JSON.stringify([...set]));
+    // Tout ce que j'ai pris pour cette personne est acheté : elle est cochée « Acheté » aussi.
+    const owner = c.dataset.key.split('/')[0];
+    if (c.checked && mine.filter((m) => m.p.id === owner).every((m) => set.has(m.key)) && !bought.includes(owner)) {
+      localStorage.setItem(boughtKey(), JSON.stringify([...bought, owner]));
+    }
+    sfx(c.checked ? 'success' : 'click');
+    const o = keepOpen(); render().then(() => reopen(o));
+  }));
+  document.querySelectorAll('.take-go').forEach((a) => a.addEventListener('click', () => {
+    const d = [...document.querySelectorAll('details.mini-person')].find((x) => x.querySelector('.check input')?.dataset.pid === a.dataset.pid);
+    if (!d) return;
+    d.open = true;
+    const card = d.querySelector(`.wish[data-id="${CSS.escape(a.dataset.wid || '')}"]`) || d;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600);
+  }));
   document.querySelectorAll('.check input').forEach((c) => c.addEventListener('change', () => {
     const set = new Set(bought);
     if (c.checked) set.add(c.dataset.pid); else set.delete(c.dataset.pid);

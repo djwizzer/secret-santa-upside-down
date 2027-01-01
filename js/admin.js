@@ -181,7 +181,7 @@ async function evenement() {
     <form id="ev" class="card stack">
       <label class="field"><span>Nom de l’événement</span><input name="name" value="${esc(e.name)}" maxlength="60"></label>
       <label class="field"><span>Date et heure de la soirée</span><input type="datetime-local" name="date" value="${esc(local)}"></label>
-      <label class="field"><span>🎁 Date de révélation du tirage (pour tout le monde en même temps)</span><input type="datetime-local" name="revealAt" value="${esc(revealLocal)}"><small class="muted">À cette date, si tout le groupe a résolu les 3 premiers chapitres, chacun découvre la <b>liste</b> de la personne qu’il gâte (sans son prénom), peut lui écrire anonymement, et les mini-listes se dévoilent. Tu peux aussi forcer l’ouverture dans l’onglet Jeu.</small></label>
+      <label class="field"><span>🎁 Date de révélation du tirage (pour tout le monde en même temps)</span><input type="datetime-local" name="revealAt" value="${esc(revealLocal)}"><small class="muted">À cette date, si tout le groupe a résolu les 3 premiers chapitres, chacun découvre la <b>liste</b> de la personne qu’il gâte (sans son prénom), peut lui écrire anonymement, et les mini-listes se dévoilent. Tu peux aussi forcer l’ouverture dans l’onglet Énigmes.</small></label>
       <label class="field"><span>🔓 Date de révélation des prénoms</span><input type="datetime-local" name="nameRevealAt" value="${esc(toLocal(e.nameRevealAt))}"><small class="muted">Au tirage, chacun découvre la <b>liste</b> de la personne qu’il gâte (sans son prénom) et peut lui écrire anonymement. Le prénom se dévoile à cette 2e date, quand tout le groupe a fini les chapitres 4 à 6.</small></label>
       <label class="field"><span>Lieu</span><input name="place" value="${esc(e.place)}" maxlength="120"></label>
       <label class="field"><span>Budget par cadeau (€)</span><input type="number" min="0" name="budget" value="${esc(e.budget)}"></label>
@@ -195,7 +195,7 @@ async function evenement() {
     </form>
     <h3 class="section">Musique d’ambiance</h3>
     <div class="card stack">
-      <p class="small muted">Par défaut, le site joue une musique synthwave originale. Tu peux la remplacer par la tienne : un fichier MP3 (5 Mo maximum) ou l’adresse d’un fichier audio en ligne. Chaque joueur active ou coupe la musique avec le bouton 🎵.</p>
+      <p class="small muted">Par défaut, le site joue une musique synthwave originale. Tu peux la remplacer par la tienne : un fichier MP3 (5 Mo maximum) ou l’adresse d’un fichier audio en ligne. Chaque joueur active ou coupe la musique dans le menu ☰, en haut de l’écran.</p>
       ${audio ? `<p>🎵 Musique actuelle : <b>${esc(audio.name || audio.url || 'personnalisée')}</b></p>` : '<p>🎵 Musique actuelle : <b>synthwave d’origine</b></p>'}
       <label class="btn">📁 Envoyer un fichier audio<input type="file" accept="audio/*" id="mfile" hidden></label>
       <form id="murl" class="row"><input name="url" aria-label="Adresse de la musique" type="url" placeholder="...ou https://.../musique.mp3"><button class="btn small">OK</button></form>
@@ -226,7 +226,7 @@ async function participants() {
       <input name="first" aria-label="Prénom" placeholder="Prénom" required maxlength="40">
       <input name="last" aria-label="Nom" placeholder="Nom" maxlength="40">
       <button class="btn primary">Ajouter</button>
-    </form>` : `<div class="card info">Nombre maximum atteint (${event.max}). Modifie-le dans Événement si besoin.</div>`}
+    </form>` : `<div class="card info">Nombre maximum atteint (${event.max}). Modifie-le dans Réglages si besoin.</div>`}
     ${people.length > MAX_WORD ? `<div class="card warn">Au-delà de ${MAX_WORD} joueurs, les fragments en trop seront des « jokers ».</div>` : ''}
     <div class="plist">
       ${people.map((p) => `
@@ -239,9 +239,9 @@ async function participants() {
             ${p.kid && p.parent ? `<span class="small muted">🧒 Pas besoin de lien : ${esc(name(p.parent))} joue pour lui depuis son QG (« L’espace de ${esc(p.firstName)} »).</span>` : `<button class="btn small a-copy">Copier le lien</button>
             <button class="btn small a-share">Partager</button>`}
             <button class="btn small ghost a-rename">Renommer</button>
-            <label class="check nost" title="Énigmes de culture générale au lieu de celles sur Stranger Things"><input type="checkbox" class="a-nost" ${p.noST ? 'checked' : ''}><span>Pas fan de Stranger Things</span></label>
+            <div class="prow-checks"><label class="check nost" title="Énigmes de culture générale au lieu de celles sur Stranger Things"><input type="checkbox" class="a-nost" ${p.noST ? 'checked' : ''}><span>Pas fan de Stranger Things</span></label>
             <label class="check nost" title="Enfant : énigmes adaptées, hors tirage des cadeaux, sa liste est visible par tous"><input type="checkbox" class="a-kid" ${p.kid ? 'checked' : ''} ${draw ? 'disabled' : ''}><span>🧒 Enfant (hors tirage)</span></label>
-            ${p.kid ? '' : `<label class="check nost" title="Joue aux énigmes et a sa liste visible par tous, mais n’offre ni ne reçoit de cadeau Secret Santa"><input type="checkbox" class="a-guest" ${p.guest ? 'checked' : ''} ${draw ? 'disabled' : ''}><span>🎟️ Invité (hors tirage)</span></label>`}
+            ${p.kid ? '' : `<label class="check nost" title="Joue aux énigmes et a sa liste visible par tous, mais n’offre ni ne reçoit de cadeau Secret Santa"><input type="checkbox" class="a-guest" ${p.guest ? 'checked' : ''} ${draw ? 'disabled' : ''}><span>🎟️ Invité (hors tirage)</span></label>`}</div>
             ${p.kid ? `<label class="field inline a-parent-wrap"><span>👨‍👧 Enfant de</span><select class="a-parent"><option value="">— choisir le papa ou la maman —</option>${people.filter((x) => !x.kid).map((x) => `<option value="${esc(x.id)}" ${p.parent === x.id ? 'selected' : ''}>${esc(fullName(x))}</option>`).join('')}</select></label>` : ''}
             ${draw ? '' : `${p.uid ? '<button class="btn small ghost a-reset">Réinitialiser</button>' : ''}<button class="btn small ghost danger-text a-del">Supprimer</button>`}
           </div>
@@ -273,7 +273,7 @@ async function tirage() {
         <h2>✓ Tirage effectué</h2>
         <p>${draw.count} participants, le ${esc(formatDate(draw.at))}.</p>
         <p class="muted">Chaque résultat est chiffré avec le code secret de son destinataire. Il n’existe nulle part en clair, et ce tableau ne peut pas le lire.</p>
-        <p>Prochaine étape : ouvre les <b>chapitres 1 à 3</b> dans l’onglet Jeu. Le tirage se révélera à tous à la date choisie dans Événement, quand tout le groupe les aura résolus (ou si tu forces l’ouverture).</p>
+        <p>Prochaine étape : ouvre les <b>chapitres 1 à 3</b> dans l’onglet Énigmes. Le tirage se révélera à tous à la date choisie dans Réglages, quand tout le groupe les aura résolus (ou si tu forces l’ouverture).</p>
         <button class="btn ghost danger-text" id="reset">Annuler et refaire le tirage</button>` : `
         <h2>Lancer le tirage</h2>
         <ul class="checks">
@@ -321,8 +321,8 @@ async function jeu() {
   const items = [
     ['act1', 'Acte I · ' + story.steps.find((s) => s.id === 'act1').title, 'Énigme d’entrée. Ouvert par défaut.'],
     ...story.steps.filter((s) => s.kind === 'chapter').map((s) => [s.id, s.title, s.expert ? 'Niveau expert : plus de points, pas de légende.' : CLUE_CHAPTERS.includes(s.id) ? 'Ouvre la révélation du tirage. Symboles de légende au fil des chapitres.' : 'Symboles de légende au fil des chapitres.']),
-    ['act2', 'Forcer la révélation du tirage maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${rv.at ? `le ${formatDate(rv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les 3 premiers chapitres (${rv.finished}/${rv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
-    ['names', 'Forcer la révélation des prénoms maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${nv.at ? `le ${formatDate(nv.at.toISOString())}` : '(date à régler dans Événement)'}, quand tout le monde a fini les chapitres 4 à 6 (${nv.finished}/${nv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
+    ['act2', 'Forcer la révélation du tirage maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${rv.at ? `le ${formatDate(rv.at.toISOString())}` : '(date à régler dans Réglages)'}, quand tout le monde a fini les 3 premiers chapitres (${rv.finished}/${rv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
+    ['names', 'Forcer la révélation des prénoms maintenant', !draw ? '⚠️ Fais d’abord le tirage.' : `Sinon ça s’ouvre tout seul ${nv.at ? `le ${formatDate(nv.at.toISOString())}` : '(date à régler dans Réglages)'}, quand tout le monde a fini les chapitres 4 à 6 (${nv.finished}/${nv.total} prêts). Ceux qui n’ont pas fini prennent un malus.`],
     ['act4', 'Acte IV · La Soirée', 'À ouvrir le soir même, cadeaux réunis.'],
     ['legendFull', 'Joker : légende complète pour tous', 'Si personne n’a résolu les chapitres le jour J.'],
   ];
@@ -344,9 +344,9 @@ async function jeu() {
     <div class="card quick-open news-box">
       <p class="eyebrow">✨ Nouveautés</p>
       <p class="small muted">Chaque nouveauté reste cachée aux joueurs tant que tu ne l’ouvres pas. Pour tester avant : active le mode test sur ce téléphone, puis reconnecte-toi avec ton compte joueur.</p>
-      ${[['duel', '⚔️ Duel du jour', 'Tirage au sort chaque jour, 2 joueurs s’affrontent sur un jeu d’arcade. +6 pts au gagnant.'], ['polls', '📊 Sondages', 'Chaque joueur peut créer son sondage, tout le monde vote.'], ['radio', '📻 Radio Hawkins', 'Chants de Noël version années 80, bouton 📻 en haut de l’écran.'], ['tv', '📺 Mode soirée', 'Écran pour la télé le jour J (à partir de l’heure choisie ci-dessous) : classement en direct, trophées, révélation finale du podium.'], ['presence', '🟢 En ligne / hors ligne', 'Pastille verte ou rouge au classement et dans le talkie. Anonymat protégé : les messages Santa ⇄ protégé arrivent avec 3 à 15 min de retard au hasard.'], ['bot', '🤖 Annonces du Dr Winter', 'Message automatique dans le talkie quand une surprise tombe, un chapitre s’ouvre, un duel est tiré au sort, un sondage est créé.']].map(([k, t, d]) => `<label class="toggle"><span><b>${t} ${game[k] ? '· ouvert' : '· caché'}</b><small>${d}</small></span><input type="checkbox" class="feat" data-k="${k}" ${game[k] ? 'checked' : ''}><i></i></label>`).join('')}
+      ${[['duel', '⚔️ Duel du jour', 'Tirage au sort chaque jour, 2 joueurs s’affrontent sur un jeu d’arcade. +6 pts au gagnant.'], ['polls', '📊 Sondages', 'Chaque joueur peut créer son sondage, tout le monde vote.'], ['radio', '📻 Radio Hawkins', 'Chants de Noël version années 80, dans le menu ☰ en haut de l’écran.'], ['tv', '📺 Mode soirée', 'Écran pour la télé le jour J (à partir de l’heure choisie ci-dessous) : classement en direct, trophées, révélation finale du podium.'], ['presence', '🟢 En ligne / hors ligne', 'Pastille verte ou rouge au classement et dans le talkie. Anonymat protégé : les messages Santa ⇄ protégé arrivent avec 3 à 15 min de retard au hasard.'], ['bot', '🤖 Annonces du Dr Winter', 'Message automatique dans le talkie quand une surprise tombe, un chapitre s’ouvre, un duel est tiré au sort, un sondage est créé.']].map(([k, t, d]) => `<label class="toggle"><span><b>${t} ${game[k] ? '· ouvert' : '· caché'}</b><small>${d}</small></span><input type="checkbox" class="feat" data-k="${k}" ${game[k] ? 'checked' : ''}><i></i></label>`).join('')}
       <form id="tv-form" class="row wrap tv-when"><label class="field"><span>📺 Mode soirée visible par les joueurs le jour J à partir de</span><select name="from">${(() => { const d = state.config.event.date ? new Date(state.config.event.date) : null; const def = d ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : '19:00'; const cur = game.tvFrom || def; return Array.from({ length: 48 }, (_, i) => `${Math.floor(i / 2)}:${i % 2 ? '30' : '00'}`).map((v) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${v.replace(':', ' h ')}</option>`).join(''); })()}</select></label><button class="btn small primary">OK</button>
-        <small class="muted">${state.config.event.date ? `Jour J : ${esc(formatDate(state.config.event.date))}. Avant, seul toi le vois (bouton ci-dessous).` : '⚠️ Mets d’abord la date de la soirée dans l’onglet Soirée.'} Il disparaît le lendemain à 6 h.</small></form>
+        <small class="muted">${state.config.event.date ? `Jour J : ${esc(formatDate(state.config.event.date))}. Avant, seul toi le vois (bouton ci-dessous).` : '⚠️ Mets d’abord la date de la soirée dans l’onglet Réglages.'} Il disparaît le lendemain à 6 h.</small></form>
       <div class="row wrap">
         <button type="button" class="btn" id="beta-test">${localStorage.getItem('hk-beta-test') === '1' ? '🧪 Mode test actif sur ce téléphone · arrêter' : '🧪 Tester les nouveautés sur ce téléphone'}</button>
         <a class="btn ghost" href="#/tv">📺 Ouvrir le mode soirée</a>

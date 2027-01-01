@@ -94,6 +94,27 @@ function duelPending() {
     return !!(o && o.state === 'wait' && !dd.res.some((r) => r.id === `${day.d}_${state.me.pid}`));
   } catch { return false; }
 }
+// Menu ☰ : partage, radio et sons, avec leur nom en toutes lettres (même en-tête sur toutes les pages).
+function toolsMenu() {
+  return `<button type="button" class="chip tools-btn" id="tools-btn" aria-label="Menu" aria-expanded="false" aria-controls="tools-panel">${ICONS.menu}</button>
+    <div class="tools-panel" id="tools-panel" hidden>
+      ${shareButtonHtml(state.me)}
+      ${state.user && featureOn('radio') ? '<button type="button" class="chip radio-btn" id="radio-btn" title="Radio Hawkins" aria-label="Radio Hawkins">📻</button>' : ''}
+      ${soundButton()}
+      <a class="chip" href="#/regles" aria-label="Règles du jeu">📖</a>
+    </div>`;
+}
+function toggleTools(open) {
+  const b = $('#tools-btn'); const p = $('#tools-panel');
+  if (!b || !p) return;
+  p.hidden = !open; b.setAttribute('aria-expanded', String(!!open));
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('#tools-btn')) { toggleTools($('#tools-panel')?.hidden); return; }
+  // Les sons se règlent sans refermer le menu ; tout le reste le referme.
+  if (!e.target.closest?.('#tools-panel .snd')) toggleTools(false);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleTools(false); });
 function shell(content, { nav = true, title = '' } = {}) {
   // 6 onglets, icônes SVG homogènes. « Listes » regroupe ma liste, sa liste et les mini-listes.
   const HOME = ['#/', '#/soiree', '#/dossier', '#/portail', '#/tirage', '#/avent'];
@@ -110,7 +131,7 @@ function shell(content, { nav = true, title = '' } = {}) {
     ${garland(18)}
     <header class="topbar">
       <a href="#/" class="brand"><span class="brand-small">Secret Santa</span>${(() => { const n = state.config?.event.name || localStorage.getItem('hk-evname') || 'Christmas in the Upside Down'; return `<span class="brand-title ${n.length > 18 ? 'long' : ''}">${esc(n)}</span>`; })()}</a>
-      <span class="row">${state.me ? showChipHtml(state.config, state.me.pid) : ''}${duelPending() && !location.hash.startsWith('#/duel') ? '<a class="chip duel-btn" href="#/duel" title="Ton duel du jour t’attend" aria-label="Ton duel du jour t’attend">⚔️<i class="duel-dot"></i></a>' : ''}${state.user && featureOn('radio') ? '<button type="button" class="chip radio-btn" id="radio-btn" title="Radio Hawkins" aria-label="Radio Hawkins">📻</button>' : ''}${shareButtonHtml(state.me)}${soundButton()}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}</span>
+      <span class="row">${state.me ? showChipHtml(state.config, state.me.pid) : ''}${duelPending() && !location.hash.startsWith('#/duel') ? '<a class="chip duel-btn" href="#/duel" title="Ton duel du jour t’attend" aria-label="Ton duel du jour t’attend">⚔️<i class="duel-dot"></i></a>' : ''}${state.isAdmin ? '<a class="chip" href="#/admin">⚙️ Admin</a>' : ''}${toolsMenu()}</span>
     </header>
     ${DEMO ? '<a class="demo-banner" href="#/test">🧪 MODE TEST · changer de joueur ›</a>' : ''}
     ${state.me?.parent ? `<button type="button" class="demo-banner kid-banner" id="back-parent">🧒 Tu joues pour ${esc(state.me.participant.firstName)} · ↩ revenir au compte de ${esc(state.me.parent.firstName)}</button>` : ''}
@@ -257,7 +278,7 @@ function myBadgesHtml(ids, wear) {
   const card = (a) => {
     const on = wear.includes(a.id);
     return `<div class="bd-card ${on ? 'worn' : ''}"><span class="bd-e">${a.e}</span><b>${esc(a.n)}</b><small>${esc(a.d)}</small>
-      <button type="button" class="btn small ${on ? 'ghost' : 'primary'} ${on ? 'bd-off' : 'bd-on'}" data-ach="${a.id}">${on ? '✓ Porté · Retirer' : '🏅 Porter'}</button></div>`;
+      <button type="button" class="btn small ${on ? 'ghost' : 'wear'} ${on ? 'bd-off' : 'bd-on'}" data-ach="${a.id}">${on ? '✓ Porté · Retirer' : '🏅 Porter'}</button></div>`;
   };
   return `<h3 class="section" id="badges">🏅 Mes badges <small class="muted">(${got.length}/${all.length})</small></h3>
     <div class="card bd-worn">
@@ -609,7 +630,7 @@ async function pageHome() {
           <h2>${esc(p.firstName)} ${wornHtml(p)}</h2>
           <div class="id-stats">
             <span><b>${meBoard?.pts ?? 0}</b><small>pts</small></span>
-            <span><b>${meBoard && !meBoard.kid ? `${meBoard.rank + 1}<sup>${meBoard.rank ? 'e' : 'er'}</sup>` : '🧒'}</b><small>${meBoard && !meBoard.kid ? 'au classement' : 'junior'}</small></span>
+            <span><b>${meBoard && !meBoard.kid ? `${meBoard.rank + 1}<sup>${meBoard.rank ? 'e' : 'er'}</sup>` : '🧒'}</b><small>${meBoard && !meBoard.kid ? 'place' : 'junior'}</small></span>
             <span><b>${jokersRemaining(p, game)}</b><small>joker${jokersRemaining(p, game) > 1 ? 's' : ''}</small></span>
           </div>
         </div>
@@ -618,7 +639,7 @@ async function pageHome() {
         const cell = (ic, lab, val, sub = '') => `<div class="id-fact"><small>${ic} ${lab}</small><b>${esc(val)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
         return `<div class="id-facts2">${cell('📅', 'La fête', d.replace(/^(\S+) /, (m, w) => w.slice(0, 3) + '. '), h)}${event.place ? cell('📍', 'Lieu', event.place) : ''}${kid || solo ? '' : cell('💶', 'Budget', `${event.budget} €`)}</div>`; })()}
       ${cd ? `<div class="id-count2"><span>⏳ Plus que</span><b>${esc(cd)}</b></div>` : ''}
-      <div class="id-foot"><a href="#/profil">Mon profil (avatar, tailles, goûts) ›</a><a href="#/profil?badges=1" class="id-badges">🏅 Mes badges ›</a>${myLogin() ? `<small>🔑 ${esc(myLogin())}</small>` : ''}</div>
+      <div class="id-foot"><a href="#/profil"><b>👤 Mon profil</b><em>avatar, tailles, goûts</em></a><a href="#/profil?badges=1" class="id-badges"><b>🏅 Mes badges</b><em>choisir ceux à porter</em></a>${myLogin() ? `<small>🔑 ${esc(myLogin())}</small>` : ''}</div>
     </section>
     ${(state.me.kids || []).map((k) => `<button type="button" class="card dossier-link play-kid" data-kid="${esc(k.id)}"><span class="glyph">🧒</span><span><b>L’espace de ${esc(k.firstName)}</b><small>Jouer pour ${esc(k.firstName)} et remplir sa liste de cadeaux</small></span><span>›</span></button>`).join('')}
     ${event.announce ? `<div class="card announce"><p class="eyebrow">📣 Le mot de l’organisateur</p><p>${esc(event.announce).replace(/\n/g, '<br>')}</p></div>` : ''}
@@ -639,7 +660,7 @@ async function pageHome() {
     </nav>
     ${solo || !portalCard(people) ? '' : revealCard(rv, draw)}
     ${solo ? '' : santaCard(p, draw)}
-    <h3 class="section">Le tableau de Hawkins</h3>
+    <h3 class="section">🏆 Le tableau de Hawkins</h3>
     <div class="card board">
       ${kid ? `<p class="muted small">Tu as tes propres énigmes : chaque chapitre te rapporte +${POINTS.step} pts, chaque énigme surprise +${POINTS.bonus}.</p>` : ''}
       ${prizeHtml(event.boardPrize)}
@@ -947,6 +968,7 @@ function wishCard(w, editable, extra = '') {
 function sortWishes(ws) { return ws.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '')); }
 
 // Sous-navigation de l'onglet « Listes ».
+const LIST_ICONS = { big: '🎁', mini: '🍬', theirs: '🎯', minis: '👥' };
 function listsNav(cur) {
   const { event } = state.config;
   const p = state.me.participant;
@@ -956,7 +978,7 @@ function listsNav(cur) {
     ? [['mini', '#/mini', 'Ma liste'], ...(event.miniEnabled || hasOut ? [['minis', '#/minis', 'Mini-listes']] : [])]
     : [['big', '#/liste', 'Ma liste'], ...(event.miniEnabled ? [['mini', '#/mini', 'Ma mini-liste']] : []), ['theirs', '#/sa-liste', 'Sa liste'], ...(event.miniEnabled || hasOut ? [['minis', '#/minis', 'Mini-listes']] : [])];
   if (items.length < 2) return '';
-  return `<nav class="pills lnav" style="--n:${items.length}" aria-label="Listes">${items.map(([k, h, l]) => `<a href="${h}" class="${k === cur ? 'active' : ''}" ${k === cur ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+  return `<nav class="pills lnav" style="--n:${items.length}" aria-label="Listes">${items.map(([k, h, l]) => `<a href="${h}" class="${k === cur ? 'active' : ''}" ${k === cur ? 'aria-current="page"' : ''}><span aria-hidden="true">${LIST_ICONS[k]}</span>${l}</a>`).join('')}</nav>`;
 }
 async function pageMyList(kind = 'big') {
   const { event } = state.config;
@@ -1340,6 +1362,14 @@ async function historyHtml(story, allBonus) {
     })()}</div>`;
 }
 
+// Une ligne de chapitre : « Chapitre III » en petit, le nom en grand, et un état lisible à droite.
+function actRow(c, icon, game, progress) {
+  const [num, ...rest] = c.title.split(' · ');
+  const name = rest.join(' · ');
+  const [cls, label] = progress[c.id] ? ['ok', '✓ Résolu'] : game[c.id] ? ['go', 'À jouer ›'] : ['off', '🔒 Fermé'];
+  return `<span class="act-n">${icon}</span><span class="act-body">${name ? `<small>${esc(num)}</small>` : ''}<b>${esc(name || c.title)}</b></span>
+          <span class="act-tag ${cls}">${label}</span>`;
+}
 async function pageRiddles() {
   if (state.me) await recoverRewards(state.me);
   const [story, allBonus] = await Promise.all([loadStory(), backend.list('bonus')]);
@@ -1363,11 +1393,11 @@ async function pageRiddles() {
       <li>🔓 Chapitres 4 à 6 : ils dévoilent le <b>prénom</b> de la personne que tu gâtes</li>
       <li>📖 Chapitres 7 à 9 : la suite de l’histoire, et les derniers symboles de la légende</li></ul></details>`}
     ${chapters.some((c) => game[c.id]) ? '' : '<div class="card center locked-note"><p>🔒 <b>Les chapitres ne sont pas encore ouverts.</b><br>L’organisateur lance la course bientôt : reviens vite, les premiers arrivés gagnent le plus de points ! En attendant, remplis tes listes et ton profil.</p></div>'}
+    <h3 class="section">📖 Les chapitres <small class="muted">${chapters.filter((c) => progress[c.id]).length} / ${chapters.length} résolus</small></h3>
     <div class="acts">
       ${chapters.map((c) => `
         <a class="act card ${game[c.id] ? '' : 'locked'} ${progress[c.id] ? 'done' : ''}" href="${game[c.id] ? `#/enigme/${c.id}` : '#/enigmes'}">
-          <span class="act-n">🔦</span><span class="act-body"><b>${esc(c.title)}</b><small>${progress[c.id] ? 'Résolu' : game[c.id] ? 'Disponible' : 'Pas encore ouvert'}</small></span>
-          <span class="act-state">${progress[c.id] ? '✓' : game[c.id] ? '›' : '🔒'}</span>
+          ${actRow(c, '🔦', game, progress)}
         </a>`).join('')}
     </div>
     ${experts.length ? `<h3 class="section">🔥 Niveau expert ${experts.some((c) => game[c.id]) ? '' : '<small class="muted">(bientôt)</small>'}</h3>
@@ -1375,8 +1405,7 @@ async function pageRiddles() {
     <div class="acts expert">
       ${experts.map((c) => `
         <a class="act card ${game[c.id] ? '' : 'locked'} ${progress[c.id] ? 'done' : ''}" href="${game[c.id] ? `#/enigme/${c.id}` : '#/enigmes'}">
-          <span class="act-n">🔥</span><span class="act-body"><b>${esc(c.title)}</b><small>${progress[c.id] ? 'Résolu' : game[c.id] ? 'Disponible' : 'Pas encore ouvert'}</small></span>
-          <span class="act-state">${progress[c.id] ? '✓' : game[c.id] ? '›' : '🔒'}</span>
+          ${actRow(c, '🔥', game, progress)}
         </a>`).join('')}
     </div>` : ''}
     ${coopHtml}
@@ -1384,8 +1413,8 @@ async function pageRiddles() {
       return `<h3 class="section sur-h">Énigmes bonus & surprises${todo.length ? `<b class="pill-n" aria-label="${todo.length} à résoudre">${todo.length}</b>` : ''}</h3>${todo.length ? `<div class="sur-list">${todo.map((b) => `
       <a class="sur-card" href="#/enigme/${esc(b.id)}"><span class="sur-dice">🎲</span><span class="sur-body"><em class="sur-tag">● À RÉSOUDRE</em><b>${esc(b.title.replace(/^🎲\s*/, ''))}</b><small>+${POINTS.bonusRank[0]} pts au 1er · +${POINTS.bonusRank[1]} au 2e · +${POINTS.bonusRank[2]} au 3e</small></span><span class="sur-go">Jouer ›</span><b class="pill-n abs">1</b></a>`).join('')}</div>` : '<p class="muted small">✅ Aucune énigme surprise en attente. La prochaine peut tomber à tout moment !</p>'}${doneN ? `<p class="muted small">${doneN} déjà résolue${doneN > 1 ? 's' : ''} : retrouve-les dans ton historique ci-dessous.</p>` : ''}`; })()}
     ${await historyHtml(story, allBonus)}
-    <h3 class="section">Ta légende</h3>
-    ${myLegendCard(await drawStatus().catch(() => null))}`, { title: 'Les chapitres' });
+    <h3 class="section">🔣 Ta légende</h3>
+    ${myLegendCard(await drawStatus().catch(() => null))}`, { title: 'Les énigmes' });
   document.querySelectorAll('.act.locked').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toast('Ce chapitre n’est pas encore ouvert.'); }));
 }
 
